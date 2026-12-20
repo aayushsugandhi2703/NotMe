@@ -1,0 +1,15 @@
+{
+ "resolution": 505,
+ "size_m": 900,
+ "landscape_scale_cm": {
+  "x": 178.57,
+  "y": 178.57,
+  "z": 128
+ },
+ "landscape_location_cm": {
+  "x": -42000,
+  "y": -41200,
+  "z": 0
+ },
+ "note": "Landscape mode > Import from file. Use these scale and location values. Valley floor = 0 m; the station sits in the middle."
+}

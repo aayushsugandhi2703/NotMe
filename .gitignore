@@ -1,0 +1,13 @@
+.DS_Store
+# Unreal generated
+unreal/Binaries/
+unreal/DerivedDataCache/
+unreal/Intermediate/
+unreal/Saved/
+unreal/Build/
+unreal/Plugins/*/Binaries/
+unreal/Plugins/*/Intermediate/
+unreal/*.xcworkspace
+unreal/*.xcodeproj
+unreal/.vscode/
+unreal/.idea/

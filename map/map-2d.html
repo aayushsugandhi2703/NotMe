@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Game map layout</title>
+<meta name="claude:search" content="Top-down floor plan of an indoor research station level for a first-person social-deduction game: nine named rooms on three floor levels with stairs, a diagonal corridor, vents, placeholder props and a plan for building it in Unreal Engine 5. Like a level designer's blockout sheet or in-game minimap, with a 3D walk-through and SVG/PNG export.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0f1216;--panel:#171c22;--line:#262d36;--ink:#e8ebee;--muted:#9aa4b0;--accent:#ff7a59}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;padding:18px clamp(16px,3vw,32px) 10px;max-width:1400px;margin:auto}
+h1{font:700 clamp(30px,4vw,46px)/1.05 "Chakra Petch",sans-serif;margin:0}
+header p{margin:6px 0 0;color:var(--muted);max-width:70ch}
+nav{display:flex;flex-wrap:wrap;gap:8px}
+a.btn,button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
+a.btn.go{background:var(--accent);border-color:var(--accent);color:#1a0d08}
+a.btn:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+main{max-width:1400px;margin:auto;padding:0 clamp(16px,3vw,32px) 48px}
+#map{width:100%;height:auto;max-height:84vh;display:block;border-radius:12px;background:#0f1216}
+.room:hover .fill{filter:brightness(1.25)}
+.key{display:flex;flex-wrap:wrap;gap:8px 20px;margin:12px 0 32px;color:var(--muted);font-size:14px}
+.key span{display:inline-flex;align-items:center;gap:8px}
+.key i{width:22px;height:4px;border-radius:2px;display:inline-block}
+h2{font:700 24px/1.2 "Chakra Petch",sans-serif;margin:0 0 6px}
+h2+p{color:var(--muted);margin:0 0 14px}
+section{margin-top:36px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:13px}
+td b{font-family:"Chakra Petch",sans-serif}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:8px}
+.lv{font-weight:600}.up{color:#ff9a9a}.down{color:#ffb070}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px}
+@media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
+ol,ul{margin:0;padding-left:22px}li{margin:5px 0}
+code{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:1px 5px;font-size:14px;overflow-wrap:anywhere}
+.src{color:var(--muted);font-size:14px;margin-top:14px}
+.src a{color:var(--muted)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);padding:10px 16px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Station layout v7</h1>
+    <p id="stats">Indoor research station: 9 rooms on 3 levels, tight loops, a diagonal corridor, stairs and vents.</p>
+  </div>
+  <nav>
+    <a class="btn go" href="map-3d.html">Walk it in 3D</a>
+    <button id="svgBtn" type="button">Export SVG</button>
+    <button id="pngBtn" type="button">Export PNG</button>
+  </nav>
+</header>
+<main>
+  <div id="mapWrap"></div>
+  <div class="key">
+    <span><i style="background:#e8ebee"></i>Wall</span>
+    <span><i style="background:#ff7a59"></i>Door</span>
+        <span><i style="background:repeating-linear-gradient(90deg,#e8ebee 0 4px,transparent 4px 7px)"></i>Railing (open edge)</span>
+    <span>Grid: 2 m</span>
+  </div>
+
+  <section>
+    <h2>Rooms</h2>
+    <p>Seven rooms on two floors (plus the sunken Reactor). Cinema, Security and Pool are upstairs.</p>
+    <div class="scroll"><table class="stack"><thead><tr><th>Room</th><th>Level</th><th>Area</th><th>Ceiling</th><th>Exits</th><th>What it is</th></tr></thead><tbody id="rows"></tbody></table></div>
+  </section>
+
+  <section class="grid2">
+    <div>
+      <h2>Routes</h2>
+      <p>Designed by hand: defined room shapes, corridors with 45° and 90° bends, and two floors joined only through the Main Hall.</p>
+      <ul id="routes"></ul>
+    </div>
+    <div>
+      <h2>First-person scale</h2>
+      <p>Same numbers as the Unreal build (1 m = 100 Unreal units).</p>
+      <ul>
+        <li>Eye height 1.7 m, player radius 0.3 m</li>
+        <li>Door 1.5 × 2.8 m, double door 3 × 3.2 m, small door 1 × 2.4 m</li>
+        <li>Corridors 4 m wide and 4.2 m high, no straight run longer than 12 m</li>
+        <li>Bifurcated grand stair: 6 m centre flight, two 4 m arms (18 cm steps); upper floor at +6 m</li>
+        <li>Open-air rooms: 4 m walls, no roof</li>
+        <li>Walls 20 cm thick (stops Lumen light leaks)</li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <h2>Building it in Unreal Engine 5</h2>
+    <p>Which Unreal part to use for each piece. The Python script builds the greybox; these are the steps after it.</p>
+    <div class="scroll"><table class="stack"><thead><tr><th>Map piece</th><th>Unreal Engine 5 part</th><th>Why</th></tr></thead><tbody id="ue"></tbody></table></div>
+    <p class="src">Sources: <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/python-api/class/EditorActorSubsystem">EditorActorSubsystem (Python)</a> ·
+      <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/python-api/class/GeometryScript_Primitives">GeometryScript Primitives</a> ·
+      <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/lumen-technical-details-in-unreal-engine">Lumen technical details</a> ·
+      <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/actor-snapping-in-unreal-engine">Actor snapping</a> ·
+      <a href="https://www.unrealengine.com/news/unreal-engine-5-7-is-now-available">UE 5.7 news</a> ·
+      <a href="https://www.unrealengine.com/news/unreal-engine-5-8-is-now-available">UE 5.8 news</a></p>
+  </section>
+</main>
+<div id="toast" role="status"></div>
+<script src="map-data.js"></script>
+<script src="map-2d.js"></script>
+</body>
+</html>

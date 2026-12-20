@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Game map 3D walk</title>
+<meta name="claude:search" content="First-person 3D greybox of an indoor research station game level: walk with WASD and mouse look through nine rooms on three levels, up stairs to a raised security room and down into a reactor pit, past placeholder trees, cabinets and consoles. Like an FPS level blockout preview with minimap, top view and .glb export for Unreal Engine.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0f1216;--panel:rgba(18,22,28,.88);--line:#2a323c;--ink:#e8ebee;--muted:#9aa4b0;--accent:#ff7a59}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif}
+canvas#view{display:block;width:100vw;height:100vh;touch-action:none}
+.bar{position:fixed;top:12px;left:12px;right:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;pointer-events:none}
+.bar>*{pointer-events:auto}
+#where{font:700 24px/1 "Chakra Petch",sans-serif;background:var(--panel);border:1px solid var(--line);padding:10px 14px;border-radius:8px;margin-right:auto}
+#where small{display:block;font:400 13px Inter,sans-serif;color:var(--muted);margin-top:4px}
+a.btn,button{font:600 14px Inter,sans-serif;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
+button.on{border-color:var(--accent);color:var(--accent)}
+a.btn:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#mini{position:fixed;right:12px;bottom:12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);width:min(280px,42vw)}
+#cross{position:fixed;left:50%;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;pointer-events:none;opacity:.8}
+#cross::before,#cross::after{content:"";position:absolute;background:#fff}
+#cross::before{left:6px;top:0;width:2px;height:14px}#cross::after{top:6px;left:0;height:2px;width:14px}
+#start{position:fixed;inset:0;display:grid;place-items:center;background:rgba(10,12,15,.55);cursor:pointer}
+#start .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:24px 28px;max-width:460px;margin:16px}
+#start h1{font:700 34px/1.05 "Chakra Petch",sans-serif;margin:0 0 6px}
+#start p{margin:0 0 14px;color:var(--muted)}
+#start dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0}
+#start dt{font-weight:600;color:var(--accent)}#start dd{margin:0}
+#start .go{margin-top:18px;font:700 18px "Chakra Petch",sans-serif}
+#load{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);color:var(--muted)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);padding:10px 16px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
+#toast.on{opacity:1}
+.hidden{display:none!important}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
+  "fflate": "https://cdn.jsdelivr.net/npm/fflate@0.8.2/esm/browser.js"
+} }
+</script>
+</head>
+<body>
+<div id="load">Loading the 3D view…</div>
+<canvas id="view"></canvas>
+<div id="cross"></div>
+<div class="bar">
+  <div id="where">Main Hall<small>R1 · ground · ceiling 12 m</small></div>
+  <a class="btn" href="map-2d.html">2D map</a>
+  <button id="topBtn" type="button">Top view (T)</button>
+  <button id="ceilBtn" type="button">Ceilings (C)</button>
+  <button id="upBtn" type="button">Upper floor (U)</button>
+  <button id="glbBtn" type="button">Export .glb</button>
+</div>
+<canvas id="mini" width="560" height="410"></canvas>
+<div id="start">
+  <div class="card">
+    <h1>Walk the station</h1>
+    <p>First-person greybox at real scale. Props are placeholders for real Unreal assets.</p>
+    <dl>
+      <dt>Mouse</dt><dd>Look around</dd>
+      <dt>W A S D</dt><dd>Move</dd>
+      <dt>Shift</dt><dd>Sprint</dd>
+      <dt>T</dt><dd>Top view of the whole map</dd>
+      <dt>C</dt><dd>Show or hide ceilings</dd>
+      <dt>U</dt><dd>Show or hide the upper floor</dd>
+      <dt>Esc</dt><dd>Free the mouse</dd>
+    </dl>
+    <div class="go">Click to start</div>
+  </div>
+</div>
+<div id="toast" role="status"></div>
+<script src="map-data.js"></script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+
+const { MAP, MATERIALS, build, labelPoint } = window.MapData;
+const G = build();
+const EYE = 1.7, RADIUS = 0.3, WALK = 4.5, SPRINT = 7.5, STEP = 0.45;
+const $ = id => document.getElementById(id);
+const lvl = f => f > 0 ? `+${f} m` : f < 0 ? `−${-f} m` : 'ground';
+
+// ---------- renderer ----------
+const canvas = $('view');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.9;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#9db7d1');
+const fog = new THREE.Fog('#9db7d1', 280, 2400);
+scene.fog = fog;
+const fpCam = new THREE.PerspectiveCamera(75, 1, 0.05, 2000);
+const topCam = new THREE.PerspectiveCamera(50, 1, 1, 4000);
+const MID = [(G.bounds.x0 + G.bounds.x1) / 2, (G.bounds.y0 + G.bounds.y1) / 2];
+topCam.position.set(MID[0], 62, MID[1] + 36);
+const orbit = new OrbitControls(topCam, canvas);
+orbit.target.set(MID[0], 0, MID[1]); orbit.enabled = false; orbit.update();
+
+scene.add(new THREE.HemisphereLight(0xf4f6ff, 0x8a909a, 1.3));
+const sun = new THREE.DirectionalLight(0xfff2dd, 0.9);
+sun.position.set(30, 60, -10);
+scene.add(sun);
+
+// ---------- materials ----------
+function gridTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, 128, 128);
+  g.strokeStyle = 'rgba(0,0,0,.22)'; g.lineWidth = 3; g.strokeRect(0, 0, 128, 128);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  return t;
+}
+const grid = gridTexture();
+const mats = {};
+const mat = (name, spec, map) => {
+  const m = new THREE.MeshStandardMaterial({ color: spec.color, map: map || null, side: THREE.DoubleSide, roughness: 0.85, metalness: 0 });
+  if (spec.glow) { m.emissive = new THREE.Color(spec.color); m.emissiveIntensity = spec.glow * 0.35; }
+  if (spec.opacity) { m.transparent = true; m.opacity = spec.opacity; m.depthWrite = false; }
+  m.name = name; mats[name] = m; return m;
+};
+Object.entries(MATERIALS).forEach(([k, v]) => mat(k, v, k === 'corridor' || k === 'balcony' || k === 'junction' ? grid : null));
+G.spaces.filter(s => s.kind === 'room').forEach(s => mat('floor_' + s.id, { color: new THREE.Color(s.color).multiplyScalar(1.15).getStyle() }, grid));
+
+// ---------- level ----------
+const level = new THREE.Group(); level.name = 'StationLayout';
+const overhead = new THREE.Group(); overhead.name = 'Ceilings';
+const folders = {};
+const folder = name => {
+  if (!folders[name]) {
+    folders[name] = new THREE.Group(); folders[name].name = name.replace(/\//g, '_');
+    (name === 'Roof' || name === 'Lamps' ? overhead : level).add(folders[name]);
+  }
+  return folders[name];
+};
+const upper = new THREE.Group(); upper.name = 'UpperFloor';
+level.add(overhead, upper);
+scene.add(level);
+const upFolders = {};
+const upFolder = name => { if (!upFolders[name]) { upFolders[name] = new THREE.Group(); upFolders[name].name = 'Upper_' + name.replace(/\//g, '_'); upper.add(upFolders[name]); } return upFolders[name]; };
+
+G.slabs.forEach(s => {
+  const shape = new THREE.Shape(s.poly.map(p => new THREE.Vector2(p[0], p[1])));
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: s.z1 - s.z0, bevelEnabled: false });
+  geo.rotateX(Math.PI / 2);            // shape (x, y) -> world (x, ., y), extrusion goes down
+  geo.translate(0, s.z1, 0);
+  const m = new THREE.Mesh(geo, mats[s.mat]); m.name = `${s.id}_${s.part}`;
+  if (s.part === 'Ceiling') overhead.add(m);
+  else if (s.level === 1 || s.part === 'Water') upFolder('Floors').add(m);
+  else folder('Floors').add(m);
+});
+
+const GEO = {
+  cube: new THREE.BoxGeometry(1, 1, 1),
+  cylinder: new THREE.CylinderGeometry(0.5, 0.5, 1, 24),
+  sphere: new THREE.IcosahedronGeometry(0.5, 2),
+  cone: new THREE.ConeGeometry(0.5, 1, 24),
+};
+G.meshes.forEach(d => {
+  const m = new THREE.Mesh(GEO[d.shape], mats[d.mat]);
+  m.name = d.name;
+  m.position.set(d.pos[0], d.pos[2], d.pos[1]);
+  m.scale.set(d.size[0], d.size[2], d.size[1]);
+  m.rotation.y = -d.yaw * Math.PI / 180;
+  (d.folder.startsWith('Upper/') ? upFolder(d.folder.slice(6)) : d.pos[2] >= G.splitHeight && !/Walls|Railings/.test(d.folder) ? upFolder(d.folder) : folder(d.folder)).add(m);
+});
+
+// mountains around the valley (same height grid as build.js and Unreal)
+{
+  const t = window.MapData.terrainGrid(G, 4), n = t.n, W = n + 1;
+  const pos = new Float32Array(W * W * 3), col = new Float32Array(W * W * 3), idx = [];
+  const H = (i, j) => t.h[Math.min(n, Math.max(0, j)) * W + Math.min(n, Math.max(0, i))];
+  for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) {
+    const k = (j * W + i) * 3, z = H(i, j);
+    pos[k] = t.x0 + i * t.cell; pos[k + 1] = z; pos[k + 2] = t.y0 + j * t.cell;
+    const steep = Math.hypot(H(i + 1, j) - H(i - 1, j), H(i, j + 1) - H(i, j - 1)) / (2 * t.cell);
+    const c = z > 140 ? [0.92, 0.93, 0.95] : steep > 0.6 ? [0.45, 0.42, 0.39] : z > 8 ? [0.38, 0.45, 0.28] : [0.40, 0.35, 0.26];
+    col.set(c, k);
+  }
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * W + i; idx.push(a, a + W, a + 1, a + 1, a + W, a + W + 1); }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  geo.setIndex(idx); geo.computeVertexNormals();
+  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 }));
+  m.name = 'Terrain_Mountains'; folder('Terrain').add(m);
+}
+
+// room names on the floor
+await Promise.race([document.fonts.load('700 120px "Chakra Petch"').catch(() => {}), new Promise(r => setTimeout(r, 1500))]);
+G.spaces.filter(s => s.kind === 'room').forEach(s => {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = 'rgba(255,255,255,.8)'; g.textAlign = 'center';
+  g.font = '700 120px "Chakra Petch", sans-serif'; g.fillText(s.name, 512, 140);
+  g.font = '500 52px Inter, sans-serif'; g.fillText(`${s.id} · ${lvl(s.floor)}`, 512, 220);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const w = s.size === 'small' ? 5 : 7;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w / 4), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }));
+  m.rotation.x = -Math.PI / 2;
+  const [x, y] = labelPoint(s);
+  m.position.set(x, s.floor + 0.02, y + 0.6); m.name = s.id + '_Label';
+  (s.floor >= G.upper ? upFolder('Labels') : folder('Labels')).add(m);
+});
+
+// room lights (no shadows, kept light for the browser)
+G.lights.filter(l => l.id[0] === 'R').forEach(l => {
+  const p = new THREE.PointLight(l.color, l.lumens / (4 * Math.PI) * 0.06, l.radius * 1.2, 1.6);
+  p.position.set(l.x, l.z, l.y); scene.add(p);
+});
+
+// ---------- first-person movement ----------
+const PS = MAP.playerStart.at;
+const player = { x: PS[0], z: PS[1], feet: 0, yaw: -Math.PI / 2, pitch: -0.05 };
+const keys = {};
+let mode = 'fp', locked = false, dragging = false, started = false, ceilOn = true;
+
+function segDist(px, pz, a, b) {
+  const dx = b[0] - a[0], dz = b[1] - a[1], L2 = dx * dx + dz * dz;
+  const t = L2 ? Math.max(0, Math.min(1, ((px - a[0]) * dx + (pz - a[1]) * dz) / L2)) : 0;
+  return Math.hypot(px - a[0] - dx * t, pz - a[1] - dz * t);
+}
+function blocked(x, z, feet) {
+  for (const c of G.colliders) {
+    if (c.z1 !== undefined && (c.z1 < feet + 0.3 || c.z0 > feet + 1.8)) continue; // not at body height
+    if (segDist(x, z, c.a, c.b) < c.r + RADIUS) return true;
+  }
+  const s = G.spaceAt([x, z], feet);
+  if (!s) return true;
+  return Math.abs(G.floorAt(s, [x, z]) - feet) > STEP;
+}
+function move(dt) {
+  const f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
+  const r = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
+  if (f || r) {
+    const sp = (keys.ShiftLeft || keys.ShiftRight ? SPRINT : WALK) * dt / Math.hypot(f, r);
+    const sin = Math.sin(player.yaw), cos = Math.cos(player.yaw);
+    const dx = (-sin * f + cos * r) * sp, dz = (-cos * f - sin * r) * sp;
+    const n = Math.ceil(Math.max(Math.abs(dx), Math.abs(dz)) / 0.1) || 1;
+    for (let i = 0; i < n; i++) {
+      if (!blocked(player.x + dx / n, player.z, player.feet)) player.x += dx / n;
+      if (!blocked(player.x, player.z + dz / n, player.feet)) player.z += dz / n;
+      const s = G.spaceAt([player.x, player.z], player.feet);
+      if (s) player.feet = G.floorAt(s, [player.x, player.z]);
+    }
+  }
+}
+const look = (mx, my, k) => { player.yaw -= mx * k; player.pitch = Math.max(-1.5, Math.min(1.5, player.pitch - my * k)); };
+
+addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (e.code === 'KeyT' && !e.repeat) setMode(mode === 'fp' ? 'top' : 'fp');
+  if (e.code === 'KeyC' && !e.repeat) toggleCeilings();
+  if (e.code === 'KeyU' && !e.repeat) toggleUpper();
+  if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
+});
+addEventListener('keyup', e => { keys[e.code] = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === canvas; });
+document.addEventListener('mousemove', e => { if (mode === 'fp' && (locked || dragging)) look(e.movementX, e.movementY, locked ? 0.0022 : 0.005); });
+let lastTouch = null;
+canvas.addEventListener('pointerdown', e => {
+  if (mode !== 'fp') return;
+  if (e.pointerType === 'mouse' && !locked) requestLock();
+  dragging = true; canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointermove', e => {
+  if (e.pointerType === 'mouse' || mode !== 'fp' || !dragging) return;
+  if (lastTouch) look(e.clientX - lastTouch[0], e.clientY - lastTouch[1], 0.006);
+  lastTouch = [e.clientX, e.clientY];
+});
+canvas.addEventListener('pointerup', () => { dragging = false; lastTouch = null; });
+function requestLock() { try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (_) { /* drag to look */ } }
+$('start').addEventListener('click', () => { $('start').classList.add('hidden'); started = true; requestLock(); });
+
+// ---------- modes ----------
+const marker = new THREE.Group();
+const bodyMat = new THREE.MeshStandardMaterial({ color: '#ff7a59', roughness: 0.8 });
+const body = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 1.8, 16), bodyMat); body.position.y = 0.9;
+const nose = new THREE.Mesh(new THREE.ConeGeometry(0.35, 0.9, 12), bodyMat); nose.rotation.x = -Math.PI / 2; nose.position.set(0, 1.5, -0.6);
+marker.add(body, nose); marker.visible = false; scene.add(marker);
+
+function setMode(m) {
+  mode = m;
+  orbit.enabled = m === 'top';
+  $('topBtn').classList.toggle('on', m === 'top');
+  $('cross').classList.toggle('hidden', m === 'top');
+  marker.visible = m === 'top';
+  scene.fog = m === 'top' ? null : fog;
+  if (m === 'top') { if (document.pointerLockElement) document.exitPointerLock(); overhead.visible = false; }
+  else { overhead.visible = ceilOn; if (started) requestLock(); }
+  $('ceilBtn').classList.toggle('on', overhead.visible);
+}
+function toggleCeilings() {
+  if (mode === 'fp') { ceilOn = !ceilOn; overhead.visible = ceilOn; } else overhead.visible = !overhead.visible;
+  $('ceilBtn').classList.toggle('on', overhead.visible);
+}
+$('topBtn').addEventListener('click', () => setMode(mode === 'fp' ? 'top' : 'fp'));
+$('ceilBtn').addEventListener('click', toggleCeilings);
+function toggleUpper() { upper.visible = !upper.visible; $('upBtn').classList.toggle('on', upper.visible); }
+$('upBtn').addEventListener('click', toggleUpper);
+$('upBtn').classList.add('on');
+$('ceilBtn').classList.add('on');
+
+// ---------- minimap ----------
+const mini = $('mini'), mg = mini.getContext('2d');
+const BW = G.bounds.x1 - G.bounds.x0, BH = G.bounds.y1 - G.bounds.y0;
+const PX = Math.min(mini.width / BW, mini.height / BH);
+const bases = [0, 1].map(L => {
+  const base = document.createElement('canvas'); base.width = mini.width; base.height = mini.height;
+  const b = base.getContext('2d');
+  b.fillStyle = '#0f1216'; b.fillRect(0, 0, base.width, base.height);
+  b.scale(PX, PX); b.translate(-G.bounds.x0, -G.bounds.y0);
+  G.spaces.filter(s => s.levels.includes(L)).forEach(s => {
+    b.fillStyle = s.kind === 'air' ? '#16222b' : s.kind === 'room' ? s.color : s.kind === 'corridor' ? '#2b313b' : '#3a414c';
+    b.beginPath(); s.poly.forEach((p, i) => i ? b.lineTo(p[0], p[1]) : b.moveTo(p[0], p[1])); b.closePath(); b.fill();
+  });
+  const stroke = (type, col, w) => { b.strokeStyle = col; b.lineWidth = w; b.beginPath(); G.plan.filter(l => l.type === type && l.level === L).forEach(l => { b.moveTo(...l.p0); b.lineTo(...l.p1); }); b.stroke(); };
+  stroke('wall', '#e8ebee', 0.45); stroke('rail', '#9aa4b0', 0.3); stroke('door', '#ff7a59', 0.8); stroke('window', '#7fd0ff', 0.6);
+  b.fillStyle = '#fff'; b.font = '700 1.7px sans-serif'; b.textAlign = 'center'; b.textBaseline = 'middle';
+  G.spaces.filter(s => s.kind === 'room' && s.levels.includes(L)).forEach(s => { const [x, y] = labelPoint(s); b.fillText(s.name, x, y); });
+  b.setTransform(1, 0, 0, 1, 0, 0); b.font = '700 22px sans-serif'; b.textAlign = 'left'; b.fillStyle = '#c9d1da';
+  b.fillText(L ? 'Upper floor' : 'Ground floor', 12, 28);
+  return base;
+});
+function drawMini() {
+  mg.drawImage(bases[player.feet > 3 ? 1 : 0], 0, 0);
+  const x = (player.x - G.bounds.x0) * PX, y = (player.z - G.bounds.y0) * PX;
+  mg.save(); mg.translate(x, y); mg.rotate(-player.yaw);
+  mg.fillStyle = 'rgba(255,122,89,.3)';
+  mg.beginPath(); mg.moveTo(0, 0); mg.arc(0, 0, 10 * PX, -Math.PI / 2 - 0.65, -Math.PI / 2 + 0.65); mg.fill();
+  mg.restore();
+  mg.fillStyle = '#ff7a59'; mg.beginPath(); mg.arc(x, y, 0.8 * PX + 2, 0, Math.PI * 2); mg.fill();
+  mg.strokeStyle = '#fff'; mg.lineWidth = 2; mg.stroke();
+}
+let lastWhere = '';
+function updateWhere() {
+  const s = G.spaceAt([player.x, player.z], player.feet);
+  if (!s || s.id === lastWhere) return;
+  lastWhere = s.id;
+  $('where').firstChild.textContent = s.name || 'Corridor';
+  $('where').lastChild.textContent = s.kind === 'stairs' ? `${lvl(s.h0)} ↔ ${lvl(s.h1)}` :
+    `${s.kind === 'room' ? s.id + ' · ' : ''}${lvl(s.floor)} · ${s.open ? 'open sky' : 'ceiling ' + s.height + ' m'}`;
+}
+
+// ---------- export .glb ----------
+const toast = msg => { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 3600); };
+$('glbBtn').addEventListener('click', async () => {
+  try {
+    const was = overhead.visible; overhead.visible = true;
+    const buf = await new GLTFExporter().parseAsync(level, { binary: true });
+    overhead.visible = was;
+    if (window.claude && window.claude.use) {
+      const dl = await window.claude.use('downloads');
+      if (!dl) throw new Error('Saving files is not available in this view');
+      const { zipSync } = await import('fflate');
+      await dl.save({ filename: 'station-layout-glb.zip', data: zipSync({ 'station-layout.glb': new Uint8Array(buf) }) });
+      toast('Saved station-layout-glb.zip (unzip for station-layout.glb)');
+    } else {
+      const url = URL.createObjectURL(new Blob([buf], { type: 'model/gltf-binary' }));
+      const a = document.createElement('a'); a.href = url; a.download = 'station-layout.glb'; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+      toast('Saved station-layout.glb (metres, Y-up)');
+    }
+  } catch (e) {
+    toast(e && e.code === 'declined' ? 'Save cancelled' : 'Could not export: ' + (e && e.message || e));
+  }
+});
+
+// ---------- loop ----------
+function resize() {
+  renderer.setSize(innerWidth, innerHeight, false);
+  fpCam.aspect = topCam.aspect = innerWidth / innerHeight;
+  fpCam.updateProjectionMatrix(); topCam.updateProjectionMatrix();
+}
+addEventListener('resize', resize); resize();
+const clock = new THREE.Clock();
+let camY = EYE;
+function frame() {
+  const dt = Math.min(clock.getDelta(), 0.05);
+  if (mode === 'fp' && started) move(dt);
+  camY += (player.feet + EYE - camY) * Math.min(1, dt * 14);
+  fpCam.position.set(player.x, camY, player.z);
+  fpCam.rotation.set(player.pitch, player.yaw, 0, 'YXZ');
+  marker.position.set(player.x, player.feet, player.z); marker.rotation.y = player.yaw;
+  if (mode === 'top') orbit.update();
+  renderer.render(scene, mode === 'fp' ? fpCam : topCam);
+  updateWhere(); drawMini();
+  requestAnimationFrame(frame);
+}
+$('load').remove();
+if (G.errors.length) toast('Layout problems: ' + G.errors.join('; '));
+frame();
+// test hook: lets an automated check place the player
+window.__walk = { player, setMode, G };
+</script>
+</body>
+</html>

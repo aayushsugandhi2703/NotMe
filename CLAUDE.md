@@ -1,0 +1,29 @@
+# NotMe: rules for agents
+
+- **Before work:** read `docs/GAME-DESIGN.md` and the current phase in `docs/BUILD-PLAN.md`.
+- **After work:**
+  - Tick the boxes you finished in `docs/BUILD-PLAN.md`.
+  - Add a dated line to the change log in `docs/GAME-DESIGN.md`.
+  - Keep both docs short and plain.
+- **Tests:** run them before you finish. A new feature needs a new test (design doc §15).
+  - Map: `node map/build.js && node map/tests/walk.js && node map/tests/sightlines.js`.
+- **Map:**
+  - Change only `map/map-data.js`. Then run `node map/build.js` and fix any errors it prints.
+  - Never hand-edit `map/out/` or `map/ue5/*.json|png|glb`.
+  - After a map change, also update the map artifact (slug `2ce36f8b-1739-4526-bcd5-aeeb6e826f56`): `map/map-data.js`, `map/map-2d.js`, `map/map-2d.html` (also served as `index.html`), `map/map-3d.html`.
+- **Map design rules:**
+  - Rooms have planned shapes with rounded corners and smooth corridor bends: curves made of short segments, then simplified (Ramer–Douglas–Peucker, min segment 0.5 m).
+  - Corridors bend: no straight run over 12 m, about 4 m wide.
+  - Each room is entered only by its own doors.
+  - No end-to-end sightlines.
+  - Nothing floats.
+  - Open areas get only a low edge.
+  - Plan first; no random layouts.
+- **Multiplayer:**
+  - Game rules run on the server.
+  - Clients only show what they are allowed to see. Roles are private, and kill animations are local.
+- **Speed:**
+  - Every feature must hold 60 fps on a MacBook Air M4 (Medium preset).
+  - The game stays under 15 GB.
+- **Free only ($0):** no paid assets, plugins, tools, servers or fees (design doc §14). Assets also need a licence that allows a commercial game. Log each one in `docs/ASSETS.md`.
+- **Git:** Unreal binaries go through Git LFS.
