@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NotMe mansion 3D</title>
-<meta name="claude:search" content="A 3D model of a draft gothic mansion level for a multiplayer horror survival game, in a snowy valley ringed by tall mountains. The house stands on a stone plinth with buttresses, gargoyles, snowy ledges and icicles, a rose window and a pillared porch; a steam train waits at the station by a railway tunnel. Orbit around it, cut away floors, or walk it in third person: jump the balcony rail, hide in the alcoves under the grand stairs, swim in the pool, drop down the laundry chute. Like a game level blockout viewer.">
+<meta name="claude:search" content="A 3D model of a draft gothic mansion level for a multiplayer horror survival game, in a snowy valley ringed by tall mountains. The house stands on a stone plinth with buttresses, gargoyles, snowy ledges and icicles, a rose window and a pillared porch; a steaming locomotive waits at a station outside the estate's stone-and-iron wall, on a curved line between two tunnels. Orbit around it, cut away floors, or walk it in third person: jump the balcony rail, hide in the alcoves under the grand stairs, swim in the pool, drop down the laundry chute. Like a game level blockout viewer.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -98,14 +98,15 @@ const fog = new THREE.Fog('#0b0d12', 40, 420);
 scene.fog = fog;
 const fpCam = new THREE.PerspectiveCamera(50, 1, 0.05, 9000);   // 50° vertical = about 80° horizontal at 16:9, the game's FOV
 const topCam = new THREE.PerspectiveCamera(50, 1, 0.5, 9000);
-topCam.position.set(-45, 42, 150);
+topCam.position.set(-70, 70, 200);
 const orbit = new OrbitControls(topCam, canvas);
-orbit.target.set(36, 12, 12); orbit.enableDamping = true; orbit.maxPolarAngle = Math.PI * 0.49; orbit.update();
+orbit.target.set(48, 12, 28); orbit.enableDamping = true; orbit.maxPolarAngle = Math.PI * 0.49; orbit.update();
 
 // ---------- lights ----------
 const hemi = new THREE.HemisphereLight('#bcd3ff', '#2a2420', 0.25); scene.add(hemi);
 const sun = new THREE.DirectionalLight('#9fb4ff', 0.35); sun.position.set(-120, 160, -80); scene.add(sun);
-const roomLights = G.lights.filter(l => l.kind !== 'sconce').map(l => {   // sconces are many small lights: left to Unreal
+// sconces, fire lamps and helipad beacons are many small lights: left to Unreal (here their flames and beacons glow and flicker instead)
+const roomLights = G.lights.filter(l => !['sconce', 'fire', 'beacon'].includes(l.kind)).map(l => {
   const p = new THREE.PointLight(l.color, l.id === 'FIRE' ? 40 : 18, l.radius * 1.3, 1.8);
   p.position.set(l.x, l.z, l.y); p.userData = l; scene.add(p); return p;
 });
@@ -126,10 +127,12 @@ function mat(name) {
 const groups = {}; // key -> { level, ceiling, geos: [], mat }
 const add = (key, level, ceiling, geo, m) => { (groups[key] = groups[key] || { level, ceiling, geos: [], mat: m }).geos.push(geo); };
 const base = { cube: new THREE.BoxGeometry(1, 1, 1), cylinder: new THREE.CylinderGeometry(0.5, 0.5, 1, 18), sphere: new THREE.SphereGeometry(0.5, 14, 10), cone: new THREE.ConeGeometry(0.5, 1, 14) };
+// low-sided cylinders and cones (octagonal helipad, 4-sided spear tips): same corners as build.js (first corner on local +x)
+const sidedCache = {}, sided = (shape, n) => sidedCache[shape + n] || (sidedCache[shape + n] = shape === 'cone' ? new THREE.ConeGeometry(0.5, 1, n, 1, false, Math.PI / 2) : new THREE.CylinderGeometry(0.5, 0.5, 1, n, 1, false, Math.PI / 2));
 const tmp = new THREE.Object3D();
 const mtx = new THREE.Matrix4(), t3 = v => new THREE.Vector3(v[0], v[2], v[1]);   // map (x, y, z) -> three (x, z, y)
 G.meshes.forEach(m => {
-  const g = base[m.shape].clone(), F = D.meshFrame(m);
+  const g = (m.sides && m.shape !== 'cube' && m.shape !== 'sphere' ? sided(m.shape, m.sides) : base[m.shape]).clone(), F = D.meshFrame(m);
   // three's local X, Y (up), Z are the mesh's local x, z, y; same yaw and pitch as build.js
   mtx.makeBasis(t3(F.dir(m.size[0], 0, 0)), t3(F.dir(0, 0, m.size[2])), t3(F.dir(0, m.size[1], 0))).setPosition(m.pos[0], m.pos[2], m.pos[1]);
   g.applyMatrix4(mtx);
@@ -150,26 +153,16 @@ const built = Object.values(groups).map(gr => {
 
 // ---------- ground around the mansion (holes over the sunken stairs) and the valley ----------
 const R = SITE.flat; // the flat grounds; lines up with the 12.5 m terrain grid
-// holes in the ground sheet: stairs going down, and rooms that reach from the basement up to the ground (the Cinema)
-const sunken = G.spaces.filter(s => s.levels.includes(-1) && (s.kind === 'stairs' || s.levels.includes(0)));
+// the ground sheet: 1 m strips with holes over every basement space and the sunken stairs (map-data.js groundRuns), so no ground runs through the basement
 {
-  const pos = [], step = 1;
-  // stairs: cut any cell they touch; rooms (the Cinema): cut cells whose middle is inside, so the cut follows the walls
-  const hole = (x, y) => sunken.some(s => s.kind === 'stairs' ? [[x, y], [x + step, y], [x, y + step], [x + step, y + step], [x + 0.5, y + 0.5]].some(q => D.inPoly(q, s.poly)) : D.inPoly([x + 0.5, y + 0.5], s.poly));
-  for (let y = R.y0; y < R.y1; y += step) {
-    let start = null;
-    for (let x = R.x0; x <= R.x1; x += step) {
-      const solid = x < R.x1 && !hole(x, y);
-      if (solid && start === null) start = x;
-      if (!solid && start !== null) { pos.push(start, -0.03, y, x, -0.03, y, x, -0.03, y + step, start, -0.03, y, x, -0.03, y + step, start, -0.03, y + step); start = null; }
-    }
-  }
+  const pos = [];
+  D.groundRuns(G.spaces).forEach(([x0, y0, x1, y1]) => pos.push(x0, -0.03, y0, x1, -0.03, y0, x1, -0.03, y1, x0, -0.03, y0, x1, -0.03, y1, x0, -0.03, y1));
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
   const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: '#ccd4db', side: THREE.DoubleSide }));
   m.userData = { level: 0, ground: true }; scene.add(m); built.push(m);
   // dark earth under the grounds, so no sky shows through the edges of the cut-outs
   const earth = new THREE.Mesh(new THREE.PlaneGeometry(R.x1 - R.x0, R.y1 - R.y0), new THREE.MeshLambertMaterial({ color: '#2a241f' }));
-  earth.rotation.x = -Math.PI / 2; earth.position.set((R.x0 + R.x1) / 2, D.ZB - 0.4, (R.y0 + R.y1) / 2); earth.userData = { level: 0, ground: true }; scene.add(earth); built.push(earth);
+  earth.rotation.x = -Math.PI / 2; earth.position.set((R.x0 + R.x1) / 2, D.ZB - 1, (R.y0 + R.y1) / 2); earth.userData = { level: 0, ground: true }; scene.add(earth); built.push(earth);
 }
 {
   const T = D.TERRAIN, cell = 12.5, n = Math.round(T.size / cell), x0 = T.center[0] - T.size / 2, y0 = T.center[1] - T.size / 2, W = n + 1;
@@ -208,10 +201,10 @@ const sunken = G.spaces.filter(s => s.levels.includes(-1) && (s.kind === 'stairs
 // knee-high grass
 const grass = (() => {
   const blade = new THREE.PlaneGeometry(0.09, 0.55); blade.translate(0, 0.275, 0);
-  const count = SITE.grass.reduce((s, g) => s + Math.round(g.r * g.r * 9), 0);
+  const count = SITE.grass.reduce((s, g) => s + Math.round(g.r * g.r * 5), 0);
   const im = new THREE.InstancedMesh(blade, new THREE.MeshLambertMaterial({ color: MATS.grass.color, side: THREE.DoubleSide }), count);
   let k = 0, sd = 7; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
-  SITE.grass.forEach(g => { for (let i = 0; i < Math.round(g.r * g.r * 9); i++) {
+  SITE.grass.forEach(g => { for (let i = 0; i < Math.round(g.r * g.r * 5); i++) {
     const a = r() * Math.PI * 2, d = Math.sqrt(r()) * g.r;
     tmp.position.set(g.c[0] + Math.cos(a) * d, 0, g.c[1] + Math.sin(a) * d); tmp.rotation.set((r() - 0.5) * 0.4, r() * Math.PI, 0); tmp.scale.set(1, 0.7 + r() * 0.6, 1); tmp.updateMatrix(); im.setMatrixAt(k++, tmp.matrix);
   } });
@@ -224,6 +217,14 @@ const leaves = (() => {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   const p = new THREE.Points(g, new THREE.PointsMaterial({ color: '#b07a3a', size: 0.25 }));
   p.userData = { level: 0 }; scene.add(p); built.push(p); return p;
+})();
+// steam from the locomotive's chimney and safety valve (the SteamEmitter sockets; Niagara in Unreal)
+const steam = (() => {
+  const src = (G.sockets || []).filter(s => s.kind === 'steam'), N = 240, pos = new Float32Array(N * 3), life = new Float32Array(N);
+  for (let i = 0; i < N; i++) life[i] = Math.random();
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const p = new THREE.Points(g, new THREE.PointsMaterial({ color: '#e8eef4', size: 1.1, transparent: true, opacity: 0.35, depthWrite: false }));
+  p.userData = { level: 0, src, life }; scene.add(p); built.push(p); return p;
 })();
 // room names (orbit view)
 const labels = G.spaces.filter(s => s.kind === 'room' || ['ENTRY', 'UH', 'TER', 'WP', 'EP', 'UWP', 'UEP'].includes(s.id)).map(s => {
@@ -371,7 +372,8 @@ function placeCamera() {
 function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); [fpCam, topCam].forEach(c => { c.aspect = w / h; c.updateProjectionMatrix(); }); }
 addEventListener('resize', resize); resize();
 const clock = new THREE.Clock();
-const fire = roomLights.find(p => p.userData.id === 'FIRE');
+const fire = roomLights.find(p => p.userData.id === 'FIRE'), fireMat = matCache.fire, beaconMats = [matCache.beacon_amber, matCache.beacon_green].filter(Boolean);
+const sp = steam.geometry.attributes.position, sl = steam.userData.life, ss = steam.userData.src;
 const lp = leaves.geometry.attributes.position;
 function frame() {
   const dt = Math.min(0.05, clock.getDelta()), t = clock.elapsedTime;
@@ -384,6 +386,13 @@ function frame() {
   } else orbit.update();
   if (!reduce) {
     if (fire) fire.intensity = 34 + Math.sin(t * 13) * 4 + Math.sin(t * 7.3) * 3;
+    if (fireMat && night) fireMat.emissiveIntensity = 0.95 + Math.sin(t * 11) * 0.12 + Math.sin(t * 6.1) * 0.08;   // flickering flames
+    beaconMats.forEach((m, k) => { if (night) m.emissiveIntensity = 0.35 + 0.65 * Math.max(0, Math.sin(t * 3 + k * Math.PI)); });   // pulsing beacons
+    if (ss.length) for (let i = 0; i < sl.length; i++) {   // steam: puffs rise, drift with the wind and fade, then start again at a socket
+      sl[i] += dt * 0.22; const s0 = ss[i % ss.length].at, a = sl[i] % 1;
+      sp.setXYZ(i, s0[0] + a * 6 + Math.sin(i * 1.7 + t) * a, s0[2] + a * 7, s0[1] + Math.cos(i * 2.3) * a * 1.5);
+    }
+    sp.needsUpdate = true;
     for (let i = 0; i < lp.count; i++) { let y = lp.getY(i) - dt * 0.8; if (y < 0) y = 11; lp.setY(i, y); lp.setX(i, lp.getX(i) + Math.sin(t + i) * dt * 0.3); }
     lp.needsUpdate = true;
   }

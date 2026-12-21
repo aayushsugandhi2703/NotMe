@@ -13,7 +13,7 @@ What it makes (all in the Outliner folder "MansionBlockout", tagged "MansionBloc
   walls, door frames, windows, railings, stairs, placeholder props, vents, room lights,
   player start, post process volume, and sky/sun if the level has none.
   Door leaves, vent hatches and light switches are Movable and attached to a "Hinge_" TargetPoint at their hinge:
-  rotate the hinge in a Blueprint to open them. Small props carry the tag "MorphableProp".
+  rotate the hinge in a Blueprint to open them. Terrace gate panels also carry a "Fold0".."Fold3" tag (folding gate, stands open). Small props carry the tag "MorphableProp".
   The valley is a separate model (map/out/valley.glb) or the heightmap Landscape, so it can be culled indoors.
 Running it again deletes what it built last time and builds fresh. Nothing else is touched.
 Units: layout is metres; Unreal uses centimetres (x100).
@@ -185,6 +185,9 @@ def spawn_shape(d, mats):
             pass
         a.attach_to_actor(hinge, "", unreal.AttachmentRule.KEEP_WORLD, unreal.AttachmentRule.KEEP_WORLD, unreal.AttachmentRule.KEEP_WORLD, False)
         tags.append(unreal.Name(d["movable"]))
+        if d.get("fold") is not None:
+            # a folding terrace gate: 4 panels per leaf (Fold0 at the post .. Fold3), standing folded open; a Blueprint unfolds them to close the stair
+            tags.append(unreal.Name("Fold%d" % d["fold"]))
     a.set_editor_property("tags", tags)
     return a
 
@@ -247,7 +250,19 @@ def spawn_light(l):
     c.set_editor_property("attenuation_radius", float(l["radius"]) * CM)
     c.set_editor_property("source_radius", 20.0)
     c.set_editor_property("light_color", fcolor(l["color"]))
-    return finish(a, "Light_" + l["id"], "Lights")
+    kind = l.get("kind")
+    if kind in ("sconce", "fire", "beacon"):
+        # many small lights: no shadows (cheap on the M4 Air); tagged so a Blueprint can flicker fires and pulse beacons
+        c.set_editor_property("cast_shadows", False)
+        a.tags = [unreal.Name(kind)]
+    return finish(a, "Light_" + l["id"], "Lights/" + kind.capitalize() if kind else "Lights")
+
+
+def spawn_socket(s):
+    # an empty marker where an effect goes: SteamEmitter (a Niagara steam plume on the locomotive), FireLight (a flickering light)
+    a = eas.spawn_actor_from_class(unreal.TargetPoint, unreal.Vector(s["at"][0] * CM, s["at"][1] * CM, s["at"][2] * CM))
+    a.tags = [unreal.Name(s["kind"])]
+    return finish(a, "Socket_" + s["name"], "Effects")
 
 
 def spawn_room_label(room):
@@ -373,6 +388,8 @@ def main():
             for l in data["lights"]:
                 task.enter_progress_frame(1, "Lights")
                 spawn_light(l)
+            for so in data.get("sockets", []):
+                spawn_socket(so)
             for r in data["rooms"]:
                 task.enter_progress_frame(1, "Labels")
                 spawn_room_label(r)

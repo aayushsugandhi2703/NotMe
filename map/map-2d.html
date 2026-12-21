@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NotMe mansion</title>
-<meta name="claude:search" content="Floor plans of a draft gothic mansion level for a multiplayer horror survival game, based on a blueprint image: basement, raised ground floor with a stepped porch and the snowy grounds with a curved path and fountain plaza, upper floor with a pillared balcony over the hall and an indoor pool, and roof terrace with a helipad. Switch levels, hover rooms to read what happens there, and follow the escape route from the lobby to the chopper. Like an architect's plan set or a game level map, with a link to a 3D walk-through.">
+<meta name="claude:search" content="Floor plans of a draft gothic mansion level for a multiplayer horror survival game, based on a blueprint image: basement, raised ground floor with a stepped porch, upper floor with a pillared balcony round a big opening over the hall and an indoor pool, a chateau roof with a helipad, and walled snowy grounds with a curved path, fountain plaza, graveyard and a railway station. Switch levels, hover rooms to read what happens there, and follow the escape route from the lobby to the chopper. Like an architect's plan set or a game level map, with a link to a 3D walk-through.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -59,7 +59,7 @@ footer{color:var(--muted);font-size:14px}
 .ice{fill:#f4f8fb;stroke:#c9dbe6;stroke-width:.6}
 .house{fill:var(--wine)}
 .rail2.thick{stroke-width:3}
-.platform{stroke:light-dark(#8d8a84,#a3a19b);stroke-width:3}
+.platform{fill:none;stroke:light-dark(#8d8a84,#a3a19b);stroke-width:5;stroke-linejoin:round}
 svg.valleyv .lbl.tiny2{font-size:13px;fill:var(--ink);stroke-width:3.5px}
 svg.valleyv .lbl.big{font-size:20px;stroke-width:5px}
 .peak{stroke-width:1.5px!important}.rail2.thick{stroke-width:4px!important}
@@ -68,6 +68,9 @@ svg.valleyv .lbl.big{font-size:20px;stroke-width:5px}
 .grass{fill:light-dark(#b9c49a,#26331f);opacity:.9}
 .path{fill:none;stroke:light-dark(#b3aa9b,#5b554d);stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round}
 .fence{fill:none;stroke:light-dark(#7a7268,#8d8a84);stroke-width:0.8;stroke-linecap:round}
+.wall2{fill:none;stroke:light-dark(#8d8a84,#a3a19b);stroke-width:1.2;stroke-linejoin:round}
+.graveplot{fill:none;stroke:light-dark(#2b2b30,#c8ccd2);stroke-width:0.4}
+.roof{fill:light-dark(#3a4048,#59626e);opacity:.55}
 .rail2{fill:none;stroke:light-dark(#6a5a50,#7a6a60);stroke-width:2}
 .sleepers{fill:none;stroke:light-dark(#3a2e26,#2a201a);stroke-width:2.6;stroke-dasharray:.3 .9}
 .grave{fill:light-dark(#8d8a84,#a3a19b)}
@@ -126,18 +129,18 @@ svg.ground .mach text{font-size:1.3px}
 <body>
 <header class="band"><div class="wrap top">
   <div>
-    <h1>NotMe mansion</h1>
-    <p class="sub"><span class="draft">Final</span> The NotMe mansion, from the Mountain Mansion blueprint. Plans for every floor, the grounds and the valley.</p>
+    <h1>NotMe mansion v6.1</h1>
+    <p class="sub"><span class="draft">Final</span> The NotMe mansion v6.1, from the Mountain Mansion blueprint: 96 × 56 m with loggias round the upper wings, inside a walled estate with a station on the railway. Plans for every floor, the grounds and the valley.</p>
   </div>
   <a class="btn main" href="map-3d.html">Walk it in 3D</a>
 </div></header>
 
 <main class="band" style="padding-top:0"><div class="wrap">
   <div class="tabs" role="group" aria-label="Level">
-    <button type="button" data-l="-1" id="t-1">Basement −4 m</button>
-    <button type="button" data-l="0" id="t0">Ground +1.5 m</button>
-    <button type="button" data-l="1" id="t1">Upper +9 m</button>
-    <button type="button" data-l="2" id="t2">Terrace +15.5 m</button>
+    <button type="button" data-l="-1" id="t-1">Basement −5.5 m</button>
+    <button type="button" data-l="0" id="t0">Ground +2 m</button>
+    <button type="button" data-l="1" id="t1">Upper +11 m</button>
+    <button type="button" data-l="2" id="t2">Terrace +19 m</button>
     <button type="button" data-l="site" id="tsite">Grounds</button>
     <button type="button" data-l="valley" id="tvalley">Valley and mountains</button>
   </div>
@@ -177,10 +180,10 @@ svg.ground .mach text{font-size:1.3px}
   <h2>Blueprint, floor by floor</h2>
   <p class="sub" style="margin:0 0 12px">Your reference image, cut into one picture per floor. The plans above follow it.</p>
   <div class="refs">
-    <figure><img src="reference/1-basement.png" alt="Blueprint basement" loading="lazy"><figcaption>Basement −4 m: garage, electrical shaft, nuclear reactor</figcaption></figure>
-    <figure><img src="reference/2-ground.png" alt="Blueprint ground floor" loading="lazy"><figcaption>Ground +1.5 m: cinema, grand hall, vault, discussion room, kitchen</figcaption></figure>
-    <figure><img src="reference/3-upper.png" alt="Blueprint upper floor" loading="lazy"><figcaption>Upper +9 m: pool, gallery, comms, security</figcaption></figure>
-    <figure><img src="reference/4-terrace.png" alt="Blueprint terrace" loading="lazy"><figcaption>Terrace +15.5 m: helipad, entrances 1 and 2</figcaption></figure>
+    <figure><img src="reference/1-basement.png" alt="Blueprint basement" loading="lazy"><figcaption>Basement −5.5 m: garage, electrical shaft, nuclear reactor</figcaption></figure>
+    <figure><img src="reference/2-ground.png" alt="Blueprint ground floor" loading="lazy"><figcaption>Ground +2 m: cinema, grand hall, vault, discussion room, kitchen</figcaption></figure>
+    <figure><img src="reference/3-upper.png" alt="Blueprint upper floor" loading="lazy"><figcaption>Upper +11 m: pool, gallery, comms, security</figcaption></figure>
+    <figure><img src="reference/4-terrace.png" alt="Blueprint terrace" loading="lazy"><figcaption>Terrace +19 m: helipad, entrances 1 and 2</figcaption></figure>
     <figure><img src="reference/5-outside.png" alt="Blueprint outside area" loading="lazy"><figcaption>Outside: fountain courtyard, campfire, graves, railway</figcaption></figure>
     <figure><img src="reference/0-exterior.png" alt="Blueprint exterior view" loading="lazy"><figcaption>Exterior: gothic mansion in snowy mountains</figcaption></figure>
   </div>
@@ -244,17 +247,17 @@ svg.ground .mach text{font-size:1.3px}
 
   $('machines').innerHTML = MAP.machines.map((m, i) => `<li class="row"><span class="num">${i + 1}</span>${esc(m.name)}<span class="chip">${m.room === 'OUT' ? 'Ground' : esc(LV[G.byId[m.room].levels[0]])}</span></li>`).join('');
 
-  const CHECKS = ['Rooms do not overlap; every door sits on a wall', 'Each room has its own doors; rooms open onto the hall or a lobby', 'Every space can be reached from the lobby', '10 machines, one per room, none on the terrace', '2 terrace entrances, far apart', 'Cinema: one door at ground level, one at basement level, none on the screen wall', 'Nothing floats', 'Stairs no steeper than 51%', 'Garage shutter blocks the way out'];
+  const CHECKS = ['Rooms do not overlap; every door sits on a wall', 'Each room has its own doors; rooms open onto the hall or a lobby', 'Every space can be reached from the lobby', '10 machines, one per room, none on the terrace', '2 terrace entrances, far apart', 'Cinema: one door at ground level, one at basement level, none on the screen wall', 'Nothing floats', 'Stairs at most 31° with 0.18–0.20 m risers', 'Garage shutter blocks the way out'];
   $('status').innerHTML = G.errors.length ? `<span class="bad">${G.errors.length} problem(s)</span>` : '<span class="ok">All layout checks pass.</span> Walk routes and sightlines are checked by check.js.';
   $('checks').innerHTML = G.errors.length ? G.errors.map(e => `<li class="bad">${esc(e)}</li>`).join('') : CHECKS.map(c => `<li class="row"><span class="num">✓</span>${esc(c)}</li>`).join('');
 
   const CONFIRM = [
-    'Front door; about 11 m in, 2 curved stairs go down; further in, with a 5 m gap, 2 curved flights go up.',
-    'Each wing: 2 rooms with a wide (5 m) passage between; every room has 2 doors.',
-    'Upper floor: same pattern around a solid upper hall; Gallery room in the north. No balcony.',
-    'Terrace stairs start from the upper passages (Security side, Lounge side).',
-    'Railway comes out of a tunnel in the north-east mountain to a platform east of the mansion. Back door north. Garage ramp west.',
-    'Cinema steps down from ground to basement: 21:9 screen at the low end, one door on each level. Kitchen, Lounge, Gallery room, Reactor hall, Boiler room have no machine.',
+    'Front door; about 14 m in, 2 curved stairs go down; beside the 22 × 24 m balcony opening, 2 curved flights go up.',
+    'Each wing: 2 rooms (about 28 × 22.5 m) with a wide (5 m) passage between; every room has 2 doors. Rounded corners, canted bays, an apse behind the hall.',
+    'Upper floor: a balcony with 12 pillars on the curved edge of the opening; a loggia round each wing (open stone arches); Gallery room over the porch.',
+    'Terrace stairs rise in towers at the inner ends of Security and the Lounge; the wings carry slate mansards.',
+    'A stone-and-iron wall rings the estate with 2 openings: the main gate (south) and the east gate to the station. The railway runs through, tunnel to tunnel, with a passing loop.',
+    'Cinema steps down from ground to basement: 21:9 screen at the low end, one door on each level. Kitchen, Lounge, Gallery room, Reactor hall, Boiler room, Brewery and Barrel cellar have no machine. At most 3 windows per room.',
   ];
   $('confirm').innerHTML = CONFIRM.map((c, i) => `<li class="row"><span class="num" style="background:var(--accent)">${i + 1}</span>${esc(c)}</li>`).join('');
 

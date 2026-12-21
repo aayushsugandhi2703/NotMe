@@ -13,6 +13,8 @@ Log every asset in the table at the end. On Fab, filter by **Free**.
 | **Fab** (fab.com, and the Fab plugin inside Unreal), **free listings only** | Fab Standard Licence (commercial use allowed) | Most 3D assets. **Megascans are free again (Nov 2026):** rocks, cliffs, snow, ice, ground, marble, foliage, scanned props. Also Megaplants for vegetation (UE 5.7+) and the free monthly assets. |
 | **Poly Haven** (polyhaven.com) | CC0 (no credit needed) | Textures (marble, gold, stone, rusty metal, wood), sky HDRIs, some furniture and props |
 | ambientCG (ambientcg.com) | CC0 | More PBR materials |
+| **Kenney** (kenney.nl) | CC0 (credit optional) | Low-poly furniture (Furniture Kit: chairs, tables, shelves, lamps, kitchen items) for quick placeholders |
+| **Quaternius** (quaternius.com) | CC0 (free tier; the Patreon "Source/Pro" extras are not free, so skip them) | Fantasy Props MegaKit: barrels, crates, sacks, tools, furniture, candles; medieval weapons for wall trophies |
 | Sketchfab | **Each model has its own licence** | Hard-to-find props (e.g. rail wagons). Use only CC0 or CC-BY (with credit). Never "NonCommercial" or "Editorial". |
 | Mixamo (Adobe account, free) | Royalty-free in games | Character animations: swim, dive, kill, idle |
 | Freesound | Each file has its own licence (CC0 / CC-BY) | Sound effects |
@@ -27,6 +29,23 @@ Log every asset in the table at the end. On Fab, filter by **Free**.
   - Use Nanite meshes.
   - Delete unused imports.
 - **Credit:** CC-BY assets need a line in the game's credits.
+
+## Prop candidates (v6.1, not yet in the game)
+Props players can turn into (`MorphableProp`) and set dressing the map now places. Look for these first; check each asset's own page and licence before it enters the game, then move it to the licence log.
+- Fab: use only items under the Fab Standard Licence (the same terms whether free or paid); its Creative Commons items may only be used in Unreal, which is fine here.
+- Poly Haven: CC0 covers the model file, not a real-world design, so avoid models of branded furniture.
+
+| Prop (in the map) | Where to look | Licence |
+|-------------------|---------------|---------|
+| Barrels, casks, crates, sacks, buckets, toolboxes (brewery, cellar, basement hall, garage, outside) | Quaternius Fantasy Props MegaKit; Megascans on Fab | CC0; Fab Standard |
+| Chairs, armchairs, side tables, bookshelves, books, lamps, globe (hall, balcony, lounge, discussion) | Kenney Furniture Kit; Poly Haven models | CC0 |
+| Vases, urns, pots, umbrella stands, candles, candlesticks (hall, balcony, passages, porch) | Poly Haven models; Megascans | CC0; Fab Standard |
+| Copper kettles, steel vats, bottles (brewery) | Megascans and free Fab listings; else model in Blender | Fab Standard |
+| Statues, busts, suit of armour, halberds, stag trophy (hall, balcony, loggias, passages) | Megascans scanned statues on Fab; Quaternius medieval weapons | Fab Standard; CC0 |
+| Headstones, crosses, mausoleum, dead oak (graveyard) | Megascans (scanned graves and trees) | Fab Standard |
+| Clocks (grandfather, wall, pavilion, station) | Free Fab listings; else model in Blender | Fab Standard |
+| Benches, carts, wood piles, lanterns (outside) | Quaternius; Megascans | CC0; Fab Standard |
+| Curtains and fabrics (windows) | Poly Haven / ambientCG fabric textures on a simple cloth mesh | CC0 |
 
 ## Licence log
 

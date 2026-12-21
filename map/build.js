@@ -5,7 +5,7 @@
 //   out/valley.glb               the valley and mountains only (kept apart so Unreal can cull them indoors)
 //   ue5/layout.json              data for ue5/build_mansion.py (builds the greybox inside Unreal)
 //   ue5/terrain_heightmap.png    16-bit heightmap for an Unreal Landscape (+ ue5/terrain_heightmap.json)
-//   out/plan-*.png               floor plan pictures (needs Google Chrome; skipped if missing)
+//   out/plan-*.png               floor plan pictures (Google Chrome, or macOS Quick Look when Chrome is missing)
 const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
@@ -84,7 +84,8 @@ function addMesh(P, m) {
     [[0, 3, 2, 1], [4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]].forEach(f => P.quad(m.mat, v[f[0]], v[f[1]], v[f[2]], v[f[3]]));
     return;
   }
-  const N = 16, ring = (r, z, k) => { const t = 2 * Math.PI * k / N; return W(Math.cos(t) * r * sx, Math.sin(t) * r * sy, z * sz); };
+  // small round parts (candles, rods, knobs, crystals) need fewer sides; it keeps mansion.glb small
+  const N = m.sides || (Math.max(sx, sy) < 0.6 ? 8 : 16), ring = (r, z, k) => { const t = 2 * Math.PI * k / N; return W(Math.cos(t) * r * sx, Math.sin(t) * r * sy, z * sz); };
   if (m.shape === 'cylinder' || m.shape === 'cone') {
     const top = m.shape === 'cone' ? 0 : 0.5;
     for (let k = 0; k < N; k++) {
@@ -96,13 +97,15 @@ function addMesh(P, m) {
     return;
   }
   // sphere (low poly)
-  const LAT = 8;
+  const LAT = Math.max(sx, sy) < 0.6 ? 4 : 8;
   const sp = (i, k) => { const th = Math.PI * i / LAT, ph = 2 * Math.PI * k / N; return W(Math.sin(th) * Math.cos(ph) * sx / 2, Math.sin(th) * Math.sin(ph) * sy / 2, Math.cos(th) * sz / 2); };
   for (let i = 0; i < LAT; i++) for (let k = 0; k < N; k++) P.quad(m.mat, sp(i, k), sp(i + 1, k), sp(i + 1, k + 1), sp(i, k + 1));
 }
-function addTerrain(P, t) {
-  // own primitive with vertex colours; UVs at 10 m per unit
-  const p = P.get('mountains'), n = t.n, W = n + 1;
+function addTerrain(P, t, runs) {
+  // own primitive with vertex colours; UVs at 10 m per unit. Cells wholly inside the flat grounds are replaced by the ground strips
+  // (runs), which leave holes over the basement (v6.1), so no ground cuts through the basement rooms
+  const p = P.get('mountains'), n = t.n, W = n + 1, R = M.SITE.flat;
+  const inFlat = (i, j) => { const x = t.x0 + i * t.cell, y = t.y0 + j * t.cell; return x >= R.x0 && x + t.cell <= R.x1 && y >= R.y0 && y + t.cell <= R.y1; };
   if (p.pos.length) throw new Error('addTerrain: mountains primitive must be empty');
   p.col = [];
   const H = (i, j) => t.h[j * W + i];
@@ -114,10 +117,20 @@ function addTerrain(P, t) {
     const ice = M.iceAt(x, y, z), steep = 1 - nm[2], c = ice > 0.45 ? [0.93, 0.95, 0.97] : z > 40 || steep > 0.15 ? [0.42, 0.39, 0.36] : [0.80, 0.83, 0.86];
     p.col.push(...c);
   }
+  const cut = [Infinity, Infinity, -Infinity, -Infinity];
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    if (runs && inFlat(i, j)) { const x = t.x0 + i * t.cell, y = t.y0 + j * t.cell; cut[0] = Math.min(cut[0], x); cut[1] = Math.min(cut[1], y); cut[2] = Math.max(cut[2], x + t.cell); cut[3] = Math.max(cut[3], y + t.cell); continue; }
     const a = j * W + i, b = a + 1, c = a + W, d = c + 1;
     p.idx.push(a, b, c, b, d, c);
   }
+  // the flat ground over the cut cells, as strips with holes over the basement
+  if (runs) runs.forEach(([x0, y0, x1, y1]) => {
+    const ax = Math.max(x0, cut[0]), bx = Math.min(x1, cut[2]);
+    if (bx - ax < 1e-6 || y0 < cut[1] - 1e-6 || y1 > cut[3] + 1e-6) return;
+    const base = p.pos.length / 3, z = -0.08;
+    [[ax, y0], [bx, y0], [ax, y1], [bx, y1]].forEach(([x, y]) => { p.pos.push(x, z, y); p.nor.push(0, 1, 0); p.uv.push(x / 10, y / 10); p.col.push(0.80, 0.83, 0.86); });
+    p.idx.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
+  });
 }
 
 // write a GLB: nodes = [{ name, prims, origin }]; each node holds one mesh, translated to its origin (a hinge, or 0)
@@ -175,7 +188,7 @@ function writeGLB(nodes, file) {
   return fs.statSync(file).size;
 }
 
-const terrain = M.terrainGrid(20);
+const terrain = M.terrainGrid(20), groundRuns = M.groundRuns(g.spaces);
 const kb = n => (n / 1024).toFixed(0) + ' KB';
 {
   // mansion: one node per folder (Walls, Floors, Props/HALL ...); each door leaf, vent hatch and switch is its own node at its hinge
@@ -188,7 +201,7 @@ const kb = n => (n / 1024).toFixed(0) + ' KB';
   });
   const all = Object.values(groups).concat(nodes);
   console.log(`out/mansion.glb: ${kb(writeGLB(all, path.join(GAME, 'mansion.glb')))}, ${Object.keys(groups).length} folder nodes, ${nodes.length} hinged parts`);
-  const valley = new Prims(); addTerrain(valley, terrain);
+  const valley = new Prims(); addTerrain(valley, terrain, groundRuns);
   console.log('out/valley.glb:', kb(writeGLB([{ name: 'valley-mountains', prims: valley }], path.join(GAME, 'valley.glb'))));
   const old = path.join(GAME, 'mansion-layout.glb'); if (fs.existsSync(old)) fs.unlinkSync(old);   // replaced by the two files above
 }
@@ -215,10 +228,15 @@ const kb = n => (n / 1024).toFixed(0) + ' KB';
   // valley and mountains: a 20 m grid over 2.4 km around the mansion
   const T = M.TERRAIN, half = 1200, cell = 20, n = 2 * half / cell, x0 = T.center[0] - half, y0 = T.center[1] - half, ter = [];
   const H = (i, j) => [x0 + i * cell, y0 + j * cell, M.terrainHeight(x0 + i * cell, y0 + j * cell) - 0.05];
+  const R = M.SITE.flat, cut = [Infinity, Infinity, -Infinity, -Infinity];
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const x = x0 + i * cell, y = y0 + j * cell;
+    if (x >= R.x0 && x + cell <= R.x1 && y >= R.y0 && y + cell <= R.y1) { cut[0] = Math.min(cut[0], x); cut[1] = Math.min(cut[1], y); cut[2] = Math.max(cut[2], x + cell); cut[3] = Math.max(cut[3], y + cell); continue; }
     const a = H(i, j), b = H(i + 1, j), c = H(i, j + 1), d = H(i + 1, j + 1);
     ter.push([a, b, c], [b, d, c]);   // faces point up after the writer's flip
   }
+  // the flat grounds as strips with holes over the basement (v6.1)
+  groundRuns.forEach(([rx0, ry0, rx1, ry1]) => { const ax = Math.max(rx0, cut[0]), bx = Math.min(rx1, cut[2]); if (bx - ax < 1e-6 || ry0 < cut[1] - 1e-6 || ry1 > cut[3] + 1e-6) return; const a = [ax, ry0, -0.08], b = [bx, ry0, -0.08], c = [ax, ry1, -0.08], d = [bx, ry1, -0.08]; ter.push([a, b, c], [b, d, c]); });
   writeSTL('mansion-valley.stl', tris.concat(ter), 'NotMe mansion, valley and mountains');
 }
 
@@ -293,10 +311,20 @@ const kb = n => (n / 1024).toFixed(0) + ' KB';
     landscape_location_cm: { x: x0 * 100, y: y0 * 100, z: 0 },
     note: 'Landscape mode > Import from file. Use these scale and location values. Valley floor = 0 m; the mansion sits in the middle.' }, null, 1));
   console.log(`ue5/terrain_heightmap.png: ${SIZE}x${SIZE}, 16-bit`);
+  // landscape hole mask (v6.1): white over every basement space. Paint the Landscape's Visibility layer from it, so the ground does not run through
+  // the basement rooms (they reach 1.5 m above the yard)
+  const sunk = g.spaces.filter(s2 => s2.levels.includes(-1)), xs = sunk.flatMap(s2 => s2.poly.map(p => p[0])), ys = sunk.flatMap(s2 => s2.poly.map(p => p[1]));
+  const bx0 = Math.min(...xs) - 1, bx1 = Math.max(...xs) + 1, by0 = Math.min(...ys) - 1, by1 = Math.max(...ys) + 1, rawm = Buffer.alloc(SIZE * (1 + SIZE));
+  let holes = 0;
+  for (let j = 0; j < SIZE; j++) { const y = y0 + j * step; rawm[j * (1 + SIZE)] = 0; if (y < by0 || y > by1) continue;
+    for (let i = 0; i < SIZE; i++) { const x = x0 + i * step; if (x < bx0 || x > bx1) continue; if (M.underHouse(g.spaces, [x, y])) { rawm[j * (1 + SIZE) + 1 + i] = 255; holes++; } } }
+  const ihdr8 = Buffer.alloc(13); ihdr8.writeUInt32BE(SIZE, 0); ihdr8.writeUInt32BE(SIZE, 4); ihdr8[8] = 8; ihdr8[9] = 0;
+  fs.writeFileSync(path.join(UE, 'terrain_holes.png'), Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr8), chunk('IDAT', zlib.deflateSync(rawm)), chunk('IEND', Buffer.alloc(0))]));
+  console.log(`ue5/terrain_holes.png: ${SIZE}x${SIZE}, ${holes} hole pixels (paint the Landscape Visibility layer from it)`);
 }
 
 
-// ---------- 4. floor plan pictures (optional, needs Chrome) ----------
+// ---------- 4. floor plan pictures (Chrome, else macOS Quick Look) ----------
 {
   const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
   if (fs.existsSync(CHROME) && !process.argv.includes('--no-images')) {
@@ -306,5 +334,41 @@ const kb = n => (n / 1024).toFixed(0) + ' KB';
       spawnSync(CHROME, ['--headless=new', '--disable-gpu', '--allow-file-access-from-files', '--window-size=1400,1000', '--virtual-time-budget=4000', `--screenshot=${file}`, 'file://' + path.join(HERE, 'map-2d.html') + '#' + v], { stdio: 'ignore', timeout: 60000 });
     });
     console.log('out/plan-*.png: updated');
+  } else if (process.platform === 'darwin' && !process.argv.includes('--no-images')) {
+    // no Chrome: draw each plan as an SVG with the 2D viewer's code and styles, let macOS Quick Look (qlmanage, built in) turn it
+    // into a PNG, and crop it with sips (also built in)
+    const { spawnSync } = require('child_process'), os = require('os');
+    const root = { MapData: M };
+    new Function(fs.readFileSync(path.join(HERE, 'map-2d.js'), 'utf8')).call(root);
+    const html = fs.readFileSync(path.join(HERE, 'map-2d.html'), 'utf8');
+    // flatten the page's CSS variables, light-dark() and color-mix() to plain colours (the light theme), so any SVG reader draws it
+    const hex = c => { c = c.trim(); if (c === 'transparent') return [0, 0, 0, 0]; const h = c.replace('#', ''), f = h.length === 3 ? h.split('').map(x => x + x).join('') : h; return [0, 2, 4].map(i => parseInt(f.slice(i, i + 2), 16)).concat(1); };
+    const mix = (A, pc, B) => { const a = hex(A), b = hex(B), t = pc / 100, al = a[3] * t + b[3] * (1 - t), ch = i => Math.round(al ? (a[i] * a[3] * t + b[i] * b[3] * (1 - t)) / al : 0);
+      return al >= 0.999 ? '#' + [0, 1, 2].map(i => ch(i).toString(16).padStart(2, '0')).join('') : `rgba(${ch(0)},${ch(1)},${ch(2)},${al.toFixed(3)})`; };
+    let css = html.match(/<style>([\s\S]*?)<\/style>/)[1].replace(/light-dark\(([^,]+),[^)]+\)/g, '$1');
+    const V = {}; css.replace(/--([a-z]+):(#[0-9a-fA-F]{3,6})/g, (m0, k, v) => { if (!V[k]) V[k] = v; });
+    css = css.replace(/var\(--([a-z]+)\)/g, (m0, k) => k === 'c' ? m0 : V[k] || m0)
+      .replace(/color-mix\(in srgb,\s*(#[0-9a-fA-F]{3,6}|transparent)\s+(\d+)%,\s*(#[0-9a-fA-F]{3,6}|transparent)\)/g, (m0, A, pc, B) => mix(A, +pc, B));
+    const vars = 'text{font-family:"Helvetica Neue",Helvetica,Arial,sans-serif}';
+    const roomFill = svg => svg.replace(/style="--c:(#[0-9a-fA-F]{3,6})"/g, (m0, c) => `style="fill:${mix(c, 38, V.paper)}"`);
+    const views = { basement: [-1, 'Basement −5.5 m'], ground: [0, 'Ground +2 m'], upper: [1, 'Upper +11 m'], terrace: [2, 'Terrace +19 m'], grounds: ['site', 'Grounds'], valley: ['valley', 'Valley'] };
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'notme-plans-')), N = 2000;
+    let made = 0;
+    Object.entries(views).forEach(([v, [L, title]]) => {
+      const { svg, view } = root.MansionPlan.draw(L), [x, y, w, h] = view, pad = w * 0.035, vw = w, vh = h + pad, S = Math.max(vw, vh);
+      const cls = L === 'site' ? 'ground' : L === 'valley' ? 'valleyv' : '';
+      // Quick Look draws an SVG exactly only on a square canvas: draw the plan on a square and crop it back out of the middle
+      const doc = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x - (S - vw) / 2} ${y - pad - (S - vh) / 2} ${S} ${S}" width="${N}" height="${N}" class="${cls}"><style>${vars}${css}svg{width:${N}px;height:${N}px;max-height:none}</style>`
+        + `<rect x="${x - (S - vw) / 2}" y="${y - pad - (S - vh) / 2}" width="${S}" height="${S}" fill="${V.bg || '#f3ece1'}"/>${roomFill(svg)}`
+        + `<text x="${x + w * 0.012}" y="${y - pad * 0.3}" style="text-anchor:start;font-weight:700;font-size:${(pad * 0.55).toFixed(2)}px;fill:#1d1216;stroke:none">NotMe mansion v6.1: ${title}</text></svg>`;
+      const svgFile = path.join(tmp, `plan-${v}.svg`), png = path.join(GAME, `plan-${v}.png`), out = svgFile + '.png';
+      fs.writeFileSync(svgFile, doc);
+      spawnSync('qlmanage', ['-t', '-s', String(N), '-o', tmp, svgFile], { stdio: 'ignore', timeout: 60000 });
+      if (!fs.existsSync(out)) return;
+      const r = spawnSync('sips', ['-c', String(Math.round(N * vh / S)), String(Math.round(N * vw / S)), out, '--out', png], { stdio: 'ignore', timeout: 60000 });
+      if (r.status === 0 && fs.existsSync(png)) made++;
+    });
+    fs.rmSync(tmp, { recursive: true, force: true });
+    console.log(made ? `out/plan-*.png: ${made} updated (Quick Look)` : 'plan pictures skipped (no Chrome, Quick Look failed)');
   } else console.log('plan pictures skipped (no Chrome)');
 }

@@ -35,33 +35,41 @@ function walk(name, pts, expectStuck) {
   console.log(`${name}: OK, ends in ${G.spaceAt([p.x, p.z], p.feet).name} at ${p.feet.toFixed(1)} m`);
 }
 const ZB = M.ZB, ZG = M.ZG, ZU = M.ZU;
-walk('yard -> porch steps (+0.9) -> threshold steps -> front door (+1.5)', [[36, 49], [36, 47.5], [36, 45], [36, 43], [36, 38], [36, 35]]);
-walk('porch -> front door -> west curved flight -> balcony -> west passage -> terrace stair 1 -> helipad',
-  [[36, 42], [36, 35], [33, 16.5], [33, 15], [33, 12.5], [32.51, 10.01], [31.1, 7.9], [28.99, 6.49], [26.5, 6], [25.5, 6], [24, 6], [23.5, 18.5], [15, 18.5], [3.75, 20], [3.75, 22], [3.75, 31], [3.75, 33], [6.5, 33], [6.5, 20], [10, 17.5], [21, 16.5], [26, 12]]);
+walk('yard -> porch steps (+1.2) -> threshold steps -> front door (+2.0)', [[48, 75], [48, 73.5], [48, 71], [48, 67], [48, 60], [48, 55]]);
+walk('porch -> front door -> west curved flight -> balcony -> west passage -> terrace stair 1 -> terrace',
+  [[48, 64], [48, 55], [48, 24], [42.5, 22], [42, 20], [42, 12], [41.2, 9], [39, 6.8], [36, 6], [34, 6], [31, 10], [31, 19], [35.8, 21], [35.8, 28], [25.75, 28], [25.75, 31], [25.75, 43], [25.75, 46], [32, 48], [36, 36]]);
 walk('porch -> front door -> east curved flight -> balcony -> east passage -> terrace stair 2 -> terrace',
-  [[36, 42], [36, 35], [39, 16.5], [39, 15], [39, 12.5], [39.49, 10.01], [40.9, 7.9], [43.01, 6.49], [45.5, 6], [46.5, 6], [48, 6], [48.2, 18.5], [57, 18.5], [68.25, 20], [68.25, 22], [68.25, 31], [68.25, 33], [65.5, 33], [65.5, 20], [62, 17.5], [51, 16.5], [46, 12]]);
+  [[48, 64], [48, 55], [48, 24], [53.5, 22], [54, 20], [54, 12], [54.8, 9], [57, 6.8], [60, 6], [62, 6], [65, 10], [65, 19], [60.2, 21], [60.2, 28], [70.25, 28], [70.25, 31], [70.25, 43], [70.25, 46], [64, 48], [60, 36]]);
 walk('front door -> west curved stair down -> basement hall -> reactor hall',
-  [[36, 42], [36, 35], [36, 29], [25.9, 27], [25.9, 25.6], [26.32, 23.3], [27.51, 21.51], [29.3, 20.32], [31.4, 19.9], [32, 19.9], [35, 19.9], [36, 14], [36, 11], [33, 10]]);
+  [[48, 64], [48, 55], [48, 46], [42, 44], [39, 43], [39, 42], [39, 36], [39.74, 33.25], [41.75, 31.24], [44.5, 30.5], [45, 30.5], [46, 30], [46, 18], [48, 17], [48, 14]]);
 walk('front door -> east curved stair down -> basement hall -> boiler room',
-  [[36, 42], [36, 35], [36, 29], [46.1, 27], [46.1, 25.6], [45.68, 23.3], [44.49, 21.51], [42.7, 20.32], [40.6, 19.9], [40, 19.9], [37, 19.9], [37, 15], [41, 15], [45.5, 15]]);
-walk('laundry chute landing (one way from the balcony) -> out of the boiler room', [[47, 15, ZB], [44, 15], [41, 15], [37, 15], [36, 19]]);
-walk('basement hall -> electrical shaft', [[35, 22, ZB], [35, 15], [31, 15], [27, 14]]);
-walk('basement -> cinema lower door -> up the seats -> cinema upper door -> west passage',
-  [[35, 25.5, ZB], [31, 27], [26, 28], [23, 28], [23, 18.5], [19, 18.5], [19, 16.5], [19, 14], [19, 9], [5, 9], [4.5, 13], [4.5, 16.5], [4.5, 18.5]]);
-walk('basement passage -> garage', [[10, 18.5, ZB], [12, 19.5], [12, 22.5], [12, 30]]);
-walk('garage -> stair up to the yard', [[12, 30, ZB], [16, 32], [16, 35], [16, 43], [16, 47]]);
-walk('garage shutter is half closed (must block)', [[6, 27.5, ZB], [2.5, 27.5], [-5, 27.5]], true);
-walk('yard -> garage ramp down to the shutter', [[-14, 27.5], [-7, 27.5], [1, 27.5]]);
-walk('hall -> discussion room, west passage', [[24, 30], [23, 28], [21, 28], [17.5, 28], [21, 28], [23, 28], [23, 18.5], [21, 18.5], [14, 18.5], [14, 22]]);
-walk('hall -> vault, east passage -> kitchen', [[48, 9], [51, 9], [55, 12], [54, 15], [54, 18.5], [58, 18.5], [58, 22.5]]);
-walk('balcony -> pool, security, gallery room, comms, lounge',
-  [[23.8, 8, ZU], [21, 8], [20.2, 8], [21, 8], [23.8, 8], [23.8, 28], [21, 28], [18, 28], [21, 28], [25, 28], [25, 32], [30, 32], [31, 30.65], [41, 30.65], [42, 32], [48.2, 32], [48.2, 8], [51, 8], [54, 8], [51, 8], [48.2, 8], [48.2, 28], [51, 28], [54, 28]]);
-walk('round the balcony (all four walkways)', [[24, 10, ZU], [23.8, 26], [29, 27], [43, 27], [48.2, 26], [48.2, 10], [48, 2], [24, 2], [24, 10]]);
-walk('pool: down the north-west steps, swim across, up the south-east steps', [[8, 3.2, ZU], [8, 4.5], [8, 7.7], [12, 9], [16, 10.3], [16, 13.5], [16, 15]]);
-walk('courtyard -> fountain plaza -> campfire -> outside machine', [[36, 49.5], [36, 55], [27, 64], [19, 63], [15, 59], [11, 54], [8, 55], [-12, 46], [-17, 41], [-19, 40]]);
-walk('hall -> back door -> back steps -> yard', [[24, 4], [24, 1], [24, -3], [24, -11]]);
-walk('gate road -> through the gatehouse -> fountain plaza', [[36, 86], [36, 79], [36, 72]]);
-walk('yard beside the station: past the platform and the train', [[74.2, 18], [74.2, 36], [70, 44]]);
+  [[48, 64], [48, 55], [48, 46], [54, 44], [57, 43], [57, 42], [57, 36], [56.26, 33.25], [54.25, 31.24], [51.5, 30.5], [51, 30.5], [50, 28], [50, 22], [56, 19], [59, 18], [62, 18]]);
+walk('laundry chute landing (one way from the balcony) -> out of the boiler room', [[62.4, 23, ZB], [61.5, 19], [58, 18], [50, 21]]);
+walk('basement hall -> electrical shaft', [[44, 22, ZB], [38, 20.5], [34, 20.5], [31, 19]]);
+walk('basement hall -> east passage -> brewery -> reactor hall', [[44, 22, ZB], [58, 27], [70, 28], [82, 28], [82, 24], [82, 20], [72, 10], [66, 10], [60, 12]]);
+walk('basement east passage -> barrel cellar (west door) -> along the casks -> out by the east door', [[70, 28, ZB], [76, 28], [76, 32], [76, 33.4], [82, 33.4], [90, 33.4], [90, 32], [90, 28]]);
+walk('basement -> cinema lower door -> up the aisle -> cinema upper door -> west passage',
+  [[44, 28, ZB], [36, 28], [24, 28], [24, 26.5], [24, 24.5], [24, 14.25], [6, 14.25], [4, 14.25], [4, 24], [5, 24.5], [5, 26.5], [5, 28]]);
+walk('basement passage -> garage', [[10, 28, ZB], [14, 29], [14, 31.5], [14, 36]]);
+walk('garage -> stair up to the yard', [[14, 36, ZB], [20, 48], [20, 52], [20, 55], [20, 62], [20, 66]]);
+walk('garage shutter is half closed (must block)', [[6, 46, ZB], [2.5, 46], [-5, 46]], true);
+walk('yard -> garage ramp down to the shutter', [[-22, 46], [-14, 46], [-7, 46], [-1, 46]]);
+walk('hall -> discussion room, west passage', [[34, 47], [29, 44], [27, 44], [22, 44], [27, 44], [29, 44], [30, 28], [26, 28], [14, 28], [14, 32]]);
+walk('hall -> vault, east passage -> kitchen', [[62, 10], [67, 10], [70, 10], [74, 14], [75, 20], [76, 24], [76, 27], [82, 28], [82, 32]]);
+walk('balcony -> pool, security, gallery room, lounge, comms',
+  [[33, 8, ZU], [35.8, 12], [35.8, 18], [29, 18], [26, 18], [29, 18], [35.8, 20], [35.8, 32], [33, 40], [30, 46.75], [29, 46.75], [26, 46.75], [29, 46.75], [36, 49], [40, 50], [41, 48.5], [55, 48.5], [56, 50], [60, 49], [67, 46.75], [70, 46.75], [67, 46.75], [62, 44], [60.2, 36], [60.2, 20], [64, 18], [67, 18], [70, 18]]);
+walk('round the balcony (all four walkways)', [[35.8, 14, ZU], [35.8, 38], [48, 40], [60.2, 38], [60.2, 34], [60.2, 14], [66, 10], [66, 2.5], [48, 2.5], [30, 2.5], [30, 10], [35.8, 14]]);
+walk('upper hall -> round the west loggia (north, outer side, south) -> upper hall',
+  [[31, 4.8, ZU], [26, 4.8], [20, 4.75], [17.6, 3.3], [14, 3.0], [10.4, 3.3], [8, 4.75], [5, 5.2], [2.5, 9], [2.5, 46], [5, 51], [8, 52.6], [12, 53.5], [16, 52.6], [20, 51.2], [26, 51.2], [31, 51.2]]);
+walk('upper hall -> round the east loggia -> upper hall',
+  [[65, 4.8, ZU], [70, 4.8], [76, 4.75], [78.4, 3.3], [82, 3.0], [85.6, 3.3], [88, 4.75], [91, 5.2], [93.5, 9], [93.5, 46], [91, 51], [88, 52.6], [84, 53.5], [80, 52.6], [76, 51.2], [70, 51.2], [65, 51.2]]);
+walk('upper west passage -> out onto the west loggia', [[10, 28, ZU], [2.5, 28], [2.5, 34]]);
+walk('pool: down the west steps, swim across, up the east steps', [[5, 16, ZU], [6.75, 16], [10, 16], [15.75, 16], [21.5, 16], [24.75, 16], [26.5, 16]]);
+walk('courtyard -> drive -> path loop -> campfire', [[48, 75], [48, 79], [36, 80], [20, 81], [0, 79], [-15, 73], [-20, 70], [-30, 82], [-34, 87]]);
+walk('path loop -> outside machine (power box)', [[-29, 62], [-38.4, 62]]);
+walk('hall -> back door -> back steps -> yard', [[34, 5], [34, 1], [34, -3], [34, -12], [34, -19]]);
+walk('gate road -> through the main gate -> fountain plaza', [[48, 144], [48, 141], [48, 134], [48, 120], [48, 116]]);
+walk('path loop -> east gate -> station', [[125, 25], [140, 24], [150, 23.5], [156, 23], [160, 23]]);
 // walk-in alcoves under the up flights: from the hall floor through an arch, in under the stair
 ['SUW', 'SUE'].forEach(id => { const a = G.alcoves.filter(x => x.stair === id); if (!a.length) { failed++; console.log(`${id}: no alcove`); return; } a.slice(0, 2).forEach((x, k) => walk(`hall -> under-stair alcove ${id} #${k + 1} (headroom ${x.headroom} m)`, [[...x.entry, ZG], x.inside])); });
 
@@ -89,19 +97,27 @@ walk('yard beside the station: past the platform and the train', [[74.2, 18], [7
   else console.log(`Chain spots: OK (${cs.length}, none on the terrace, all free to stand at)`);
 }
 
-// 5. balcony: the balustrade is low enough to jump over, the drop to the hall is 7.5 m (35 HP), the chandelier stays 4.5 m up
+// 5. balcony: the balustrade is low enough to jump over, the drop to the hall is 9 m (50 HP), the chandelier stays up, 12 pillars on the curved edge
 {
-  const bad = [], JUMP = 4.2 * 4.2 / (2 * 9.8);   // jump height in the 3D page (m)
-  const voidRails = G.colliders.filter(c => c.rail && Math.abs(c.z0 - ZU) < 0.01 && G.voidPoly.some((v, i) => { const w = G.voidPoly[(i + 1) % 4]; return segD(c.a[0], c.a[1], v, w) < 0.05 && segD(c.b[0], c.b[1], v, w) < 0.05; }));
+  const bad = [], JUMP = 4.2 * 4.2 / (2 * 9.8), V = G.voidPoly;   // jump height in the 3D page (m)
+  const voidRails = G.colliders.filter(c => c.rail && Math.abs(c.z0 - ZU) < 0.01 && V.some((v, i) => { const w = V[(i + 1) % V.length]; return segD(c.a[0], c.a[1], v, w) < 0.05 && segD(c.b[0], c.b[1], v, w) < 0.05; }));
   if (!voidRails.length) bad.push('no balustrade on the void edge');
   voidRails.forEach(c => { if (c.z1 - c.z0 > 1.0 + 1e-6 || JUMP <= c.z1 - c.z0 - 0.3) bad.push(`balustrade ${(c.z1 - c.z0).toFixed(2)} m tall cannot be jumped`); });
-  const below = G.spaceAt([36, 19], ZU), drop = ZU - G.floorAt(below, [36, 19]), hp = Math.round((drop - 4) * 10);
-  if (!below || below.id !== 'HALL' || Math.abs(drop - 7.5) > 0.01) bad.push(`jumping off lands in ${below && below.id}, drop ${drop}`);
+  const below = G.spaceAt([48, 24], ZU), drop = ZU - G.floorAt(below, [48, 24]), hp = Math.round((drop - 4) * 10);
+  if (!below || below.id !== 'HALL' || Math.abs(drop - 9) > 0.01) bad.push(`jumping off lands in ${below && below.id}, drop ${drop}`);
+  const xs = V.map(p => p[0]), ys = V.map(p => p[1]), vw = Math.max(...xs) - Math.min(...xs), vd = Math.max(...ys) - Math.min(...ys);
+  if (vw < 22 - 1e-6 || vd < 24 - 1e-6) bad.push(`the opening is only ${vw} x ${vd} m (should be 22 x 24)`);
   const ch = G.meshes.find(m => m.name === 'Chandelier_Ring'), chBottom = ch.pos[2] - ch.size[2] / 2;
   if (chBottom < ZG + 4.5 - 1e-6) bad.push(`chandelier bottom ${chBottom} is under 4.5 m above the hall floor`);
-  if (G.pillars.length !== 8) bad.push(`expected 8 balcony pillars, found ${G.pillars.length}`);
+  const tiers = ['Chandelier_Ring', 'Chandelier_Tier2', 'Chandelier_Tier3'].map(n => G.meshes.find(m => m.name === n));
+  if (tiers.some(t => !t) || !(tiers[0].size[0] > tiers[1].size[0] && tiers[1].size[0] > tiers[2].size[0] && tiers[0].pos[2] < tiers[1].pos[2] && tiers[1].pos[2] < tiers[2].pos[2])) bad.push('chandelier tiers are not widest at the bottom');
+  if (G.pillars.length !== 12) bad.push(`expected 12 balcony pillars, found ${G.pillars.length}`);
+  // every pillar stands on the opening's edge line (the corner ones on the curve), and no balustrade runs through a pillar
+  const edgeD = p => Math.min(...V.map((v, i) => segD(p[0], p[1], v, V[(i + 1) % V.length])));
+  G.pillars.forEach(p => { if (edgeD(p) > 0.1) bad.push(`pillar at (${p}) is ${edgeD(p).toFixed(2)} m off the opening's edge`); });
+  voidRails.forEach(c => { if (G.pillars.some(p => segD(p[0], p[1], c.a, c.b) < 0.55)) bad.push(`a balustrade runs through the pillar near (${c.a.map(v => v.toFixed(1))})`); });
   if (bad.length) { failed++; console.log('Balcony:\n- ' + bad.join('\n- ')); }
-  else console.log(`Balcony: OK (balustrade ${(voidRails[0].z1 - voidRails[0].z0).toFixed(2)} m, jump ${JUMP.toFixed(2)} m clears it; drop ${drop} m = ${hp} HP; chandelier bottom ${(chBottom - ZG).toFixed(1)} m up; 8 pillars)`);
+  else console.log(`Balcony: OK (opening ${vw} x ${vd} m, balustrade ${(voidRails[0].z1 - voidRails[0].z0).toFixed(2)} m, jump ${JUMP.toFixed(2)} m clears it; drop ${drop} m = ${hp} HP; chandelier bottom ${(chBottom - ZG).toFixed(1)} m up, widest tier lowest; 12 pillars on the edge, rail stops at each)`);
 }
 
 // 6. clear passages: the 5 m passages keep at least 3.9 m clear (no pillars or pilasters in them)
@@ -129,6 +145,89 @@ walk('yard beside the station: past the platform and the train', [[74.2, 18], [7
   const morph = G.meshes.filter(m => m.morph).length, win = G.windows.length;
   console.log(`Furniture: ${morph} morphable prop parts, ${G.skipped.length} planned spots left empty (not clear): ${G.skipped.map(s => s[0]).join(', ')}`);
   if (!win) { failed++; console.log('Facade: no windows'); } else console.log(`Facade: OK (${win} windows, all on room walls)`);
+}
+
+// 9. grounds: the boundary wall has exactly 2 openings, the station stands outside it, the railway curves gently,
+//    trees, graves and lamps keep clear of the house, paths, walls and rails
+{
+  const S = M.SITE, bad = [], lineD = (p, L) => { let m = Infinity; for (let i = 0; i + 1 < L.length; i++) m = Math.min(m, segD(p[0], p[1], L[i], L[i + 1])); return m; };
+  const wallLoop = S.wall.concat([S.wall[0]]);
+  if (S.gates.length !== 2) bad.push(`the wall has ${S.gates.length} openings, not 2`);
+  // walk round the wall: wall colliders must cover it everywhere except the two gates
+  const wallCols = G.colliders.filter(c => c.r === 0.32 && c.z1 === 3.8);
+  let gaps = 0, inGap = false;
+  for (let i = 0; i < S.wall.length; i++) { const p = S.wall[i], open = !wallCols.some(c => segD(p[0], p[1], c.a, c.b) < 0.6); if (open && !inGap) gaps++; inGap = open; }
+  if (gaps !== 2) bad.push(`walking round the wall finds ${gaps} openings, not 2`);
+  if (M.inPoly(S.station.c, S.wall)) bad.push('the station is inside the boundary wall');
+  if (M.inPoly(S.platform.line[0], S.wall)) bad.push('the platform is inside the boundary wall');
+  // the tightest curve on the railway (circle through points 10 m apart)
+  let minR = Infinity; const tr = S.railway;
+  for (let i = 5; i + 5 < tr.length; i++) { const a = tr[i - 5], b = tr[i], c = tr[i + 5], A = Math.hypot(b[0] - c[0], b[1] - c[1]), B = Math.hypot(a[0] - c[0], a[1] - c[1]), C = Math.hypot(a[0] - b[0], a[1] - b[1]), area2 = Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])); if (area2 > 1e-9) minR = Math.min(minR, A * B * C / (2 * area2)); }
+  if (minR < 150) bad.push(`the railway has a curve of radius ${minR.toFixed(0)} m (must be 150 m or more)`);
+  const paths = S.paths.concat([S.pathLoop.concat([S.pathLoop[0]])]);
+  S.trees.forEach(t => { if (t[0] > -14 && t[0] < 110 && t[1] > -16 && t[1] < 80) bad.push(`tree at (${t}) is too close to the house`); else if (paths.some(p => lineD(t, p) < 4.9)) bad.push(`tree at (${t}) is on a path`); else if (lineD(t, wallLoop) < 4.9) bad.push(`tree at (${t}) is in the wall`); else if (lineD(t, S.railway) < 8.9) bad.push(`tree at (${t}) is on the railway`); });
+  const [gx0, gy0, gx1, gy1] = S.graveyard.rect;
+  S.graves.forEach(g => { if (g.at[0] < gx0 + 1.5 || g.at[0] > gx1 - 1.5 || g.at[1] < gy0 + 1.5 || g.at[1] > gy1 - 1.5) bad.push(`grave at (${g.at}) is outside its plot`); });
+  if (S.graves.length < 12 || S.graves.length > 16) bad.push(`there are ${S.graves.length} graves (want about 14)`);
+  if (new Set(S.graves.map(g => Math.round(g.at[1]))).size < S.graves.length * 0.6) bad.push('the graves stand in rows (they should be scattered)');
+  // no ground strip runs through a basement space (the white ground glitch)
+  const runs = M.groundRuns(G.spaces), sunk = G.spaces.filter(s2 => s2.levels.includes(-1) && s2.kind !== 'stairs');
+  const through = runs.filter(([x0, y0, x1, y1]) => { for (let x = x0 + 0.5; x < x1; x += 1) if (sunk.some(s2 => M.inPoly([x, (y0 + y1) / 2], s2.poly))) return true; return false; });
+  if (through.length) bad.push(`${through.length} ground strips run through basement rooms`);
+  S.fire.forEach(f => { if (G.spaces.some(s => s.levels.includes(0) && s.kind !== 'stairs' && M.inside(s, f.at))) bad.push(`fire lamp at (${f.at}) stands inside the house`); });
+  if (bad.length) { failed++; console.log('Grounds:\n- ' + bad.slice(0, 12).join('\n- ')); }
+  else console.log(`Grounds: OK (wall with 2 openings, station outside it, tightest railway curve ${minR.toFixed(0)} m, ${S.trees.length} trees clear, ${S.graves.length} graves scattered, no ground through the basement, ${S.fire.length} fire lamps outside)`);
+}
+
+// 10. paintings keep 2.2 m from every doorway; the Electrical shaft's switch bank is clear of both door swings; the pool basin is centred under its lantern
+{
+  const bad = [];
+  G.paintSpots.forEach(p => { const d = M.MAP.openings.filter(o => o.type !== 'rose' && o.level === p.lv).map(o => Math.hypot(o.at[0] - p.at[0], o.at[1] - p.at[1])); if (d.some(x => x < 2.2)) bad.push(`painting at (${p.at}) is ${Math.min(...d).toFixed(2)} m from a door`); });
+  const elecDoors = M.MAP.openings.filter(o => o.level === -1 && G.spaceAt(o.at, ZB) && (Math.abs(o.at[0] - 36) < 0.05 && o.at[1] > 16 && o.at[1] < 25.5 || Math.abs(o.at[1] - 16) < 0.05 && o.at[0] > 28 && o.at[0] < 36));
+  G.switches.forEach(sw => elecDoors.forEach(o => { if (Math.hypot(o.at[0] - sw.at[0], o.at[1] - sw.at[1]) < 3.2) bad.push(`switch ${sw.room} is within a door swing`); }));
+  if (G.switches.length !== 17 || new Set(G.switches.map(s => s.at[0])).size !== 1) bad.push(`the ${G.switches.length} switches are not 17 on one wall bank`);
+  const basin = G.poolWater, bx = basin.map(p => p[0]), by = basin.map(p => p[1]), room = G.byId.POOL, rx = room.poly.map(p => p[0]), ryLo = 6.5, ryHi = 25.5;   // the room's box without its bay
+  const bc = [(Math.min(...bx) + Math.max(...bx)) / 2, (Math.min(...by) + Math.max(...by)) / 2], rc = [(Math.min(...rx) + Math.max(...rx)) / 2, (ryLo + ryHi) / 2];
+  if (Math.hypot(bc[0] - rc[0], bc[1] - rc[1]) > 0.05) bad.push(`pool basin centre (${bc}) is not the room centre (${rc})`);
+  const lan = room.ceilHoles[0], lx = lan.map(p => p[0]), ly = lan.map(p => p[1]);
+  if (Math.abs(Math.min(...lx) - (Math.min(...bx) - 2)) > 0.05 || Math.abs(Math.max(...ly) - (Math.max(...by) + 2)) > 0.05) bad.push('the glass lantern is not the basin plus a 2 m border');
+  if (bad.length) { failed++; console.log('Paintings, switches, pool:\n- ' + bad.slice(0, 10).join('\n- ')); }
+  else console.log(`Paintings, switches, pool: OK (${G.paintSpots.length} paintings at least 2.2 m from doors, 17 switches on one bank clear of the doors, pool basin centred under its lantern)`);
+}
+
+// 11. v6.1: at most 3 windows per room (inside and out), terrace stair steps inside their walls, a 21:9 cinema screen, iron gates,
+//     interior parts on the level their height sits in (the cutaway), the loggias have arcades, a statue or art in the passages
+{
+  const bad = [], per = {};
+  G.windowHoles.filter(h => h.type === 'window').forEach(h => { const k = `${h.host}@${h.level}`; per[k] = (per[k] || 0) + 1; });
+  Object.entries(per).forEach(([k, n]) => { if (n > 3) bad.push(`${k} has ${n} windows (max 3)`); });
+  G.spaces.filter(s2 => s2.stepInset).forEach(s2 => { const st = G.meshes.filter(m => m.name.startsWith(s2.id + '_Step')); if (st.some(m => m.size[1] > s2.width - 2 * s2.stepInset + 1e-6)) bad.push(`${s2.id} steps reach the tower walls`); });
+  const scr = G.meshes.find(m => m.name === 'Cinema_Screen'); if (!scr || Math.abs(scr.size[1] / scr.size[2] - 21 / 9) > 0.01) bad.push('the cinema screen is not 21:9');
+  if (G.meshes.some(m => /_Gate$/.test(m.name) && m.mat === 'gate')) bad.push('a terrace stair still has the solid gold gate');
+  const top = { '-1': M.ZG - 0.15, 0: M.ZU - 0.1, 1: M.ZT - 0.1 };
+  const high = G.meshes.filter(m => !/^(Exterior|Outside)/.test(m.folder) && !/^Stairs/.test(m.folder) && top[m.level] !== undefined && m.pos[2] - m.size[2] / 2 > top[m.level] + 0.1);
+  if (high.length) bad.push(`${high.length} interior parts sit above their level (cutaway), e.g. ${high[0].name}`);
+  if (G.arches.length < 20) bad.push(`only ${G.arches.length} loggia arches`);
+  if (!G.meshes.some(m => /Medallion|Trophy|Halberd/.test(m.name) && /Props\/(WP|EP|UWP|UEP)/.test(m.folder))) bad.push('no wall art in the passages');
+  if (G.meshes.filter(m => /StatuePedestal/.test(m.name)).length < 10) bad.push('too few statues');
+  // wing rooms: 2 windows on the long side wall, 1 in the middle of the canted bay (north rooms north, south rooms south), both floors
+  ['DISC', 'VAULT', 'KITCH', 'POOL', 'SEC', 'COMMS', 'LNG'].forEach(id => {
+    const ws = G.windowHoles.filter(h => h.type === 'window' && h.host === id), north = M.centroid(G.byId[id].poly)[1] < 28;
+    const ext = north ? Math.min(...G.byId[id].poly.map(p => p[1])) : Math.max(...G.byId[id].poly.map(p => p[1]));
+    if (ws.length !== 3 || !ws.some(h => Math.abs(h.c[1] - ext) < 0.6) || ws.filter(h => Math.abs(h.u[0]) < 0.1).length !== 2) bad.push(`${id} does not have 2 side windows and 1 in its ${north ? 'north' : 'south'} bay`);
+  });
+  // nothing stands in the way from each upper passage, up the terrace stair, to the helipad (a 0.6 m wide body, 0.25-2.0 m above the feet)
+  const skip = /Step|Runner|Nosing|Rod|Floor|Slab|Carpet|Rug|Stringer|Light|Sconce|Cable|ChairRail|Panel|Skirting/;
+  [[[25.75, 26.5], [25.75, 31], [25.75, 44], [25.75, 47], [34, 47], [48, 22.6]], [[70.25, 26.5], [70.25, 31], [70.25, 44], [70.25, 47], [62, 47], [48, 22.6]]].forEach(r => {
+    let z = M.ZU;
+    for (let i = 0; i < r.length - 1; i++) { const a = r[i], b = r[i + 1], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.25);
+      for (let k = 0; k <= n; k++) { const p = [a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n], sp = G.spaceAt(p, z); if (sp) { const f = G.floorAt(sp, p); if (Math.abs(f - z) < 0.6) z = f; }
+        const m = G.meshes.find(m2 => { if (skip.test(m2.name)) return false; const y = (m2.yaw || 0) * Math.PI / 180, dx = p[0] - m2.pos[0], dy = p[1] - m2.pos[1];
+          return Math.abs(dx * Math.cos(y) + dy * Math.sin(y)) < m2.size[0] / 2 + 0.3 && Math.abs(-dx * Math.sin(y) + dy * Math.cos(y)) < m2.size[1] / 2 + 0.3 && m2.pos[2] + m2.size[2] / 2 > z + 0.25 && m2.pos[2] - m2.size[2] / 2 < z + 2.0; });
+        if (m) { bad.push(`the way to the terrace is blocked by ${m.name} at (${p.map(v => v.toFixed(1))})`); return; } } }
+  });
+  if (bad.length) { failed++; console.log('v6.1 details:\n- ' + bad.slice(0, 10).join('\n- ')); }
+  else console.log(`v6.1 details: OK (${Object.keys(per).length} rooms with windows, none over 3; terrace steps inside their walls; 21:9 screen; iron gates; cutaway levels right; wing rooms 2 side + 1 bay window; clear way up both terrace stairs to the helipad; ${G.arches.length} loggia arches; ${G.meshes.filter(m => /StatuePedestal/.test(m.name)).length} statues)`);
 }
 
 console.log(failed ? `\n${failed} problem(s)` : '\nAll checks pass');
