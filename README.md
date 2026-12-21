@@ -6,6 +6,13 @@ A third-person (TPP) 3D horror survival game for Mac (Unreal Engine 5.9). Player
 
 ![Ground floor plan](map/out/plan-ground.png)
 
+## 3D model
+Click a file to turn it around in GitHub's 3D viewer:
+- [The mansion with the valley and mountains](map/out/mansion-valley.stl) (2.4 km around it)
+- [The mansion and grounds only](map/out/mansion.stl) (for close detail)
+
+For colours, the third-person walk and floor cut-aways, open `map/map-3d.html` (see "Quick look at the map").
+
 ## Docs
 | File | What it is |
 |------|------------|
@@ -18,7 +25,7 @@ A third-person (TPP) 3D horror survival game for Mac (Unreal Engine 5.9). Player
 | Folder | What goes there |
 |--------|-----------------|
 | `map/` | The mansion map: `map-data.js` (source), plans, 3D view, build and guide (`map/README.md`). Run `node map/build.js` after any change. |
-| `map/out/` | Built files: `mansion-layout.glb` (3D model + valley), `plan-*.png` (plans). `inspiration/` holds the reference images. |
+| `map/out/` | Built files: `mansion-layout.glb` (3D model + valley), `mansion-valley.stl` and `mansion.stl` (GitHub shows them in 3D), `plan-*.png` (plans). `inspiration/` holds the reference images. |
 | `map/tests/` | Map tests: `walk.js` (layout rules + walk routes), `sightlines.js`. Run after every map change. |
 | `map/ue5/` | `build_mansion.py` (builds the greybox in Unreal), `layout.json`, and the valley heightmap. |
 | `map/reference/` | The blueprint cut into one picture per floor. |
