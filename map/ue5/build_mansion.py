@@ -12,6 +12,9 @@ What it makes (all in the Outliner folder "MansionBlockout", tagged "MansionBloc
   floors, ceilings and glass roofs (Geometry Script, or box strips if that plugin is off),
   walls, door frames, windows, railings, stairs, placeholder props, vents, room lights,
   player start, post process volume, and sky/sun if the level has none.
+  Door leaves, vent hatches and light switches are Movable and attached to a "Hinge_" TargetPoint at their hinge:
+  rotate the hinge in a Blueprint to open them. Small props carry the tag "MorphableProp".
+  The valley is a separate model (map/out/valley.glb) or the heightmap Landscape, so it can be culled indoors.
 Running it again deletes what it built last time and builds fresh. Nothing else is touched.
 Units: layout is metres; Unreal uses centimetres (x100).
 """
@@ -26,6 +29,7 @@ LAYOUT_PATH = os.path.join(HERE, "layout.json")  # change this if you moved layo
 ASSET_DIR = "/Game/MansionBlockout"
 OUTLINER = "MansionBlockout"
 TAG = "MansionBlockout"
+MORPH_TAG = "MorphableProp"  # small props survivors can turn into (layout.json: "morph": true)
 CM = 100.0
 USE_GEOMETRY_SCRIPT = True  # False = floors/ceilings as box strips only
 ADD_SKY = True              # sun + sky light so the glass roofs get daylight
@@ -164,7 +168,25 @@ def spawn_shape(d, mats):
                                     unreal.Rotator(roll=0.0, pitch=0.0, yaw=float(d["yaw"])))
     a.set_actor_scale3d(unreal.Vector(sx, sy, sz))  # basic shapes are 1 m, so scale = size in metres
     a.static_mesh_component.set_material(0, mats[d["mat"]])
-    return finish(a, d["name"], d["folder"])
+    finish(a, d["name"], d["folder"])
+    tags = list(a.get_editor_property("tags"))
+    if d.get("morph"):
+        tags.append(unreal.Name(MORPH_TAG))  # a small prop a survivor can turn into
+    if d.get("movable") and d.get("hinge"):
+        # doors, vent hatches and switches: a Movable part attached to a hinge point, so a Blueprint can rotate the hinge
+        hx, hy, hz = d["hinge"]
+        hinge = eas.spawn_actor_from_class(unreal.TargetPoint, unreal.Vector(hx * CM, hy * CM, hz * CM))
+        finish(hinge, "Hinge_" + d["name"], d["folder"])
+        hinge.set_editor_property("tags", [unreal.Name(TAG), unreal.Name("Hinge"), unreal.Name(d["movable"])])
+        try:
+            hinge.root_component.set_mobility(unreal.ComponentMobility.MOVABLE)
+            a.static_mesh_component.set_mobility(unreal.ComponentMobility.MOVABLE)
+        except Exception:
+            pass
+        a.attach_to_actor(hinge, "", unreal.AttachmentRule.KEEP_WORLD, unreal.AttachmentRule.KEEP_WORLD, unreal.AttachmentRule.KEEP_WORLD, False)
+        tags.append(unreal.Name(d["movable"]))
+    a.set_editor_property("tags", tags)
+    return a
 
 
 def signed_area(poly):
@@ -190,7 +212,7 @@ def set_collision(comp):
 def spawn_slab(s, mats, use_gs):
     folder = "Floors" if s["part"] == "Floor" else "Ceilings"
     label = "{}_{}".format(s["id"], s["part"])
-    if use_gs:
+    if use_gs and not s.get("holes"):  # slabs with holes (stair wells, the balcony void, the pool) use box strips so the holes stay open
         actor = None
         try:
             actor = eas.spawn_actor_from_class(unreal.DynamicMeshActor, unreal.Vector(0, 0, s["z0"] * CM))

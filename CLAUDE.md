@@ -7,7 +7,7 @@
   - Add a dated line to the change log in `docs/GAME-DESIGN.md`.
   - Keep both docs short and plain.
 - **Tests:** run them before you finish. A new feature needs a new test (design doc §15).
-  - Map: `node map/build.js && node map/tests/walk.js && node map/tests/sightlines.js`.
+  - Map: `node map/build.js && node map/tests/walk.js && node map/tests/sightlines.js && node map/tests/export.js`.
 - **Map:**
   - Change only `map/map-data.js`. Then run `node map/build.js` and fix any errors it prints.
   - Never hand-edit `map/out/` or `map/ue5/*.json|png|glb`.
@@ -15,7 +15,9 @@
   - The map is the final mansion (`map/README.md`). Keep its approved layout: change rooms, stairs or doors only when the user asks.
 - **Map design rules:**
   - Rooms have planned shapes with rounded corners: curves made of short segments, then simplified (Ramer–Douglas–Peucker, min segment 0.5 m).
-  - Passages are 5 m wide (third-person camera room). Rooms are 6 m tall (Grand Hall 6.5 m, basement 5 m); floors at −5.5 / 0 / +6.5 / +13 m.
+  - Passages are 5 m wide (third-person camera room). Ground rooms 7 m tall, upper 6 m, basement 5 m; floors at −4 / +1.5 / +9 / +15.5 m (yard 0, porch +0.9).
+  - Stairs at most 31°, risers 0.18–0.20 m.
+  - Every component gets raised detail (extrusions) and box UVs; doors, vents and switches stay separate hinged parts.
   - Each room is entered only by its own doors.
   - No end-to-end sightlines.
   - Nothing floats.

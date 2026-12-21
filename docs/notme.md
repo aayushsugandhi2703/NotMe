@@ -15,7 +15,7 @@ Numbers marked *(tune)* are starting values; they will change after playtests.
 
 | Quick facts | |
 |---|---|
-| View | Third person: the camera sits behind your shoulder |
+| View | Third person: the camera sits about 3.4 m behind your shoulder, 80° wide |
 | Players | 4–15 per match, 1–3 of them demons |
 | Engine | Unreal Engine 5.9 |
 | Platform | Mac (M4 or newer) |
@@ -58,15 +58,16 @@ Numbers marked *(tune)* are starting values; they will change after playtests.
 ## 4. Playing as a survivor
 - **Health:** 100 HP. Armour adds a 50 HP shield.
 - **Speed:** walk 4.5 m/s, sprint 6.5 m/s.
-- **Jumping:** allowed anywhere. Falls over 4 m cost 10 HP per extra metre *(tune)*.
+- **Jumping:** allowed anywhere. Falls over 4 m cost 10 HP per extra metre *(tune)*. Jumping off the balcony into the Grand Hall is a 7.5 m drop: 35 HP.
 - **Hide as a prop:** look at an object and press **F**.
   - As a prop you can **move anywhere** and **double jump**, and you're **faster than a demon** (7.5 m/s).
   - **Prop health:** small props have 30 HP, medium 60, big 100. Hits break the prop first; if it breaks, you pop out with your own health.
   - **Don't stay too long:** after **15 s**, your prop makes a noise and demons see where you are for 2 s. Then the timer starts again, so another noise comes 15 s later *(tune)*.
   - **No waiting:** hide again right away, or switch **straight from one prop to another** (look at a new object, press F). **Switching restarts the 15 s timer**, whether to a new prop or back to the old one.
   - Inside only: there are no props outside (but you may walk out as one).
+  - Small props stand in groups of 3–5 (pots, crates, books, chairs), so one more doesn't stand out. Paintings on walls are props too.
 - **Stun a demon:** slam a double door in its face. It is stunned for 2 s.
-- **Swim** in the indoor Pool.
+- **Swim** in the indoor Pool (1.7 m deep): 3 m/s, no sprint, no jump. Dropping in doesn't hurt. Demons swim too.
 - **Phone camera:** take photos, for example to catch a demon in disguise. Project a photo on the Discussion room or Cinema screen as evidence.
 
 | Class | Perk |
@@ -173,8 +174,8 @@ Numbers marked *(tune)* are starting values; they will change after playtests.
 - **Discussion room:** a projector shows the goals and progress; a desk shows how many players are left and where.
 - **Cinema:** plays videos on a big 21:9 screen.
 - **Vents:** hidden hatches between rooms, for demons and engineers only.
-- **Laundry chute:** a hatch in the upper hall drops you straight to the Boiler room. One way only: a risky escape when chased.
-- **Chain spots:** 9 iron rings with chains on walls: Grand Hall, both passages on the ground and upper floors, upper hall, basement hall, Garage, and the graveyard fence outside.
+- **Laundry chute:** a hatch on the balcony drops you straight to the Boiler room. One way only: a risky escape when chased.
+- **Chain spots:** 9 iron rings with chains on walls: Grand Hall, both passages on the ground and upper floors, the balcony, basement hall, Garage, and the graveyard fence outside.
 - **Proximity voice chat:**
   - You hear people near you, and they fade with distance (silent beyond about 30 m).
   - The Grand Hall echoes.
@@ -183,34 +184,36 @@ Numbers marked *(tune)* are starting values; they will change after playtests.
 ---
 
 ## 11. The mansion
-A wide, gothic mansion facing south, about 72 × 36 m, with four levels. Ceilings are tall: 6 m in most rooms, 6.5 m in the Grand Hall, 5 m in the basement. Every doorway is a big **double door** (3.2 m wide, 4.2 m tall).
+A wide, gothic mansion facing south, about 72 × 36 m, with four levels. The ground floor stands 1.5 m above the yard on a stone base. Ceilings are tall: 7 m on the ground floor, 6 m upstairs, 5 m in the basement; the Grand Hall is open about 13.5 m up to the balcony ceiling. Every doorway is a big **double door** (3.2 m wide, 4.2 m tall). Stairs are wide and gentle (at most 31°).
 
 | Level | Height | Spaces |
 |---|---|---|
-| Basement | −5.5 m | Basement hall, Garage, Electrical shaft, Reactor hall, Boiler room, the bottom of the Cinema |
-| Ground | 0 m | Grand Hall, Cinema, Discussion room, Vault, Kitchen, front porch |
-| Upper | +6.5 m | Upper hall, Pool, Security, Comms, Lounge, Gallery room |
-| Roof terrace | +13 m | Helipad and chopper |
+| Yard | 0 m | Grounds; the porch is at +0.9 m |
+| Basement | −4 m | Basement hall, Garage, Electrical shaft, Reactor hall, Boiler room, the bottom of the Cinema |
+| Ground | +1.5 m | Grand Hall, Cinema, Discussion room, Vault, Kitchen, front porch |
+| Upper | +9 m | Balcony (upper hall), Pool, Security, Comms, Lounge, Gallery room |
+| Roof terrace | +15.5 m | Helipad, chopper, the pool's glass lantern |
 
 **Getting around**
+- **Porch:** 5 wide steps up from the yard, then 3 more up to the front door.
 - **Front door:** about 11 m inside, two curved stairs go **down**, one on each side. They meet in the basement hall.
-- **Further in**, with a 5 m gap, two curved flights go **up**, one to each side.
+- **Further in**, two curved flights go **up** to the **balcony**: a square walkway round a 12 × 12 m opening over the Grand Hall, with 8 pillars and a waist-high rail you can jump over.
 - **Wings:** each has two rooms with a wide **5 m passage** between them. Every room has **2 doors**.
 - **Cinema:** its seats step down from the ground floor to the basement. It has one door on each level.
-- **Roof:** two stairs, one from each upper passage, each with a gate. That way one demon can't block both.
-- **Shortcut:** the laundry chute, one way from the upper hall down to the Boiler room.
-- **Ways out:** the front porch, the back door, and the garage stair to the yard. The garage's big shutter is stuck half-closed.
+- **Roof:** two stairs in walled stair towers, one from each upper passage, each with a gate. That way one demon can't block both.
+- **Shortcut:** the laundry chute, one way from the balcony down to the Boiler room.
+- **Ways out:** the front porch steps, the back door's steps, and the garage stair to the yard. The garage's big shutter is stuck half-closed.
 
 | Room | Level | What's there | Machine |
 |---|---|---|---|
-| Grand Hall | Ground | Curved stairs, chandelier, statues | Yes |
+| Grand Hall | Ground | Curved stairs, open to the balcony, chandelier, two fireplaces, portraits, palms | Yes |
 | Cinema | Basement–ground | Stepped seats, 21:9 screen | Yes |
 | Discussion room | Ground | Projector, player desk | Yes |
 | Vault | Ground | Round vault door, both shops, safe room | Yes |
 | Kitchen | Ground | Counters, pots, buckets to hide as | No |
-| Upper hall | Upper | Chandelier | No |
+| Balcony (upper hall) | Upper | Pillars, rail, sofas, clocks, paintings | No |
 | Gallery room | Upper | Paintings, busts | No |
-| Pool | Upper | Indoor pool, glass roof | Yes |
+| Pool | Upper | 1.7 m deep pool with steps, loungers, palms, glass lantern | Yes |
 | Security room | Upper | Camera wall, door-lock button | Yes |
 | Comms room | Upper | Radio to call the chopper | Yes |
 | Lounge | Upper | Sofas, books | No |
@@ -224,9 +227,9 @@ A wide, gothic mansion facing south, about 72 × 36 m, with four levels. Ceiling
 
 ## 12. Outside, the valley and the mountains
 - **Grounds:**
-  - A front courtyard with a fountain and a gate.
+  - A round stone plaza in front with a tiered fountain, and a gate.
   - A campfire to the west, and a fenced graveyard to the south-east.
-  - Snowy pines, patches of knee-high grass, and a stone path around the mansion.
+  - Snowy pines, patches of knee-high grass, a garden shed, and a curved stone path round the mansion with lamps, benches and statues.
 - **Valley:** snowy, about 340 m across. Low wooded hills sit nearby.
 - **Mountains:** ranges in every direction, taller the further away (up to about 520 m).
   - The far peaks are icy; the middle ones have patchy snow.
@@ -238,8 +241,8 @@ A wide, gothic mansion facing south, about 72 × 36 m, with four levels. Ceiling
 
 ## 13. Look and mood
 - **Outside:**
-  - A gothic stone mansion with lit windows and slate roofs.
-  - Four corner towers with spires, and a spire over the porch.
+  - A gothic stone mansion on a stone base, with carved window frames, columns, cornices and slate roofs.
+  - Four corner towers with spires, a central pavilion with three spires, and a pillared entrance over the porch steps.
 - **Inside:** marble, gold, red velvet and dark wood. The basement is concrete and pipes, with a blue-glowing reactor.
 - **Condition:** partly decayed and abandoned. Dust sheets over furniture, cracked marble, vines creeping in. Broken busts and buckets make hiding as a prop feel natural.
 - **Mood:** dark and scary. Most light comes from room lights, flashlights, the campfire and the windows.
@@ -248,7 +251,7 @@ A wide, gothic mansion facing south, about 72 × 36 m, with four levels. Ceiling
 
 ## 14. How it's built
 - **Rules run on the server**: one player hosts, with free online play through Epic Online Services. Roles stay private.
-- **Camera:** third person, on a spring arm. It pulls in when a wall is behind you.
+- **Camera:** third person, on a 3.4 m spring arm, 80° wide. It pulls in when a wall is behind you.
 - **Graphics:** Low to Epic presets. Lumen lighting on High and Epic. Everything uses live lighting.
 - **Size:** the target is about 8–12 GB. To stay under 15 GB: 2K textures by default, 4K only on key items, and unused assets deleted.
 - **Free only:** free Fab/Megascans assets and Poly Haven. Every asset is logged in `docs/ASSETS.md`.

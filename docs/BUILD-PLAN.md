@@ -32,7 +32,7 @@ The order to build the game. Each task has an ID, so one line starts it: **`Do t
 Builds the final mansion map (`map/README.md`, steps under "Building it in Unreal").
 - [ ] **1.1** Run `node map/build.js`, then run `map/ue5/build_mansion.py` in the editor. Save the level as `/Game/Maps/Mansion`. Read: GD §3, `map/README.md`.
 - [ ] **1.2** Import `map/ue5/terrain_heightmap.png` as a Landscape (4 km square), using the scale and location in the `.json` next to it. Read: GD §16.
-- [ ] **1.3** Third-person character: camera on a spring arm behind the shoulder (about 4 m, pulls in at walls); walk 4.5 m/s, sprint 6.5 m/s, jump. Read: GD §1, §6.
+- [ ] **1.3** Third-person character: camera on a spring arm behind the shoulder (about 3.4 m, 80° horizontal FOV, pulls in at walls); walk 4.5 m/s, sprint 6.5 m/s, jump; steps up to 0.20 m. Read: GD §1, §6.
 - [ ] **1.4** Collision on every greybox piece. Add a Nav Mesh Bounds Volume.
 - [ ] **1.5** Speed baseline: measure fps on the MacBook Air M4 and an M4 Pro/Max (`stat unit`, Unreal Insights). Write the numbers here.
 - [ ] **1.6** First engine tests in `unreal/Tests/`: wall clipping, fall-through, collision present, textures and materials, Map Check. Read: GD §15.
@@ -67,12 +67,12 @@ Builds the final mansion map (`map/README.md`, steps under "Building it in Unrea
 **Done when:** a full 4-player match runs from the lobby to the result screen with no crashes, and all gameplay tests for this phase pass.
 
 ## Phase 4: Player actions
-- [ ] **4.1** Jump and fall damage: none up to 4 m, then 10 HP per extra metre. Read: GD §6.
+- [ ] **4.1** Jump and fall damage: none up to 4 m, then 10 HP per extra metre; the balcony balustrade (1 m) can be jumped, a 7.5 m drop = 35 HP. Read: GD §6.
 - [ ] **4.2** Prop disguise: F on a hovered prop; move (7.5 m/s) and double jump as the prop; health shell by size (30/60/100), break it and the player pops out; after 15 s a noise plus a 2 s position ping to demons, then the 15 s timer restarts; no cooldown, F on another object switches props at once and restarts the timer; inside only. Read: GD §6.
 - [ ] **4.3** Door stun: a shut door stuns a demon for 2 s. Read: GD §6.
 - [ ] **4.4** Cold: body heat drops outside, then HP drains (2.5 min max); indoors and the campfire warm you. Read: GD §12.
 - [ ] **4.5** Classes: Engineer (vents), Mechanic (+20% fix speed), Scientist (sees cursed machines, +25% medkit). Read: GD §6.
-- [ ] **4.6** Pool: a water volume for swimming; swim, float, dive in, climb out by the steps; splashes (Niagara). Read: GD §6.
+- [ ] **4.6** Pool: a water volume in the 1.7 m deep basin; swim at 3 m/s (no sprint, no jump), float, dive in with no fall damage, climb out by the corner steps; demons swim too; splashes (Niagara). Read: GD §6.
 
 **Done when:** each action works in a 3-player session and has its test.
 
@@ -105,13 +105,16 @@ Builds the final mansion map (`map/README.md`, steps under "Building it in Unrea
 **Done when:** each system works in a 3-player session and has its test.
 
 ## Phase 8: Mansion map in Unreal
-- [x] **8.1** Mansion layout designed and approved: 2D plans, 3D view, Unreal data (2026-12-21). Made taller the same day: floors −5.5 / 0 / +6.5 / +13 m, rooms 6 m; all doorways double doors (3.2 × 4.2 m). Read: GD §3, `map/README.md`.
+- [x] **8.1** Mansion layout designed and approved: 2D plans, 3D view, Unreal data (2026-12-21). All doorways double doors (3.2 × 4.2 m). Read: GD §3, `map/README.md`.
+- [x] **8.1b** Mansion v5 (2026-12-21): ground floor +1.5 on a plinth with porch and back steps, floors −4 / +1.5 / +9 / +15.5 m, ground rooms 7 m; stairs ≤31° with 0.18–0.20 m risers and wider; square balcony with 8 pillars over the hall; 1.7 m deep pool with steps and a glass lantern; terrace stair towers; curved path and fountain plaza; raised detail and box UVs on every part; hinged doors, vents and switches; `mansion.glb` + `valley.glb`; furniture placeholders in every room (MorphableProp tags). Tests: `map/tests/walk.js`, `sightlines.js`, `export.js`. Read: GD §3, §4, `map/README.md`.
 - [ ] **8.2** Curved stairs as spline meshes along the centre lines in `map/map-data.js`, with balustrades. Read: `map/README.md` (Art pass).
 - [ ] **8.3** Place the gameplay actors from `map/ue5/layout.json`: machines, vents, light switches, terrace gates, reactor core, chopper exit, Vault safe room, player start. Read: `map/README.md`.
 - [ ] **8.4** One Level Instance per floor (Basement, Ground, Upper, Terrace), plus Outside and Valley. Read: `map/README.md`.
 - [ ] **8.5** Tunnel portal and railway on the Landscape; the garage stair and ramp cut into it. Read: GD §16.
-- [ ] **8.6** Laundry chute: hatch in the upper hall, one-way drop to the Boiler room (positions in `map/map-data.js` → `chutes`). Read: GD §3, §13.
+- [ ] **8.6** Laundry chute: hatch on the balcony, one-way drop to the Boiler room (positions in `map/map-data.js` → `chutes`). Read: GD §3, §13.
 - [ ] **8.7** Chain spots: place 9 `BP_ChainSpot` actors (positions in `map/map-data.js` → `chainSpots`). Read: GD §3, §8.
+- [ ] **8.8** Doors: a `BP_DoubleDoor` that rotates the `Hinge_` points made by `build_mansion.py` (or snaps into the `doorways` list in `layout.json`); same for vent hatches and light switches. Read: GD §6, `map/README.md`.
+- [ ] **8.9** Furniture dressing: swap the placeholders for free assets (Fab free listings incl. Megascans, Poly Haven, ambientCG; commercial licence only), keep the `MorphableProp` tag on small items, log each in `docs/ASSETS.md`. Read: GD §4, §19.
 
 **Done when:** every route in `map/tests/walk.js` can be walked in Unreal, and all engine tests pass.
 

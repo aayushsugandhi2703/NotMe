@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NotMe mansion</title>
-<meta name="claude:search" content="Floor plans of a draft gothic mansion level for a multiplayer horror survival game, based on a blueprint image: basement, ground floor with the snowy grounds and fountain courtyard, upper floor and roof terrace with a helipad. Switch levels, hover rooms to read what happens there, and follow the escape route from the lobby to the chopper. Like an architect's plan set or a game level map, with a link to a 3D walk-through.">
+<meta name="claude:search" content="Floor plans of a draft gothic mansion level for a multiplayer horror survival game, based on a blueprint image: basement, raised ground floor with a stepped porch and the snowy grounds with a curved path and fountain plaza, upper floor with a pillared balcony over the hall and an indoor pool, and roof terrace with a helipad. Switch levels, hover rooms to read what happens there, and follow the escape route from the lobby to the chopper. Like an architect's plan set or a game level map, with a link to a 3D walk-through.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -95,6 +95,9 @@ svg.valleyv .lbl.big{font-size:20px;stroke-width:5px}
 .switch{fill:var(--gold)}
 .car{fill:#c8452f}
 .ring{fill:none;stroke:light-dark(#b3aa9b,#5b554d)}
+.plaza{fill:light-dark(#d6d0c4,#3c3b3a);stroke:light-dark(#9a958c,#6b665e);stroke-width:.3}
+.lamp{fill:#e8b04a}
+.hedge{stroke:#3f5a3a;stroke-width:.9}
 .fountain{fill:color-mix(in srgb,#3fa7d6 55%,var(--paper));stroke:var(--ink);stroke-width:.2}
 .post{fill:var(--ink)}
 .vaultdoor{fill:none;stroke:var(--gold);stroke-width:.35}
@@ -131,10 +134,10 @@ svg.ground .mach text{font-size:1.3px}
 
 <main class="band" style="padding-top:0"><div class="wrap">
   <div class="tabs" role="group" aria-label="Level">
-    <button type="button" data-l="-1" id="t-1">Basement −5.5 m</button>
-    <button type="button" data-l="0" id="t0">Ground 0 m</button>
-    <button type="button" data-l="1" id="t1">Upper +6.5 m</button>
-    <button type="button" data-l="2" id="t2">Terrace +13 m</button>
+    <button type="button" data-l="-1" id="t-1">Basement −4 m</button>
+    <button type="button" data-l="0" id="t0">Ground +1.5 m</button>
+    <button type="button" data-l="1" id="t1">Upper +9 m</button>
+    <button type="button" data-l="2" id="t2">Terrace +15.5 m</button>
     <button type="button" data-l="site" id="tsite">Grounds</button>
     <button type="button" data-l="valley" id="tvalley">Valley and mountains</button>
   </div>
@@ -174,10 +177,10 @@ svg.ground .mach text{font-size:1.3px}
   <h2>Blueprint, floor by floor</h2>
   <p class="sub" style="margin:0 0 12px">Your reference image, cut into one picture per floor. The plans above follow it.</p>
   <div class="refs">
-    <figure><img src="reference/1-basement.png" alt="Blueprint basement" loading="lazy"><figcaption>Basement −5.5 m: garage, electrical shaft, nuclear reactor</figcaption></figure>
-    <figure><img src="reference/2-ground.png" alt="Blueprint ground floor" loading="lazy"><figcaption>Ground 0 m: cinema, grand hall, vault, discussion room, kitchen</figcaption></figure>
-    <figure><img src="reference/3-upper.png" alt="Blueprint upper floor" loading="lazy"><figcaption>Upper +6.5 m: pool, gallery, comms, security</figcaption></figure>
-    <figure><img src="reference/4-terrace.png" alt="Blueprint terrace" loading="lazy"><figcaption>Terrace +13 m: helipad, entrances 1 and 2</figcaption></figure>
+    <figure><img src="reference/1-basement.png" alt="Blueprint basement" loading="lazy"><figcaption>Basement −4 m: garage, electrical shaft, nuclear reactor</figcaption></figure>
+    <figure><img src="reference/2-ground.png" alt="Blueprint ground floor" loading="lazy"><figcaption>Ground +1.5 m: cinema, grand hall, vault, discussion room, kitchen</figcaption></figure>
+    <figure><img src="reference/3-upper.png" alt="Blueprint upper floor" loading="lazy"><figcaption>Upper +9 m: pool, gallery, comms, security</figcaption></figure>
+    <figure><img src="reference/4-terrace.png" alt="Blueprint terrace" loading="lazy"><figcaption>Terrace +15.5 m: helipad, entrances 1 and 2</figcaption></figure>
     <figure><img src="reference/5-outside.png" alt="Blueprint outside area" loading="lazy"><figcaption>Outside: fountain courtyard, campfire, graves, railway</figcaption></figure>
     <figure><img src="reference/0-exterior.png" alt="Blueprint exterior view" loading="lazy"><figcaption>Exterior: gothic mansion in snowy mountains</figcaption></figure>
   </div>
