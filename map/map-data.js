@@ -220,7 +220,7 @@
     // openTo: a stair in a hole of that room, open to it. machine: false = no machine in that room. sealedFrom: always a wall there.
     spaces: [
       // ---------------- basement (-4.5) ----------------
-      { id: 'BC', name: 'Basement hall', kind: 'lobby', level: -1, floor: ZB, height: HB, poly: rrect(36, 16, 60, 44, [0, 0, 2, 2]), holes: [pathPoly(DOWN_W, W_DOWN), pathPoly(DOWN_E, W_DOWN)],
+      { id: 'BC', name: 'Basement hall', kind: 'lobby', level: -1, floor: ZB, height: HB, poly: rrect(36, 16, 60, 44, [0, 0, 2, 2]), holes: [pathPoly(DOWN_W, W_DOWN), pathPoly(DOWN_E, W_DOWN)], ceilHoles: [pathPoly(DOWN_W, W_DOWN), pathPoly(DOWN_E, W_DOWN)],
         note: 'Under the middle of the Grand Hall. Both curved stairs come down into it and land facing each other.' },
       { id: 'BWP', name: 'Basement passage', kind: 'lobby', level: -1, floor: ZB, height: HB, poly: [[0, 25.5], [36, 25.5], [36, 30.5], [0, 30.5]],
         note: 'Under the west passage: the Cinema\'s lower door and the Garage open onto it; it joins the basement hall.' },
@@ -374,7 +374,7 @@
     // wall: which wall the ring is on ('N', 'S', 'E', 'W'); OUT = outside, on the graveyard fence
     chainSpots: [
       { room: 'HALL', at: [28.6, 50], wall: 'W' }, { room: 'WP', at: [18, 26.1], wall: 'N' }, { room: 'EP', at: [90, 26.1], wall: 'N' },
-      { room: 'BC', at: [59.4, 27], wall: 'E' }, { room: 'GAR', at: [21, 31.1], wall: 'N' },
+      { room: 'BC', at: [48, 43.4], wall: 'S' }, { room: 'GAR', at: [21, 31.1], wall: 'N' },
       { room: 'UH', at: [31, 0.6], wall: 'N' }, { room: 'UWP', at: [20, 26.1], wall: 'N' }, { room: 'UEP', at: [76, 26.1], wall: 'N' },
       { room: 'OUT', at: [122, 123.4], wall: 'S' },
     ],
@@ -431,6 +431,43 @@
       catmull([[125, 25], [141, 24], gE], false), [gE, [162, 23]],
       catmull([[-20, 70], [-30, 82], [-37, 89]], false), catmull([[-31.5, 34], [-40, 38], [-45.5, 40]], false), [[-14, 46], [-28.5, 46]], [[20, 63.4], [20, 80.5]],
       catmull([[91, 80.5], [95, 96], [100.8, 107]], false));
+    // curved joins (v6 fix): where a side path meets the loop, another path or the plaza rim, both corners get a round fillet (radius 3.5 m)
+    // so the paths flare into each other instead of meeting at a sharp corner. Each fillet is a curved patch of paving.
+    {
+      const W2 = S.pathWidth / 2, RF = 3.5, lines = S.paths.concat([S.pathLoop.concat([S.pathLoop[0]])]);
+      const nearest = (p, L) => { let best = null; for (let i = 0; i + 1 < L.length; i++) { const a = L[i], b = L[i + 1], ab = sub(b, a), L2 = dot(ab, ab); if (!L2) continue; const t = Math.max(0, Math.min(1, dot(sub(p, a), ab) / L2)), q = add(a, mul(ab, t)), d = len(sub(p, q)); if (!best || d < best.d) best = { q, t: norm(ab), d }; } return best; };
+      const meet = (p1, d1, p2, d2) => { const den = cross(d1, d2); if (Math.abs(den) < 1e-6) return null; const k = cross(sub(p2, p1), d2) / den; return add(p1, mul(d1, k)); };
+      S.pathFillets = [];
+      // a path that crosses another (not at its ends) is treated as two ends meeting there, so all four corners get rounded
+      const crossings = pl => { const out = []; lines.forEach(L => { if (L === pl) return; for (let i = 0; i + 1 < pl.length; i++) for (let k = 0; k + 1 < L.length; k++) {
+        const a = pl[i], b = pl[i + 1], c = L[k], d = L[k + 1], r = sub(b, a), q2 = sub(d, c), den = cross(r, q2); if (Math.abs(den) < 1e-9) continue;
+        const t = cross(sub(c, a), q2) / den, u2 = cross(sub(c, a), r) / den; if (t <= 0 || t >= 1 || u2 < 0 || u2 > 1) continue;
+        const X = add(a, mul(r, t)); if (len(sub(X, pl[0])) < 2.5 || len(sub(X, pl[pl.length - 1])) < 2.5) continue;
+        const dir = norm(r); out.push([X, sub(X, dir)], [X, add(X, dir)]);
+      } }); return out; };
+      S.paths.forEach(pl => [[pl[0], pl[1]], [pl[pl.length - 1], pl[pl.length - 2]], ...crossings(pl)].forEach(([E, Fn]) => {
+        const tS = norm(sub(E, Fn));   // along the side path, into the junction
+        let J = null;
+        lines.forEach(L => { if (L === pl) return; const r = nearest(E, L); if (r && r.d < W2 + 1.0 && (!J || r.d < J.d)) J = { ...r, off: W2, L }; });
+        const dc = len(sub(E, S.plaza.c)); if (Math.abs(dc - S.plaza.r) < 1.5 && (!J || Math.abs(dc - S.plaza.r) < J.d)) { const rn = norm(sub(E, S.plaza.c)); J = { q: add(S.plaza.c, mul(rn, S.plaza.r)), t: perp(rn), d: 0, off: 0 }; }
+        if (!J || Math.abs(dot(tS, J.t)) > 0.97) return;   // end to end along the same line: nothing to round
+        let nF = perp(J.t); if (dot(nF, tS) > 0) nF = mul(nF, -1);   // from the main path towards the side path
+        [1, -1].forEach(sd => {
+          const nS = mul(perp(tS), sd), C = meet(add(E, mul(nS, W2)), tS, add(J.q, mul(nF, J.off)), J.t); if (!C) return;
+          const r1 = mul(tS, -1); let r2 = J.t; if (dot(r2, nS) < 0) r2 = mul(r2, -1);
+          const th = Math.acos(Math.max(-1, Math.min(1, dot(r1, r2)))); if (th < 0.25 || th > 2.9) return;
+          const rf = Math.min(RF, 2.8 * Math.tan(th / 2)), dT = rf / Math.tan(th / 2), T1 = add(C, mul(r1, dT)), T2 = add(C, mul(r2, dT)), O = add(C, mul(norm(add(r1, r2)), rf / Math.sin(th / 2)));   // a tighter round on a sharp corner, so no long thin spike
+          let a1 = Math.atan2(T1[1] - O[1], T1[0] - O[0]), a2 = Math.atan2(T2[1] - O[1], T2[0] - O[0]), da = a2 - a1;
+          while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
+          // the closing side follows the real edge of the main path (curved loop or plaza rim), not its straight tangent, so no sliver sticks out
+          const edgeAt = X => { if (!J.L) { const rn = norm(sub(X, S.plaza.c)); return add(S.plaza.c, mul(rn, S.plaza.r - 0.05)); } const r = nearest(X, J.L); let n2 = perp(r.t); if (dot(n2, sub(X, r.q)) < 0) n2 = mul(n2, -1); return add(r.q, mul(n2, W2 - 0.05)); };
+          const pts = [T1]; for (let k = 1; k < 8; k++) { const a = a1 + da * k / 8; pts.push([O[0] + rf * Math.cos(a), O[1] + rf * Math.sin(a)]); }
+          for (let k = 0; k <= 6; k++) pts.push(edgeAt(lerp(T2, C, k / 6)));   // back along the real edge to the corner
+          pts.push(sub(add(E, mul(nS, W2 - 0.05)), mul(tS, 0)));   // the side path's edge at its end
+          if (area(pts) > 0.3) S.pathFillets.push(pts.map(rp));
+        });
+      }));
+    }
     // the railway: a passing loop 4.5 m east of the main line along the platform, turnouts at both ends; the platform 5.3 m west
     {
       const tr = S.railway, idx = tr.map((p, i) => i).filter(i => tr[i][1] > -16 && tr[i][1] < 76), n = idx.length, ramp = 6;
@@ -687,10 +724,10 @@
       //     loggias. At most 3 per room (the user's rule), placed tidily: a side room gets them evenly spaced on its longest wall; a space on the
       //     middle line (the Grand Hall, the upper hall, the Gallery) gets a matching pair on its front plus one on the middle line. Clear of doors.
       if (L === 0 || L === 1) {
-        const roomy = x => x && x.kind !== 'stairs' && !x.open && !x.inRoom && !x.basin && x.id !== 'ENTRY' && x.id !== 'CIN' && !x.arcade, byHost = {};
+        const roomy = x => x && x.kind !== 'stairs' && !x.open && !x.inRoom && !x.basin && x.id !== 'ENTRY' && !x.arcade, byHost = {};
         intervals.forEach(iv => {
           const A = iv.a, B = iv.b, host = !B ? (roomy(A) ? A : null) : A.arcade && roomy(B) && B.kind === 'room' ? B : B.arcade && roomy(A) && A.kind === 'room' ? A : null;
-          if (!host || iv.L < 2.2) return;   // 2.2 m: the upper rooms' bay fronts (2.5 m) take a 1.5 m window
+          if (!host || iv.L < 2.1) return;   // 2.1 m: a 1.5 m window with 0.3 m either side (bay fronts, short flank walls)
           iv.wins = []; (byHost[host.id] = byHost[host.id] || { host, walls: [] }).walls.push(iv);
         });
         const ww = 1.5, z0 = L === 0 ? ZG + 1.2 : ZU + 1.1, h = L === 0 ? 3.4 : 3.0;
@@ -698,12 +735,15 @@
           let budget = 3;
           const mid = iv => add(iv.p0, mul(iv.u, iv.L / 2));
           const outN = iv => { let n = perp(iv.u); if (inside(host, add(mid(iv), mul(n, 0.4)))) n = mul(n, -1); return n; };
-          const clear = (iv, t) => t >= ww / 2 + 0.3 && t <= iv.L - ww / 2 - 0.3 && !iv.openings.some(o => t + ww / 2 + 1.0 > o.s0 && t - ww / 2 - 1.0 < o.s1) && !def.openings.some(o => o.level === L && len(sub(o.at, add(iv.p0, mul(iv.u, t)))) < (o.w || OPENING[o.type].w) / 2 + ww / 2 + 1.0);
-          const tryAdd = (iv, t0) => {
-            if (budget <= 0) return;
-            const t = [t0, t0 - 1.2, t0 + 1.2].find(t2 => clear(iv, t2)); if (t === undefined) return;
-            iv.openings.push({ type: 'window', at: rp(add(iv.p0, mul(iv.u, t))), level: L, w: ww, s0: t - ww / 2, s1: t + ww / 2, z0, dh: h, outside: !iv.b, host: host.id });
-            iv.wins.push(t); budget--;
+          const clear = (iv, t) => t >= ww / 2 + 0.3 && t <= iv.L - ww / 2 - 0.3 && !iv.openings.some(o => t + ww / 2 + 1.0 > o.s0 && t - ww / 2 - 1.0 < o.s1) && !(iv.blocked || []).some(([a0, a1]) => t + ww / 2 + 1.0 > a0 && t - ww / 2 - 1.0 < a1) && !def.openings.some(o => o.level === L && len(sub(o.at, add(iv.p0, mul(iv.u, t)))) < (o.w || OPENING[o.type].w) / 2 + ww / 2 + 1.0);
+          // blind = outside only (v6 fix): glass and surround on the facade, solid wall inside. The Cinema stays dark; the Discussion room's
+          // outer side wall carries the projector screen
+          const tryAdd = (iv, t0, blind) => {
+            if (budget <= 0) return false;
+            const t = [t0, t0 - 1.2, t0 + 1.2, t0 - 0.6, t0 + 0.6].find(t2 => clear(iv, t2)); if (t === undefined) return false;
+            if (blind) { (iv.blindWins = iv.blindWins || []).push(t); iv.blocked = (iv.blocked || []).concat([[t - ww / 2, t + ww / 2]]); }
+            else iv.openings.push({ type: 'window', at: rp(add(iv.p0, mul(iv.u, t))), level: L, w: ww, s0: t - ww / 2, s1: t + ww / 2, z0, dh: h, outside: !iv.b, host: host.id });
+            iv.wins.push(t); budget--; return true;
           };
           const byLen = walls.slice().sort((p2, q2) => q2.L - p2.L);
           if (Math.abs(centroid(host.poly)[0] - 48) < 1.5) {
@@ -712,13 +752,23 @@
             if (pair) { const twin = byLen.find(w => Math.abs(mid(w)[0] - (96 - mid(pair)[0])) < 0.3 && Math.abs(mid(w)[1] - mid(pair)[1]) < 0.3); tryAdd(pair, pair.L / 2); tryAdd(twin, twin.L / 2); if (axis[0]) tryAdd(axis[0], axis[0].L / 2); }
             else if (axis[0]) { const k = Math.min(3, Math.max(1, Math.floor((axis[0].L - 1) / 3.2))); for (let j = 0; j < k; j++) tryAdd(axis[0], axis[0].L * (j + 0.5) / k); }
           } else {
-            // a wing room (v6.1, user's rule): two windows on its long side wall, the third in the middle of its canted bay
-            // (the north rooms' bay faces north, the south rooms' bay faces south), on both floors
-            const w0 = byLen[0], k = Math.min(3, Math.max(1, Math.floor((w0.L - 1) / 3.2))), north = centroid(host.poly)[1] < 28;
-            const bay = walls.filter(iv => Math.abs(iv.u[0]) > 0.9 && iv.L >= ww + 0.6 && iv !== w0).sort((p2, q2) => north ? mid(p2)[1] - mid(q2)[1] : mid(q2)[1] - mid(p2)[1])[0];
-            const bayFront = bay && walls.every(iv => north ? mid(iv)[1] >= mid(bay)[1] - 0.05 : mid(iv)[1] <= mid(bay)[1] + 0.05);
-            if (k === 3 && bayFront) { tryAdd(w0, w0.L / 6); tryAdd(w0, w0.L * 5 / 6); tryAdd(bay, bay.L / 2); }
-            else { for (let j = 0; j < k; j++) tryAdd(w0, w0.L * (j + 0.5) / k); byLen.slice(1).forEach(iv => tryAdd(iv, iv.L / 2)); }
+            // a wing room (v6 fix, user's rule): ONE window centred on its outer west/east wall, TWO on its north/south side, one each side of
+            // the canted bay and mirrored about it (the north rooms' bay faces north, the south rooms' bay faces south), on both floors.
+            // Where a flank is too short for a window (the upper south rooms' west/east flank), that window goes in the middle of the bay front.
+            const north = centroid(host.poly)[1] < 28, west = centroid(host.poly)[0] < 48;
+            const blindFor = iv => host.id === 'CIN' || (host.id === 'DISC' && Math.abs(iv.u[1]) > 0.9 && outN(iv)[0] < -0.7);
+            const side = walls.filter(iv => Math.abs(iv.u[1]) > 0.9 && (west ? outN(iv)[0] < -0.7 : outN(iv)[0] > 0.7)).sort((p2, q2) => q2.L - p2.L)[0];
+            const horiz = walls.filter(iv => Math.abs(iv.u[0]) > 0.9 && (north ? outN(iv)[1] < -0.7 : outN(iv)[1] > 0.7));
+            const bay = horiz.slice().sort((p2, q2) => north ? mid(p2)[1] - mid(q2)[1] : mid(q2)[1] - mid(p2)[1])[0];
+            if (side) tryAdd(side, side.L / 2, blindFor(side));
+            if (bay) {
+              const bx = mid(bay)[0], flat = horiz.filter(iv => iv !== bay && Math.abs(mid(iv)[1] - mid(bay)[1]) > 0.5);
+              const l = flat.filter(iv => mid(iv)[0] < bx).sort((p2, q2) => q2.L - p2.L)[0], r = flat.filter(iv => mid(iv)[0] > bx).sort((p2, q2) => q2.L - p2.L)[0];
+              const fits = iv => iv && iv.L >= ww + 0.6;
+              const tAt = (iv, x) => (x - iv.p0[0]) / iv.u[0];
+              if (fits(l) && fits(r)) { const d = Math.min(bx - mid(l)[0], mid(r)[0] - bx); tryAdd(l, tAt(l, bx - d), blindFor(l)); tryAdd(r, tAt(r, bx + d), blindFor(r)); }
+              else { [l, r].filter(fits).forEach(iv => tryAdd(iv, iv.L / 2, blindFor(iv))); tryAdd(bay, bay.L / 2, blindFor(bay)); }
+            }
           }
         });
       }
@@ -853,8 +903,8 @@
             plan.push({ p0: iv.p0, p1: iv.p1, type: any ? 'wall' : 'open', level: L });
             return;
           }
-          const lowA = Math.min(...fl(A)) - 0.2;
-          if (A.kind !== 'stairs') exterior.push({ p0: iv.p0, p1: iv.p1, u: iv.u, L: iv.L, A, level: L, wins: iv.wins || [] });
+          const lowA = (A.slope ? Math.min(A.slope.h0, A.slope.h1, ...fl(A)) : Math.min(...fl(A))) - 0.2;   // a sloped room's walls reach its lowest floor
+          if (A.kind !== 'stairs') exterior.push({ p0: iv.p0, p1: iv.p1, u: iv.u, L: iv.L, A, level: L, wins: iv.wins || [], blindWins: iv.blindWins || [] });
           wallWithDoors(iv, lowA, A.sideTop ?? wt(A), A, null);
           return;
         }
@@ -1043,14 +1093,19 @@
       ball('Chandelier_Drop', F1, c, bot - 0.75, 0.3, 'glass', 0);
       cone('Chandelier_Crown', F1, c, bot + 2.5, 0.9, 0.6, 'gold', 0);
       box('Chandelier_Chain', F1, c, bot + 3.1, [0.08, 0.08, ZU + HR - bot - 3.1], 0, 'metal', 1);
-      cyl('Chandelier_Medallion', 'Ceilings/Medallions', c, ZU + HR - 0.1, 3.8, 0.1, 'plaster', 1);
-      cyl('Chandelier_Medallion2', 'Ceilings/Medallions', c, ZU + HR - 0.2, 2.4, 0.1, 'plaster', 1);
     }
 
     // ---------- wall trim inside: baseboard, chair rail, crown moulding, raised panels, hall pilasters ----------
     const BARE = new Set(['VAULT', 'GAR']);                           // industrial rooms: no wood trim
     const PANEL = new Set(['HALL', 'LNG', 'DISC', 'GALL']), TALLPANEL = new Set(['HALL', 'GALL']);
     const pilasterSpots = [];   // hall pilasters get a sconce each; paintings keep clear of them
+    // one register of everything on a wall face (v6 fix): pilasters, door zones, windows, paintings, wall art, clocks, sconces, screens,
+    // fireplaces, shelves. A new item must find clear wall: same face (same line, same side), overlapping along the wall and in height = blocked
+    const wallItems = [];
+    const wallHit = it => wallItems.find(o => Math.abs(dot(o.u, it.u)) > 0.9 && dot(o.n, it.n) > 0.5 && Math.abs(cross(o.u, sub(it.at, o.at))) < 0.45
+      && Math.abs(dot(o.u, sub(it.at, o.at))) < o.hw + it.hw + 0.05 && it.z0 < o.z1 - 0.02 && it.z1 > o.z0 + 0.02);
+    const cellarBays = [];   // the bays between brick pilasters: every other one gets an old painting
+    const CELLAR = new Set(['BC', 'BWP', 'BEP', 'BREW', 'CELL']), INDUSTRIAL = new Set(['REACT', 'BOIL', 'GAR', 'ELEC']);
     const nearFrame = (q, lv, d) => frames.some(f => f.level === lv && len(sub(lerp(f.p0, f.p1, 0.5), q)) < f.w / 2 + d);
     trimSegs.forEach((seg, k) => [seg.A, seg.B].forEach((S, side) => {
       if (!S || S.kind === 'stairs' || S.open || S.basin || S.levels.length > 1 && seg.L === -1) return;
@@ -1058,6 +1113,41 @@
       const n = into(seg, S), o = T / 2, lv = seg.L, id = `${k}_${side}`, base = S.levels.includes(-1) && !S.levels.includes(0) || BARE.has(S.id);
       const f = S.slope ? null : S.floor, top = S.top, tag = { trim: true };
       if (f !== null) strip(`Base_${id}`, 'Trim', seg.a, seg.b, n, o, f, f + 0.2, 0.03, base ? 'concrete' : 'darkwood', lv, tag);
+      if (base && f !== null && CELLAR.has(S.id)) {
+        // cellar style: a stone wainscot with a cap, a top band, brick pilasters about every 4.5 m with stepped brick arches between them
+        strip(`Wainscot_${id}`, 'Trim', seg.a, seg.b, n, o, f + 0.2, f + 1.2, 0.06, 'stone', lv, tag);
+        strip(`WainscotCap_${id}`, 'Trim', seg.a, seg.b, n, o, f + 1.2, f + 1.32, 0.1, 'stone', lv, tag);
+        strip(`TopBand_${id}`, 'Trim', seg.a, seg.b, n, o, top - 0.4, top - 0.1, 0.12, 'stone', lv, tag);
+        if (Ls > 3) {
+          const cnt = Math.max(1, Math.round(Ls / 4.5)), u = norm(sub(seg.b, seg.a)), placed = [];
+          for (let j = 0; j <= cnt; j++) {
+            const q = lerp(seg.a, seg.b, j / cnt);
+            if (nearFrame(q, lv, 2.2) || def.openings.some(op => op.level === lv && len(sub(op.at, q)) < (op.w || 3.2) / 2 + 0.8)) continue;
+            strip(`BrickPilaster_${id}_${j}`, 'Trim', sub(q, mul(u, 0.3)), add(q, mul(u, 0.3)), n, o, f, top - 0.4, 0.18, 'brick', lv, tag);
+            wallItems.push({ at: q, u, n, hw: 0.3, z0: f, z1: top - 0.4, kind: 'pilaster' }); placed.push(q);
+          }
+          for (let j = 0; j + 1 < placed.length; j++) {
+            const a2 = placed[j], b2 = placed[j + 1], c2 = lerp(a2, b2, 0.5), gap = len(sub(b2, a2)) - 0.6;
+            cellarBays.push({ room: S.id, c: c2, n, gap, k: cellarBays.length });
+            [[1.0, 0], [0.72, 0.25], [0.42, 0.5]].forEach(([fw, dz], k) => strip(`BrickArch_${id}_${j}_${k}`, 'Trim', sub(c2, mul(u, gap * fw / 2)), add(c2, mul(u, gap * fw / 2)), n, o, top - 1.15 + dz, top - 0.9 + dz, 0.12, 'brick', lv, tag));
+          }
+        }
+        return;
+      }
+      if (base && f !== null && INDUSTRIAL.has(S.id) && Ls > 2) {
+        // industrial: a big pipe and a small one along the wall, a panel box and a gauge about every 6 m
+        strip(`WallPipe_${id}`, 'Trim', seg.a, seg.b, n, o, f + 3.2, f + 3.45, 0.25, 'rust', lv, tag);
+        strip(`WallPipe2_${id}`, 'Trim', seg.a, seg.b, n, o, f + 3.7, f + 3.85, 0.15, 'metal', lv, tag);
+        const cnt = Math.floor(Ls / 6), u = norm(sub(seg.b, seg.a));
+        for (let j = 0; j < cnt; j++) {
+          const q = lerp(seg.a, seg.b, (j + 0.5) / cnt);
+          if (nearFrame(q, lv, 2.4) || def.openings.some(op => op.level === lv && len(sub(op.at, q)) < (op.w || 3.2) / 2 + 1.0)) continue;
+          strip(`WallPanel_${id}_${j}`, 'Trim', sub(q, mul(u, 0.4)), add(q, mul(u, 0.4)), n, o, f + 1.2, f + 2.2, 0.2, 'panel', lv, tag);
+          strip(`WallGauge_${id}_${j}`, 'Trim', sub(q, mul(u, 0.1)), add(q, mul(u, 0.1)), n, o, f + 2.35, f + 2.55, 0.12, 'metal', lv, tag);
+          wallItems.push({ at: q, u, n, hw: 0.45, z0: f + 1.2, z1: f + 2.6, kind: 'panel' });
+        }
+        return;
+      }
       if (base) return;
       if (f !== null && S.kind === 'room') strip(`ChairRail_${id}`, 'Trim', seg.a, seg.b, n, o, f + 1.0, f + 1.07, 0.035, 'darkwood', lv, tag);
       strip(`CrownA_${id}`, 'Trim', seg.a, seg.b, n, o, top - 0.3, top, 0.06, 'plaster', lv, tag);
@@ -1075,14 +1165,21 @@
         for (let j = 0; j <= cnt; j++) {
           const q = lerp(seg.a, seg.b, j / cnt);
           if (nearFrame(q, lv, 2.4) || def.openings.some(op => op.level === lv && len(sub(op.at, q)) < (op.w || 3.2) / 2 + 0.8)) continue;
+          if (windowHoles.some(h => h.type === 'window' && h.level === lv && len(sub(h.c, q)) < h.w / 2 + 1.5)) continue;   // not on a window or its curtains
           const pa = sub(q, mul(norm(sub(seg.b, seg.a)), 0.3)), pb = add(q, mul(norm(sub(seg.b, seg.a)), 0.3)), pa2 = sub(q, mul(norm(sub(seg.b, seg.a)), 0.42)), pb2 = add(q, mul(norm(sub(seg.b, seg.a)), 0.42));
           strip(`Pilaster_${id}_${j}`, 'Trim', pa, pb, n, o, f, top - 0.3, 0.15, 'marble', lv, tag);
           pilasterSpots.push({ q: add(q, mul(n, 0.15)), n, lv, f, room: S.id });
+          wallItems.push({ at: q, u: norm(sub(seg.b, seg.a)), n, hw: 0.45, z0: f, z1: top, kind: 'pilaster' });
           strip(`PilasterBase_${id}_${j}`, 'Trim', pa2, pb2, n, o, f, f + 0.45, 0.24, 'marble', lv, tag);
           strip(`PilasterCap_${id}_${j}`, 'Trim', pa2, pb2, n, o, top - 0.75, top - 0.3, 0.24, 'marble', lv, tag);
         }
       }
     }));
+    // door zones (leaves stand open flat beside the opening) and real window openings (with curtains) on both faces go in the register first
+    frames.forEach(f => { if (f.shutter) return; const c = lerp(f.p0, f.p1, 0.5); [1, -1].forEach(sd => wallItems.push({ at: c, u: f.u, n: mul(perp(f.u), sd), hw: f.w + 0.35, z0: f.base, z1: f.base + f.dh + 0.7, kind: 'door' })); });
+    windowHoles.filter(h => h.type === 'window').forEach(h => [1, -1].forEach(sd => wallItems.push({ at: h.c, u: h.u, n: mul(perp(h.u), sd), hw: h.w / 2 + 1.0, z0: h.z0 - 0.3, z1: h.z1 + 0.5, kind: 'window' })));
+    // a wall spot for an item hung at `at` (near a wall of `room`): hw = half its width along the wall, z0r/z1r = its height range above the floor
+    const wallFit = (room, at, hw, z0r, z1r, kind) => { const W = wallNear(room, at), z = P3(room, at)[2], it = { at: add(at, mul(W.n, -W.d)), u: W.u, n: W.n, hw, z0: z + z0r, z1: z + z1r, kind, room }; return wallHit(it) ? null : it; };
 
     // ---------- ceilings: coffered beam grids, deep coffers over the balcony void, medallions; basement beams and pipes ----------
     const spansAt = (poly, holes, y) => {
@@ -1239,13 +1336,32 @@
     // paintings hang on solid wall: never within 2.2 m of a doorway's centre or beside its casing, nor on a pilaster
     const paintSpots = [];
     const wallBehind = (room, at, z0, z1) => pieces.some(p => p.type === 'wall' && lvlsOf(room).includes(p.level) && p.z0 <= z0 + 0.02 && p.z1 >= z1 - 0.02 && segD(at, p.p0, p.p1) < T / 2 + 0.25);
-    const painting = (room, at, w, h, zc) => (!wallBehind(room, at, P3(room, at)[2] + zc - h / 2, P3(room, at)[2] + zc + h / 2)) ? (skipped.push([room, at, 'no wall']), false) : (def.openings.some(o => o.type !== 'rose' && lvlsOf(room).includes(o.level) && len(sub(o.at, at)) < Math.max(2.2, (o.w || OPENING[o.type].w) / 2 + 0.7 + w / 2)))
-      ? (skipped.push([room, at, 'door']), false) : putWall(room, at, (p, lv, z) => {
-      paintSpots.push({ at, lv, w });
-      const W = wallNear(room, at), q = add(at, mul(W.n, T / 2 - W.d + 0.05)), q2 = add(at, mul(W.n, T / 2 - W.d + 0.09));
-      M('cube', nm(room, 'Frame'), F(room), [q[0], q[1], z + zc], [w, 0.08, h], W.yaw, 'gold', lv, MORPH);
-      M('cube', nm(room, 'Canvas'), F(room), [q2[0], q2[1], z + zc], [w - 0.16, 0.02, h - 0.16], W.yaw, 'canvas', lv, MORPH);
-    });
+    // paintings (v6 fix): placeholders for art added later in Unreal. A frame of 4 moulded bars with an inner lip, a dark backboard, and a canvas
+    // set back inside whose front face gets 0-1 UVs (uv: 'fit'), so an image fills it whole. Shapes: portrait 2:3, landscape 3:2, square.
+    const paintings = [];
+    const painting = (room, at, w0, h0, zc) => {
+      const r = w0 / h0, shape = r > 1.2 ? 'landscape' : r < 0.83 ? 'portrait' : 'square';
+      const w = shape === 'portrait' ? round(h0 * 2 / 3) : w0, h = shape === 'landscape' ? round(w0 * 2 / 3) : shape === 'square' ? w0 : h0, z = P3(room, at)[2];
+      if (!wallBehind(room, at, z + zc - h / 2, z + zc + h / 2)) { skipped.push([room, at, 'no wall']); return false; }
+      if (def.openings.some(o => o.type !== 'rose' && lvlsOf(room).includes(o.level) && len(sub(o.at, at)) < Math.max(2.2, (o.w || OPENING[o.type].w) / 2 + 0.7 + w / 2))) { skipped.push([room, at, 'door']); return false; }
+      const it = wallFit(room, at, w / 2 + 0.05, zc - h / 2, zc + h / 2, 'painting'); if (!it) { skipped.push([room, at, 'wall item']); return false; }
+      return putWall(room, at, (p, lv, z2) => {
+        paintSpots.push({ at, lv, w }); wallItems.push(it);
+        const W = wallNear(room, at), F2 = F(room), off = o => add(at, mul(W.n, T / 2 - W.d + o)), bw = round(Math.max(0.08, Math.min(0.16, Math.min(w, h) * 0.08))), cz = z2 + zc;
+        const front = dot(W.n, perp(W.u)) > 0 ? 1 : -1;   // which local y face of the boxes looks into the room
+        const back = off(0.012); M('cube', nm(room, 'FrameBack'), F2, [back[0], back[1], cz], [w - 0.04, 0.02, h - 0.04], W.yaw, 'darkwood', lv, MORPH);
+        [[0, h / 2 - bw / 2, w, bw], [0, -h / 2 + bw / 2, w, bw], [w / 2 - bw / 2, 0, bw, h - 2 * bw], [-w / 2 + bw / 2, 0, bw, h - 2 * bw]].forEach(([al, dz, ww, hh]) => {
+          const q = add(off(0.05), mul(W.u, al)); M('cube', nm(room, 'FrameBar'), F2, [q[0], q[1], cz + dz], [ww, 0.08, hh], W.yaw, 'gold', lv, MORPH);
+        });
+        const li = bw + 0.025;   // the inner lip: a thin step just inside the bars
+        [[0, h / 2 - li, w - 2 * bw, 0.03], [0, -h / 2 + li, w - 2 * bw, 0.03], [w / 2 - li, 0, 0.03, h - 2 * bw], [-w / 2 + li, 0, 0.03, h - 2 * bw]].forEach(([al, dz, ww, hh]) => {
+          const q = add(off(0.045), mul(W.u, al)); M('cube', nm(room, 'FrameLip'), F2, [q[0], q[1], cz + dz], [ww, 0.05, hh], W.yaw, 'brass', lv, MORPH);
+        });
+        const cw = round(w - 2 * li - 0.03), ch = round(h - 2 * li - 0.03), cv = off(0.032);
+        M('cube', nm(room, 'Canvas'), F2, [cv[0], cv[1], cz], [cw, 0.02, ch], W.yaw, 'canvas', lv, { morph: true, uv: 'fit', fit: front, painting: shape });
+        paintings.push({ room, at: [round(cv[0]), round(cv[1]), round(cz)], w: cw, h: ch, yaw: round(W.yaw), facing: rp(W.n), shape, level: lv });
+      });
+    };
     const crate = (room, at, s) => put(room, at, 0.4, (p, lv, z) => { box(nm(room, 'Crate'), F(room), p, z, [s, s, s], 0, 'wood', lv, 0, MORPH); box(nm(room, 'CrateBand'), F(room), p, z + s * 0.45, [s + 0.03, s + 0.03, 0.08], 0, 'darkwood', lv, 0, MORPH); });
     const drum = (room, at) => put(room, at, 0.35, (p, lv, z) => { cyl(nm(room, 'Drum'), F(room), p, z, 0.6, 0.9, 'rust', lv, 0, MORPH); cyl(nm(room, 'DrumRing'), F(room), p, z + 0.3, 0.64, 0.05, 'metal', lv, 0, MORPH); cyl(nm(room, 'DrumRing'), F(room), p, z + 0.6, 0.64, 0.05, 'metal', lv, 0, MORPH); });
     const small = (room, at, shape, size, mat, lift) => put(room, at, Math.max(size[0], size[1]) / 2, (p, lv, z) => {
@@ -1255,13 +1371,15 @@
     });
     const onTop = (room, at, shape, size, mat, lift) => { const p = P3(room, at), lv = lvOf(room); if (shape === 'cylinder') cyl(nm(room, 'Item'), F(room), p, p[2] + lift, size[0], size[2], mat, lv, 0, MORPH); else box(nm(room, 'Item'), F(room), p, p[2] + lift, size, 0, mat, lv, 0, MORPH); };
     const cluster = (pts, fn) => pts.forEach(fn);
-    const shelf = (room, at, w, h, mat) => put(room, at, 0.3, (p, lv, z) => {
+    const shelf = (room, at, w, h, mat) => { const it = wallFit(room, at, w / 2, 0, h, 'shelf'); if (!it) { skipped.push([room, at, 'wall item']); return false; } const ok = shelfAt(room, at, w, h, mat); if (ok) wallItems.push(it); return ok; };
+    const shelfAt = (room, at, w, h, mat) => put(room, at, 0.3, (p, lv, z) => {
       const W = wallNear(room, at), q = add(at, mul(W.n, 0.25 - W.d + T / 2));
       box(nm(room, 'Shelf'), F(room), q, z, [w, 0.45, h], W.yaw, mat || 'darkwood', lv, 0);
       colliders.push({ a: add(q, mul(W.u, -w / 2 + 0.2)), b: add(q, mul(W.u, w / 2 - 0.2)), r: 0.25, z0: z, z1: z + h });
       for (let k = 1; k < Math.floor(h / 0.45); k++) { const r2 = add(q, mul(W.n, 0.2)); box(nm(room, 'ShelfBoard'), F(room), r2, z + k * 0.45, [w - 0.1, 0.06, 0.04], W.yaw, 'wood', lv); }
     }, { wall: true, span: w / 2 });
-    const fireplace = (room, at) => put(room, at, 0.6, (p, lv, z) => {
+    const fireplace = (room, at) => { const it = wallFit(room, at, 1.5, 0, 3.6, 'fireplace'); if (!it) { skipped.push([room, at, 'wall item']); return false; } const ok = fireplaceAt(room, at); if (ok) wallItems.push(it); return ok; };
+    const fireplaceAt = (room, at) => put(room, at, 0.6, (p, lv, z) => {
       const W = wallNear(room, at), b = add(at, mul(W.n, T / 2 - W.d)), fw = mul(W.n, 1);
       const P = (along, out) => add(add(b, mul(W.u, along)), mul(fw, out));
       box(nm(room, 'Hearth'), F(room), P(0, 0.45), z, [2.6, 0.9, 0.1], W.yaw, 'stone', lv);
@@ -1285,7 +1403,7 @@
     const lamp = (room, at) => put(room, at, 0.3, (p, lv, z) => { cyl(nm(room, 'LampBase'), F(room), p, z, 0.35, 0.05, 'brass', lv, 0, MORPH); cyl(nm(room, 'LampPole'), F(room), p, z, 0.05, 1.5, 'brass', lv, 0, MORPH); cone(nm(room, 'LampShade'), F(room), p, z + 1.4, 0.5, 0.4, 'lamp', lv, MORPH); });
     // a grandfather clock with depth (v6.1): plinth, case, a recessed glass waist with a brass pendulum, a hood with a stepped pediment,
     // a dial with a raised bezel, 12 marks and hands
-    const clock = (room, at) => put(room, at, 0.5, (p, lv, z) => {
+    const clockAt = (room, at) => put(room, at, 0.5, (p, lv, z) => {
       const W = wallNear(room, [p[0], p[1]]), q = add([p[0], p[1]], mul(W.n, 0.27 - W.d + T / 2)), fr = o => add(q, mul(W.n, o)), F2 = F(room);
       box(nm(room, 'ClockPlinth'), F2, q, z, [1.0, 0.55, 0.25], W.yaw, 'darkwood', lv, 0.4);
       box(nm(room, 'Clock'), F2, q, z + 0.25, [0.9, 0.45, 2.0], W.yaw, 'mahogany', lv, 0, MORPH);
@@ -1300,8 +1418,19 @@
       for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6, m = add(fr(0.33), mul(W.u, Math.cos(a) * 0.19)); box(nm(room, 'ClockMark'), F2, m, dz + Math.sin(a) * 0.19 - 0.02, [0.03, 0.02, 0.04], W.yaw, 'iron', lv); }
       [[0.16, 30], [0.12, 120]].forEach(([l, a]) => { const c2 = fr(0.34); M('cube', nm(room, 'ClockHand'), F2, [c2[0], c2[1], dz], [l, 0.015, 0.025], W.yaw, 'iron', lv, { pitch: a }); });
     }, { wall: true });
+    // a grandfather clock stands only on clear wall: it slides along the wall (up to 3.6 m) until nothing on that face overlaps it
+    const clock = (room, at0) => {
+      const W0 = wallNear(room, at0);
+      for (const o of [0, 0.6, -0.6, 1.2, -1.2, 1.8, -1.8, 2.4, -2.4, 3.0, -3.0, 3.6, -3.6]) {
+        const at = add(at0, mul(W0.u, o)), it = wallFit(room, at, 0.62, 0, 3.4, 'clock');
+        if (!it || free(room, at, 0.5, { wall: true }) !== true) continue;
+        if (clockAt(room, at)) { wallItems.push(it); return true; }
+      }
+      skipped.push([room, at0, 'clock']); return false;
+    };
     // a wall clock with depth: a brass bezel standing 0.14 m off the wall, a recessed face, 12 raised marks, hands
-    const wallClock = (room, at, zc) => putWall(room, at, (p, lv, z) => {
+    const wallClock = (room, at, zc) => { const it = wallFit(room, at, 0.75, zc - 0.75, zc + 0.75, 'wallclock'); if (!it) { skipped.push([room, at, 'wall item']); return false; } wallItems.push(it); return wallClockAt(room, at, zc); };
+    const wallClockAt = (room, at, zc) => putWall(room, at, (p, lv, z) => {
       const W = wallNear(room, at), fr = o => add(at, mul(W.n, T / 2 - W.d + o)), F2 = F(room), cz = z + zc;
       M('cylinder', nm(room, 'WallClockBezel'), F2, [fr(0.07)[0], fr(0.07)[1], cz], [1.4, 1.4, 0.14], W.yaw + 90, 'brass', lv, { pitch: 90 });
       M('cylinder', nm(room, 'WallClockFace'), F2, [fr(0.12)[0], fr(0.12)[1], cz], [1.2, 1.2, 0.04], W.yaw + 90, 'plaster', lv, { pitch: 90 });
@@ -1329,6 +1458,8 @@
     const wallArt = (room, at, kind, zc) => {
       const z = P3(room, at)[2];
       if (!wallBehind(room, at, z + zc - 0.7, z + zc + 0.7) || def.openings.some(o => o.type !== 'rose' && lvlsOf(room).includes(o.level) && len(sub(o.at, at)) < 2.4)) { skipped.push([room, at, 'art']); return false; }
+      const it = wallFit(room, at, 0.7, zc - 0.85, zc + 0.85, 'art'); if (!it) { skipped.push([room, at, 'wall item']); return false; }
+      wallItems.push(it);
       return putWall(room, at, (p, lv) => {
         const W = wallNear(room, at), fr = o => add(at, mul(W.n, T / 2 - W.d + o)), F2 = F(room), cz = z + zc;
         paintSpots.push({ at, lv, w: 1.2 });
@@ -1359,7 +1490,8 @@
     const TOOLBOX = (room, q) => put(room, q, 0.3, (p, lv, z) => { box(nm(room, 'Toolbox'), F(room), p, z, [0.6, 0.3, 0.3], 0, 'extinguisher', lv, 0, MORPH); box(nm(room, 'ToolboxHandle'), F(room), p, z + 0.3, [0.4, 0.04, 0.06], 0, 'iron', lv, 0, MORPH); });
     const CLUTTER = { vase: VASE, umbrella: UMBRELLA, books: BOOKS, globe: GLOBE, bucket: BUCKET, toolbox: TOOLBOX, crate: (r, q) => crate(r, q, 0.7), drum: (r, q) => drum(r, q), pot: (r, q) => small(r, q, 'cylinder', [0.45, 0.45, 0.45], 'terracotta'), plant: (r, q) => plant(r, q, false) };
     const scatter = (room, at, kinds) => kinds.forEach((k, i) => { const a = i * 2.4, q = i ? add(at, [Math.cos(a) * 0.75, Math.sin(a) * 0.75]) : at; CLUTTER[k](room, rp(q)); });
-    const console2 = (room, at, w) => put(room, at, 0.3, (p, lv, z) => {
+    const console2 = (room, at, w) => { const it = wallFit(room, at, w / 2, 0, 1.25, 'console'); if (!it) { skipped.push([room, at, 'wall item']); return false; } const ok = console2At(room, at, w); if (ok) wallItems.push(it); return ok; };
+    const console2At = (room, at, w) => put(room, at, 0.3, (p, lv, z) => {
       const W = wallNear(room, at), q = add(at, mul(W.n, 0.2 - W.d + T / 2));
       box(nm(room, 'Console'), F(room), q, z + 0.78, [w, 0.4, 0.07], W.yaw, 'darkwood', lv);
       [-1, 1].forEach(sg => box(nm(room, 'ConsoleLeg'), F(room), add(q, mul(W.u, sg * (w / 2 - 0.1))), z, [0.08, 0.36, 0.78], W.yaw, 'darkwood', lv));
@@ -1383,9 +1515,9 @@
     table('HALL', [36, 54.8], [1.6, 0.6, 0.85], 0, 'marble'); table('HALL', [60, 54.8], [1.6, 0.6, 0.85], 0, 'marble');
     [[35.6, 54.8], [36, 54.8], [36.4, 54.8], [59.6, 54.8], [60, 54.8], [60.4, 54.8]].forEach(q => onTop('HALL', q, 'cylinder', [0.1, 0.1, 0.4], 'brass', 0.85));
     // tall portraits in every other bay between the hall pilasters
+    clock('HALL', [28.5, 37]); clock('HALL', [67.5, 37]);   // the clocks claim a clear bay first; paintings and wall art take the others
     { let n = 0; const ART = ['medallion', 'stag', 'halberds']; trimSegs.filter(sg => sg.L === 0 && (sg.A.id === 'HALL' || (sg.B && sg.B.id === 'HALL')) && len(sub(sg.b, sg.a)) > 6).forEach(sg => { const cnt = Math.max(1, Math.round(len(sub(sg.b, sg.a)) / 4.5)); for (let j = 0; j < cnt; j++) { const q = lerp(sg.a, sg.b, (j + 0.5) / cnt); if (j % 2 === 0) painting('HALL', q, 1.6, 2.5, 3.4); else wallArt('HALL', q, ART[n++ % 3], 3.2); } }); }
     [[31, 40], [65, 40], [31, 6], [65, 26]].forEach(q => urn('HALL', q));
-    clock('HALL', [28.5, 39.5]); clock('HALL', [67.5, 39.5]);
     // Cinema (v6.1): straight stadium tiers, a centre aisle with real steps, rows of seats with arms, an exact 21:9 screen (16.8 x 7.2 m) in an
     // extruded proscenium with pleated curtains and a valance, a stage with steps; the pool basin above is boxed in with a plaster soffit
     {
@@ -1447,7 +1579,14 @@
     // Discussion room: oval table with 12 high-back chairs, projector wall, status desk, map table, bookshelves, globe, drinks trolley
     {
       const c = [14, 41.75];
-      box('Disc_ProjectorWall', 'Props/DISC', [0.3, c[1]], ZG + 1.0, [0.06, 10, 3.6], 0, 'bigscreen', 0);
+      // the projector screen (v6 fix): a dark frame standing 0.18 m off the wall, a bezel, the screen set in it, a valance and a ledge
+      [[0, 4.65, 10.4, 0.3], [0, 0.85, 10.4, 0.3]].forEach(([dy, z0, w, hh], k) => box(`Disc_ScreenFrameH${k}`, 'Props/DISC', [0.19, c[1]], ZG + z0, [0.18, w, hh], 0, 'darkwood', 0));
+      [-5.05, 5.05].forEach((dy, k) => box(`Disc_ScreenFrameV${k}`, 'Props/DISC', [0.19, c[1] + dy], ZG + 1.15, [0.18, 0.3, 3.5], 0, 'darkwood', 0));
+      box('Disc_ScreenBezel', 'Props/DISC', [0.16, c[1]], ZG + 1.05, [0.06, 9.95, 3.7], 0, 'console', 0);
+      box('Disc_ProjectorWall', 'Props/DISC', [0.21, c[1]], ZG + 1.15, [0.04, 9.8, 3.5], 0, 'bigscreen', 0);
+      box('Disc_ScreenValance', 'Props/DISC', [0.33, c[1]], ZG + 4.95, [0.46, 10.8, 0.45], 0, 'velvet', 0);
+      box('Disc_ScreenLedge', 'Props/DISC', [0.3, c[1]], ZG + 0.75, [0.4, 10.6, 0.1], 0, 'darkwood', 0);
+      wallItems.push({ at: [0, c[1]], u: [0, 1], n: [1, 0], hw: 5.45, z0: ZG + 0.7, z1: ZG + 5.45, kind: 'screen' });
       box('Disc_Projector', 'Props/DISC', c, ZG + HG - 0.6, [0.6, 0.6, 0.3], 0, 'console', 0);
       M('cylinder', 'Disc_TableTop', 'Props/DISC', [c[0], c[1], ZG + 0.74], [10, 3.6, 0.08], 0, 'mahogany', 0);
       [11, 17].forEach((x, k) => box(`Disc_TablePedestal${k}`, 'Props/DISC', [x, c[1]], ZG, [0.6, 0.6, 0.7], 0, 'mahogany', 0));
@@ -1551,7 +1690,7 @@
     sofa('UH', [31.4, 24], 90); sofa('UH', [64.6, 24], -90);
     table('UH', [33.8, 24], [1.0, 1.6, 0.45], 0, 'wood', 0.6); table('UH', [62.2, 24], [1.0, 1.6, 0.45], 0, 'wood', 0.6);
     console2('UH', [44, 43.55], 1.8); console2('UH', [52, 43.55], 1.8);
-    clock('UH', [28.5, 40]); clock('UH', [67.5, 40]);
+    clock('UH', [40.5, 0.5]); clock('UH', [55.5, 0.5]);
     [[38.5, 0.1], [58, 0.1], [62, 0.1], [66, 0.1], [28.1, 10], [28.1, 13.5], [67.9, 10], [67.9, 13.5], [28.1, 32], [67.9, 32]].forEach(q => painting('UH', q, 1.3, 1.0, 2.0));
     [[35.6, 10.6], [60.4, 10.6], [35.6, 37.4], [60.4, 37.4]].forEach(q => plant('UH', q, false));
     // Gallery: pedestals with busts, glass cases, stanchions, a viewing bench, a salon wall of paintings, pedestal ferns
@@ -1566,8 +1705,9 @@
     bench('GALL', [48, 52], 0, 'velvet');
     [44, 48, 52].forEach(x => put('GALL', [x, 48], 0.1, (p, lv, z) => { cyl(nm('GALL', 'Stanchion'), 'Props/GALL', p, z, 0.08, 1.0, 'gold', lv); }));
     box('Gallery_Rope', 'Props/GALL', [48, 48], ZU + 0.85, [8, 0.04, 0.04], 0, 'velvet', 1);
-    for (let r = 0; r < 3; r++) for (let c = 0; c < 7; c++) { const w = [1.6, 1.0, 1.3, 0.8, 1.4, 1.1, 1.2][(c + r) % 7], h = [1.1, 1.4, 0.9, 1.2, 0.8, 1.0, 1.3][(c * 2 + r) % 7]; painting('GALL', [40.8 + c * 2.4, 55.9], w, h, 1.3 + r * 1.5); }
-    for (let c = 0; c < 4; c++) painting('GALL', [42 + c * 4, 44.1], 1.4, 1.1, 2.0);
+    // the salon wall is the Gallery's back (north) wall: the front wall has its 3 windows; one painting in each gap between them
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 7; c++) { const w = [1.6, 1.0, 1.3, 0.8, 1.4, 1.1, 1.2][(c + r) % 7], h = [1.1, 1.4, 0.9, 1.2, 0.8, 1.0, 1.3][(c * 2 + r) % 7]; painting('GALL', [40.8 + c * 2.4, 44.1], w, h, 1.3 + r * 1.5); }
+    [45, 51].forEach(x => painting('GALL', [x, 55.9], 1.2, 1.6, 2.4));
     [[40.4, 54.6], [55.6, 54.6]].forEach(q => plant('GALL', q, true));
     // Pool (v6.1, re-centred): loungers in rows on the north and south decks, towel racks, side tables, brass ladders on the long sides, lane ropes,
     // poolside lanterns, steam, palms
@@ -1662,6 +1802,9 @@
     cluster([[48, 40], [48, 22]], q => put('BC', q, 0.4, (p, lv, z) => box(nm('BC', 'Pillar'), 'Props/BC', p, z, [0.6, 0.6, HB], 0, 'concrete', lv, 0.35)));
     cluster([[55, 18], [55.8, 18.2], [55.3, 19], [54.2, 18.4]], q => drum('BC', q));
     cluster([[40.5, 18], [41.5, 18], [41, 19], [42.4, 18.1]], q => crate('BC', q, 0.8));
+    // cellar style (v6 fix): old paintings and a few statues in the basement hall, the passages, the Brewery and the Barrel cellar
+    cellarBays.filter(b => b.gap > 1.8 && b.k % 2 === 0).forEach((b, j) => { const w = Math.min(1.5, b.gap - 0.5); painting(b.room, add(b.c, mul(b.n, 0.1)), j % 3 ? w : w * 0.66, j % 3 ? w * 0.66 : w, 2.5); });
+    [['BC', [44, 19.5], 'bust'], ['BC', [52, 19.5], 'figure'], ['CELL', [82, 49.5], 'armour'], ['BREW', [74, 21.5], 'bust']].forEach(([room, q, kind]) => statue(room, q, kind));
     // reactor hall: the core in its octagon shield, consoles, tanks, a control desk, gauges, tools
     cyl('Reactor_Core', 'Props/REACT', [48, 8], ZB, 4.4, HB - 0.6, 'reactor', -1);
     [ZB + 0.6, ZB + 1.6, ZB + 2.6, ZB + 3.6].forEach((z, k) => cyl(`Reactor_Ring${k}`, 'Props/REACT', [48, 8], z, 5.6, 0.2, 'metal', -1));
@@ -1854,6 +1997,8 @@
     SITE.paths.concat([SITE.pathLoop.concat([SITE.pathLoop[0]])]).forEach((pl, j) => pl.slice(0, -1).forEach((a, i) => {
       const b = pl[i + 1], c = lerp(a, b, 0.5), Ls = len(sub(b, a));
       M('cube', `Path_${j}_${i}`, 'Outside/Paths', [c[0], c[1], 0.03], [Ls + 0.6, SITE.pathWidth, 0.06], yawOf(a, b), 'path', 0);
+      // a round joint wherever the path bends, so the pieces meet without spikes
+      const nx = pl[i + 2]; if (nx && Math.abs(yawOf(b, nx) - yawOf(a, b)) % 360 > 2 && Math.abs(yawOf(b, nx) - yawOf(a, b)) % 360 < 358) M('cylinder', `PathJoint_${j}_${i}`, 'Outside/Paths', [b[0], b[1], 0.03], [SITE.pathWidth, SITE.pathWidth, 0.06], 0, 'path', 0, { sides: 24 });
       pathStrips.push({ a, b });
     }));
     {
@@ -2057,7 +2202,7 @@
     }
     // tunnel portals at both ends of the line
     tunnelPortals().forEach((tp, j) => {
-      const n = perp(tp.u), z = tp.z;
+      const n = perp(tp.u), z = railBed().portalZ[j];   // the mouth's floor = the track bed there
       [-1, 1].forEach((sg, k) => { const q = add(tp.at, mul(n, sg * 2.8)); M('cube', `Tunnel${j}_Pillar${k}`, 'Outside/Railway', [q[0], q[1], z + 2.4], [2, 1.4, 6.8], tp.yaw + 90, 'stone', 0); });
       M('cube', `Tunnel${j}_Arch`, 'Outside/Railway', [tp.at[0], tp.at[1], z + 6.4], [2, 7, 1.4], tp.yaw, 'stone', 0);
       const back = add(tp.at, mul(tp.u, -1.4));
@@ -2080,7 +2225,8 @@
         if (lv === 0) {
           // rusticated plinth: blocks in two courses, alternate ones set back, from below the yard to the ground floor
           const top = A.levels.includes(-1) || A.floor > 1 ? ZG : A.floor;
-          for (let c = 0; c < 2; c++) for (let t = c * 0.6; t < e.L - 0.05; t += 1.2) { const t1 = Math.min(e.L, t + 1.16); run(`Plinth_${id}_${c}_${round(t)}`, Math.max(0, t), t1, 0, -0.3 + c * (top + 0.3) / 2, -0.3 + (c + 1) * (top + 0.3) / 2 - 0.03, (Math.round(t / 1.2) + c) % 2 ? 0.3 : 0.26, 'stone'); }
+          for (let c = 0; c < 2; c++) for (let t = c ? -0.6 : 0; t < e.L - 0.05; t += 1.2) { const t1 = Math.min(e.L, t + 1.16);   // the offset course starts with a part block, so no gap at the run ends
+           run(`Plinth_${id}_${c}_${round(t)}`, Math.max(0, t), t1, 0, -0.3 + c * (top + 0.3) / 2, -0.3 + (c + 1) * (top + 0.3) / 2 - 0.03, (Math.round(t / 1.2) + c) % 2 ? 0.3 : 0.26, 'stone'); }
           colliders.push({ a: at(0, 0.15), b: at(e.L, 0.15), r: 0.18, z0: -0.3, z1: top });
           run(`StringCourse0_${id}`, -0.15, e.L + 0.15, 0, top - 0.05, top + 0.25, 0.34, 'stone'); snowOn(`SC0_${id}`, -0.15, e.L + 0.15, top + 0.25, 0.34);
           // basement windows in the plinth where a basement room is behind
@@ -2103,7 +2249,8 @@
         ts.forEach((t, j) => {
           const p = at(t, 0);
           windows.push({ at: p, level: lv, z0: wz, z1: wz + wh, n, wall: e });
-          const g = at(t, -T / 2); M('cube', `Window_${id}_${j}`, 'Exterior/Windows', [g[0], g[1], wz + wh / 2], [ww, 0.04, wh], yaw, 'window_glass', lv);
+          const blind = (e.blindWins || []).includes(t), g = at(t, blind ? 0.025 : -T / 2);
+          M('cube', `Window_${id}_${j}`, 'Exterior/Windows', [g[0], g[1], wz + wh / 2], [ww, 0.04, wh], yaw, blind ? 'window' : 'window_glass', lv, blind ? { blind: true } : undefined);
           run(`WindowJambL_${id}_${j}`, t - ww / 2 - 0.18, t - ww / 2, 0, wz, wz + wh, 0.2, 'stone');
           run(`WindowJambR_${id}_${j}`, t + ww / 2, t + ww / 2 + 0.18, 0, wz, wz + wh, 0.2, 'stone');
           run(`WindowSill_${id}_${j}`, t - ww / 2 - 0.3, t + ww / 2 + 0.3, 0, wz - 0.14, wz, 0.32, 'stone'); snowOn(`Sill_${id}_${j}`, t - ww / 2 - 0.3, t + ww / 2 + 0.3, wz, 0.32);
@@ -2359,6 +2506,7 @@
         for (let j = 0; j < cnt; j++) {
           const q = lerp(seg.a, seg.b, (j + 0.5) / cnt);
           if (nearFrame(q, seg.L, 2.0) || def.openings.some(o => o.level === seg.L && len(sub(o.at, q)) < (o.w || 3.2) / 2 + 0.8) || (def.chainSpots || []).some(c => len(sub(c.at, q)) < 1.4)) continue;
+          const it = { at: q, u: norm(sub(seg.b, seg.a)), n, hw: 0.25, z0: S.floor + 2.7, z1: S.floor + 3.25, kind: 'sconce' }; if (wallHit(it)) continue; wallItems.push(it);
           sconce(q, n, S.floor + 2.9, seg.L, S.id);
         }
       }));
@@ -2389,30 +2537,33 @@
 
     // ---------- railway: a curved through line on a ballast bed (sleepers along the curve, spikes, rails), a passing loop at the platform,
     //            the station (platform, canopy with trusses, building, clock, benches, carts), the steam train, two semaphore signals ----------
-    const sockets = [];
+    const sockets = [], railJoints = [];
     {
       const F3 = 'Outside/Railway', FS = 'Outside/Station', FT = 'Outside/Train', tps = tunnelPortals(), tr = SITE.railway;
       const gz = p => Math.max(0, terrainHeight(p[0], p[1]));
-      const track = (L, tag) => {
+      const bed = railBed();
+      const track = (L, tag, zf) => {
         const cum = [0]; for (let i = 1; i < L.length; i++) cum.push(cum[i - 1] + len(sub(L[i], L[i - 1])));
         const at = d => { let i = 0; while (i < cum.length - 2 && cum[i + 1] < d) i++; const u = norm(sub(L[i + 1], L[i])); return { p: add(L[i], mul(u, d - cum[i])), u }; };
         for (let i = 0; i + 1 < L.length; i++) {
-          const a = L[i], b = L[i + 1], c = lerp(a, b, 0.5), z = gz(c), yaw = yawOf(a, b), Ls = len(sub(b, a)), u = norm(sub(b, a));
-          M('cube', `${tag}Ballast_${i}`, F3, [c[0], c[1], z + 0.15], [Ls + 0.15, 3.4, 0.3], yaw, 'ballast', 0);
-          M('cube', `${tag}BallastShoulder_${i}`, F3, [c[0], c[1], z + 0.05], [Ls + 0.15, 4.6, 0.1], yaw, 'ballast', 0);
-          [-0.72, 0.72].forEach((o, k) => { const q = add(c, mul(perp(u), o)); M('cube', `${tag}Rail_${i}_${k}`, F3, [q[0], q[1], z + 0.51], [Ls + 0.04, 0.08, 0.12], yaw, 'railsteel', 0); });
+          const a = L[i], b = L[i + 1], c = lerp(a, b, 0.5), yaw = yawOf(a, b), Ls = len(sub(b, a)), u = norm(sub(b, a));
+          const z0 = zf(cum[i]), z1 = zf(cum[i + 1]), z = (z0 + z1) / 2, tilt = { pitch: round(Math.atan2(z1 - z0, Ls) * 180 / Math.PI) };   // pieces meet end to end
+          M('cube', `${tag}Ballast_${i}`, F3, [c[0], c[1], z + 0.15], [Ls + 0.15, 3.4, 0.3], yaw, 'ballast', 0, tilt);
+          M('cube', `${tag}BallastShoulder_${i}`, F3, [c[0], c[1], z + 0.05], [Ls + 0.15, 4.6, 0.1], yaw, 'ballast', 0, tilt);
+          [-0.72, 0.72].forEach((o, k) => { const q = add(c, mul(perp(u), o)); M('cube', `${tag}Rail_${i}_${k}`, F3, [q[0], q[1], z + 0.51], [Ls + 0.04, 0.08, 0.12], yaw, 'railsteel', 0, tilt); });
+          railJoints.push({ tag, i, z0, z1, Ls });
         }
         const total = cum[cum.length - 1];
         for (let d = 0.4, k = 0; d < total; d += 0.8, k++) {
-          const m = at(d), z = gz(m.p), yaw = Math.atan2(m.u[1], m.u[0]) * 180 / Math.PI;
+          const m = at(d), z = zf(d), yaw = Math.atan2(m.u[1], m.u[0]) * 180 / Math.PI;
           M('cube', `${tag}Sleeper_${k}`, F3, [m.p[0], m.p[1], z + 0.375], [0.3, 2.6, 0.15], yaw, 'sleeper', 0);
           if (k % 2 === 0) [-0.82, -0.62, 0.62, 0.82].forEach((o, j) => { const q = add(m.p, mul(perp(m.u), o)); M('cube', `${tag}Spike_${k}_${j}`, F3, [q[0], q[1], z + 0.47], [0.05, 0.05, 0.06], yaw, 'iron', 0); });
         }
         return { at, total, cum, L };
       };
       const iA = tps[0] ? Math.max(0, tps[0].i - 1) : 0, iB = tps[1] ? Math.min(tr.length - 1, tps[1].i + 1) : tr.length - 1;
-      const main = track(tr.slice(iA, iB + 1), '');
-      track(SITE.railLoop, 'Loop');
+      const main = track(tr.slice(iA, iB + 1), '', d => bed.zAt(d));
+      { const cl = [0]; for (let i = 1; i < SITE.railLoop.length; i++) cl.push(cl[i - 1] + len(sub(SITE.railLoop[i], SITE.railLoop[i - 1]))); const pAt = d => { let i = 0; while (i < cl.length - 2 && cl[i + 1] < d) i++; return add(SITE.railLoop[i], mul(norm(sub(SITE.railLoop[i + 1], SITE.railLoop[i])), d - cl[i])); }; track(SITE.railLoop, 'Loop', d => gz(pAt(d))); }
       // the platform: a stone deck with a white edge on the track side, along the curve
       const PL = SITE.platform.line, pw = SITE.platform.w;
       PL.slice(0, -1).forEach((a, i) => {
@@ -2470,7 +2621,7 @@
       }
       // the train at the platform, heading south: a steam locomotive, its tender, 3 passenger coaches
       let dHead = 0; for (let d = 0, best = 1e9; d < main.total; d += 0.5) { const q = main.at(d); if (Math.abs(q.p[1] - 57) < best) { best = Math.abs(q.p[1] - 57); dHead = d; } }
-      const car = (dc, Lc, build2) => { const m = main.at(dc), z = gz(m.p) + 0.57, yaw = Math.atan2(m.u[1], m.u[0]) * 180 / Math.PI; build2(m, z, yaw); colliders.push({ a: sub(m.p, mul(m.u, Lc / 2 - 1.4)), b: add(m.p, mul(m.u, Lc / 2 - 1.4)), r: 1.4, z0: z - 0.6, z1: z + 4 }); };
+      const car = (dc, Lc, build2) => { const m = main.at(dc), z = bed.zAt(dc) + 0.57, yaw = Math.atan2(m.u[1], m.u[0]) * 180 / Math.PI; build2(m, z, yaw); colliders.push({ a: sub(m.p, mul(m.u, Lc / 2 - 1.4)), b: add(m.p, mul(m.u, Lc / 2 - 1.4)), r: 1.4, z0: z - 0.6, z1: z + 4 }); };
       const wheel = (name, q, z, yaw, dia, spokes, mat) => {
         M('cylinder', name, FT, [q[0], q[1], z + dia / 2], [dia, dia, 0.16], yaw + 90, mat || 'iron', 0, { pitch: 90 });
         M('cylinder', `${name}Hub`, FT, [q[0], q[1], z + dia / 2], [dia * 0.3, dia * 0.3, 0.22], yaw + 90, 'brass', 0, { pitch: 90 });
@@ -2598,6 +2749,7 @@
         if (poly.length > 2 && area(poly) > 0.2) slabs.push({ id: s.id, part: k < steps ? `Tier${k}` : 'Platform', poly, z0: Math.min(h0, h1, 0) - 0.2, z1: round(top), mat: s.slope.mat || 'velvet', level: s.levels[0] });
       }
     });
+    (SITE.pathFillets || []).forEach((poly, i) => slabs.push({ id: 'PATH', part: `Fillet${i}`, poly, z0: 0, z1: 0.06, mat: 'path', level: 0 }));   // curved path joins
     slabs.push({ id: 'POOL', part: 'Water', poly: POOL_BASIN, z0: BASIN + POOL_DEPTH - 0.02, z1: BASIN + POOL_DEPTH, mat: 'water', level: 1 });
     // strips (rectangles) cover a slab minus its holes: used by Unreal when Geometry Script is off
     slabs.forEach(sl => {
@@ -2707,7 +2859,7 @@
 
     const allX = sp.flatMap(s => s.poly.map(p => p[0])), allY = sp.flatMap(s => s.poly.map(p => p[1]));
     const bounds = { x0: Math.floor(Math.min(...allX)) - 1, y0: Math.floor(Math.min(...allY)) - 1, x1: Math.ceil(Math.max(...allX)) + 1, y1: Math.ceil(Math.max(...allY)) + 1 };
-    return { spaces: sp, byId, pieces, plan, frames, meshes, slabs, lights, columns, switches, poolWater: POOL_BASIN, pathStrips, windows, exterior, skipped, pillars: PILLARS, voidPoly: VOID, cables, alcoves, decals, sockets, paintSpots, wallPiers, windowHoles, arches, colliders, errors, warnings, doorCount, doorsOf, adj, spaceAt, floorAt, yardOk, materials: MATERIALS, bounds, levels: LEVELS, site: SITE };
+    return { spaces: sp, byId, pieces, plan, frames, meshes, slabs, lights, columns, switches, poolWater: POOL_BASIN, pathStrips, windows, exterior, skipped, pillars: PILLARS, voidPoly: VOID, cables, alcoves, decals, sockets, paintSpots, paintings, wallItems, railJoints, railBed: railBed(), wallPiers, windowHoles, arches, colliders, errors, warnings, doorCount, doorsOf, adj, spaceAt, floorAt, yardOk, materials: MATERIALS, bounds, levels: LEVELS, site: SITE };
   }
 
   // ============================================================
@@ -2727,7 +2879,7 @@
   // how tall the mountains get at a distance beyond the valley edge: small close by, big far away
   const mountainAmp = out => 12 + 390 * sstep(120, 1500, out);
   // height at a world point: flat valley floor (not deep), low foothills, then the ring of peaks
-  function terrainHeight(x, y) {
+  function rawTerrain(x, y) {
     const Tt = TERRAIN, dx = (x - Tt.center[0]) / Tt.valley[0], dy = (y - Tt.center[1]) / Tt.valley[1], d = Math.hypot(dx, dy);
     // gentle rolling ground outside the flat grounds (0 at the grounds' edge, up to about 7 m further out)
     const f = SITE.flat, gx = Math.max(f.x0 - x, 0, x - f.x1), gy = Math.max(f.y0 - y, 0, y - f.y1), roll = vnoise(x / 55, y / 55, Tt.seed + 7) * 7 * sstep(0, 45, Math.hypot(gx, gy));
@@ -2755,14 +2907,56 @@
 
   // the railway tunnels: where the line comes out of the mountain at each end (the first point, from each end, where the ground is low enough)
   // u points from the tunnel towards the grounds
+  // the railway bed (v6 fix): ONE smooth height line along the through track between the two tunnel mouths, so ballast, sleepers, rails and
+  // the train sit on a continuous grade instead of stepping with the ground. Ground heights along the line are smoothed (31 m), the bed is
+  // level (0) beside the platform, and no stretch is steeper than 2%. The ground is then cut and filled to the bed within 3.5 m of the line,
+  // blending back to the natural ground by 12 m, so it never pokes through the track.
+  let BED = null;
+  function railBed() {
+    if (BED) return BED;
+    const tr = SITE.railway, tps = tunnelPortals();
+    const iA = tps[0] ? Math.max(0, tps[0].i - 1) : 0, iB = tps[1] ? Math.min(tr.length - 1, tps[1].i + 1) : tr.length - 1;
+    const L = tr.slice(iA, iB + 1), cum = [0]; for (let i = 1; i < L.length; i++) cum.push(cum[i - 1] + len(sub(L[i], L[i - 1])));
+    const total = cum[cum.length - 1], step = 1, n = Math.ceil(total / step);
+    const at = d => { d = Math.max(0, Math.min(total, d)); let i = 0; while (i < cum.length - 2 && cum[i + 1] < d) i++; const u = norm(sub(L[i + 1], L[i])); return { p: add(L[i], mul(u, d - cum[i])), u }; };
+    const PL = (SITE.platform && SITE.platform.line) || [];
+    const nearPlat = p => PL.slice(0, -1).some((a, i) => segD(p, a, PL[i + 1]) < 8);
+    const raw = [], lock = [];
+    for (let k = 0; k <= n; k++) { const p = at(k * step).p; raw.push(Math.max(0, rawTerrain(p[0], p[1]))); lock.push(nearPlat(p)); }
+    let z = raw.map((_, k) => { let sm = 0, c = 0; for (let j = Math.max(0, k - 15); j <= Math.min(n, k + 15); j++) { sm += raw[j]; c++; } return sm / c; });
+    z = z.map((v, k) => lock[k] ? 0 : v);
+    const g = 0.02 * step;
+    for (let it = 0; it < 4; it++) {
+      for (let k = 1; k <= n; k++) if (!lock[k]) z[k] = Math.max(z[k - 1] - g, Math.min(z[k - 1] + g, z[k]));
+      for (let k = n - 1; k >= 0; k--) if (!lock[k]) z[k] = Math.max(z[k + 1] - g, Math.min(z[k + 1] + g, z[k]));
+    }
+    const zAt = d => { const f = Math.max(0, Math.min(n, d / step)), k = Math.min(n - 1, Math.floor(f)), t = f - k; return z[k] + (z[k + 1] - z[k]) * t; };
+    const xs = L.map(p => p[0]), ys = L.map(p => p[1]);
+    // the tunnel mouths are set at the bed's height (the ground in front of them is cut down to it), not at the raw ground height
+    const portalZ = tps.map(tp => zAt(cum[Math.max(0, Math.min(L.length - 1, tp.i - iA))]));
+    BED = { L, cum, total, step, z, zAt, at, portalZ, box: [Math.min(...xs) - 13, Math.min(...ys) - 13, Math.max(...xs) + 13, Math.max(...ys) + 13] };
+    return BED;
+  }
+  function terrainHeight(x, y) {
+    const h = rawTerrain(x, y), B = railBed(), bx = B.box;
+    if (x < bx[0] || y < bx[1] || x > bx[2] || y > bx[3]) return h;
+    let best = 1e9, dAt = 0;
+    for (let i = 0; i + 1 < B.L.length; i++) {
+      const a = B.L[i], b = B.L[i + 1], ab = sub(b, a), L2 = dot(ab, ab), t = L2 ? Math.max(0, Math.min(1, dot(sub([x, y], a), ab) / L2)) : 0, d = len(sub([x, y], add(a, mul(ab, t))));
+      if (d < best) { best = d; dAt = B.cum[i] + t * Math.sqrt(L2); }
+    }
+    if (best >= 12) return h;
+    const bz = B.zAt(dAt) - 0.02;
+    return bz + (h - bz) * sstep(3.5, 12, best);
+  }
   function tunnelPortals() {
     const tr = SITE.railway, out = [];
-    const find = order => order.find(i => terrainHeight(tr[i][0], tr[i][1]) < 2.5);
+    const find = order => order.find(i => rawTerrain(tr[i][0], tr[i][1]) < 2.5);
     const iA = find(tr.map((_, i) => i)), iB = find(tr.map((_, i) => tr.length - 1 - i));
     [[iA, 1], [iB, -1]].forEach(([i, dir]) => {
       if (i === undefined) return;
       const p = tr[i], q = tr[Math.max(0, Math.min(tr.length - 1, i + dir))], u = norm(sub(q, p));
-      out.push({ at: rp(p), u, yaw: Math.atan2(u[1], u[0]) * 180 / Math.PI, i, z: terrainHeight(p[0], p[1]) });
+      out.push({ at: rp(p), u, yaw: Math.atan2(u[1], u[0]) * 180 / Math.PI, i, z: rawTerrain(p[0], p[1]) });
     });
     return out;
   }
@@ -2810,6 +3004,8 @@
       // sockets for effects: SteamEmitter (Niagara steam on the locomotive), FireLight (flickering point lights); foliage spots for grass and pines
       sockets: g.sockets, foliage: { grass: SITE.grass, trees: SITE.trees },
       // empty doorways (centre on the floor, width, height, yaw) so Blueprint doors can snap in; leaves in meshes carry movable + hinge
+      // painting placeholders: where art goes in Unreal (canvas centre, size, yaw, facing, shape); the canvas meshes have 0-1 UVs
+      paintings: g.paintings,
       decals: g.decals, cables: g.cables.map(c => ({ route: c.route, a: c.a, b: c.b })),
       doorways: g.frames.filter(f => !f.shutter).map(f => { const c = [(f.p0[0] + f.p1[0]) / 2, (f.p0[1] + f.p1[1]) / 2]; return { at: [round(c[0]), round(c[1]), round(f.base)], w: f.w, h: f.dh, yaw: round(Math.atan2(f.u[1], f.u[0]) * 180 / Math.PI), level: f.level }; }),
       playerStart: { x: def.lobbyStart.at[0], y: def.lobbyStart.at[1], z: g.floorAt(g.byId.ENTRY, def.lobbyStart.at), yaw: -90 },
@@ -2819,7 +3015,7 @@
     };
   }
 
-  const api = { MAP, SITE, LEVELS, ZB, ZG, ZU, ZT, ZP, BASIN, POOL_DEPTH, MATERIALS, TERRAIN, build, exportForUnreal, meshFrame, aim, terrainHeight, terrainGrid, iceAt, tunnelPortal, tunnelPortals, groundRuns, underHouse, centroid, area, inPoly, inside, roundPoly, rrect, clean };
+  const api = { rawTerrain, railBed, MAP, SITE, LEVELS, ZB, ZG, ZU, ZT, ZP, BASIN, POOL_DEPTH, MATERIALS, TERRAIN, build, exportForUnreal, meshFrame, aim, terrainHeight, terrainGrid, iceAt, tunnelPortal, tunnelPortals, groundRuns, underHouse, centroid, area, inPoly, inside, roundPoly, rrect, clean };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.MapData = api;
 })(this);

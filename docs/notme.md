@@ -249,6 +249,8 @@ A wide, gothic mansion facing south, about 72 × 36 m, with four levels. The gro
   - A gothic stone mansion on a stone base, with carved window frames, columns, cornices and slate roofs.
   - Four corner towers with spires, a central pavilion with three spires, and a pillared entrance over the porch steps.
   - Snow on every ledge, icicles under the eaves, stone buttresses and gargoyles, barred basement windows, half-open shutters.
+  - Each side room has one window on its outer side wall and two on its front or back, beside the bay. The Cinema's windows show only from outside, so it stays dark.
+  - Paths flow into each other with curved joins.
 - **Inside:** marble, gold, red velvet and dark wood. The basement is concrete and pipes, with a blue-glowing reactor.
 - **Condition:** partly decayed and abandoned. Dust sheets over furniture, cracked marble, vines creeping in. Broken busts and buckets make hiding as a prop feel natural.
 - **Mood:** dark and scary. Most light comes from room lights, flashlights, the campfire and the windows.

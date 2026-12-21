@@ -121,6 +121,8 @@ Builds the final mansion map (`map/README.md`, steps under "Building it in Unrea
 - [ ] **8.12** Fire lamps and beacons: one Point Light per `layout.json` light with `kind: "fire"` (flicker) or `"beacon"` (pulse), no shadows; grass and pines as foliage from `layout.json` → `foliage`. Check the cost on the M4 Air. Read: GD §16, §18.
 - [ ] **8.10** Sconces: one small Point Light per `layout.json` light with `kind: "sconce"`, inside its room's `BP_RoomLights`, so it switches with the room. No shadows (cheap on the M4 Air). Read: GD §11.
 - [ ] **8.11** Rose window: a light function or projected light so moonlight throws the stained-glass colours onto the balcony; check the cost on the M4 Air. Read: GD §3.
+- [x] **8.1e** v6 fix list (2026-12-22): stair wells open, Cinema walls and base without gaps, chain spot on a wall, cellar-style basement, medallions removed, wall register (no overlaps), framed screen, window swap (Cinema outside only), painting placeholders, smooth railway bed with cut and fill, curved path joins. Read: GD §3, §15.
+- [ ] **8.12** Paintings: drop free public-domain or CC0 art onto the painting placeholders (`layout.json` → `paintings`; canvases tagged `Painting` + shape, UVs fill 0–1). Log each in `docs/ASSETS.md`. Read: GD §17, §19.
 - [ ] **8.9** Furniture dressing: swap the placeholders for free assets (Fab free listings incl. Megascans, Poly Haven, ambientCG; commercial licence only), keep the `MorphableProp` tag on small items, log each in `docs/ASSETS.md`. Read: GD §4, §19.
 
 **Done when:** every route in `map/tests/walk.js` can be walked in Unreal, and all engine tests pass.
