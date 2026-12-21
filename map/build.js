@@ -366,7 +366,7 @@ const kb = n => (n / 1024).toFixed(0) + ' KB';
       // Quick Look draws an SVG exactly only on a square canvas: draw the plan on a square and crop it back out of the middle
       const doc = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x - (S - vw) / 2} ${y - pad - (S - vh) / 2} ${S} ${S}" width="${N}" height="${N}" class="${cls}"><style>${vars}${css}svg{width:${N}px;height:${N}px;max-height:none}</style>`
         + `<rect x="${x - (S - vw) / 2}" y="${y - pad - (S - vh) / 2}" width="${S}" height="${S}" fill="${V.bg || '#f3ece1'}"/>${roomFill(svg)}`
-        + `<text x="${x + w * 0.012}" y="${y - pad * 0.3}" style="text-anchor:start;font-weight:700;font-size:${(pad * 0.55).toFixed(2)}px;fill:#1d1216;stroke:none">NotMe mansion v6.1: ${title}</text></svg>`;
+        + `<text x="${x + w * 0.012}" y="${y - pad * 0.3}" style="text-anchor:start;font-weight:700;font-size:${(pad * 0.55).toFixed(2)}px;fill:#1d1216;stroke:none">NotMe mansion v6.3: ${title}</text></svg>`;
       const svgFile = path.join(tmp, `plan-${v}.svg`), png = path.join(GAME, `plan-${v}.png`), out = svgFile + '.png';
       fs.writeFileSync(svgFile, doc);
       spawnSync('qlmanage', ['-t', '-s', String(N), '-o', tmp, svgFile], { stdio: 'ignore', timeout: 60000 });
