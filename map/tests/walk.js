@@ -214,7 +214,8 @@ walk('path loop -> east gate -> station', [[125, 25], [140, 24], [150, 23.5], [1
   ['CIN', 'DISC', 'VAULT', 'KITCH', 'POOL', 'SEC', 'COMMS', 'LNG'].forEach(id => {
     const holes = G.windowHoles.filter(h => h.type === 'window' && h.host === id).map(h => ({ c: h.c, u: h.u, blind: false }));
     const blinds = G.meshes.filter(m => m.blind && m.folder === 'Exterior/Windows').filter(m => G.windows.some(w => w.wall.A.id === id && Math.hypot(w.at[0] - m.pos[0], w.at[1] - m.pos[1]) < 0.4)).map(m => ({ c: m.pos, u: [Math.cos(m.yaw * Math.PI / 180), Math.sin(m.yaw * Math.PI / 180)], blind: true }));
-    const ws = holes.concat(blinds), side = ws.filter(h => Math.abs(h.u[0]) < 0.1), fb = ws.filter(h => Math.abs(h.u[1]) < 0.1);
+    const inner = (G.blindInner || []).filter(b => b.host === id).map(b => ({ c: b.c, u: b.u, blind: true }));   // outside-only windows onto the loggia
+    const ws = holes.concat(blinds, inner), side = ws.filter(h => Math.abs(h.u[0]) < 0.1), fb = ws.filter(h => Math.abs(h.u[1]) < 0.1);
     if (ws.length !== 3 || side.length !== 1 || fb.length !== 2) bad.push(`${id}: ${ws.length} windows, ${side.length} on the side wall, ${fb.length} front/back (want 3 = 1 + 2)`);
     if (id === 'CIN' && holes.length) bad.push('the Cinema has a real window opening (must be outside only)');
   });
@@ -273,6 +274,12 @@ walk('path loop -> east gate -> station', [[125, 25], [140, 24], [150, 23.5], [1
   const J = G.railJoints.filter(j => j.tag === ''); for (let i = 0; i + 1 < J.length; i++) if (Math.abs(J[i].z1 - J[i + 1].z0) > 0.02) { bad.push(`track pieces ${i} and ${i + 1} step ${(J[i + 1].z0 - J[i].z1).toFixed(2)} m`); break; }
   let poke = 0; for (let d = 0; d < B.total; d += 1) { const p = B.at(d).p; if (M.terrainHeight(p[0], p[1]) > B.zAt(d) + 0.05) poke++; }
   if (poke) bad.push(`the ground pokes through the track bed at ${poke} points`);
+  // 8. sloped rooms: the stepped floor covers the whole room (above its lowest floor), corners and the bay included, so nothing shows a hole
+  G.spaces.filter(sp => sp.slope).forEach(sp => {
+    const tiers = G.slabs.filter(x => x.id === sp.id && (x.part.startsWith('Tier') || x.part === 'Platform')), xs = sp.poly.map(p => p[0]), ys = sp.poly.map(p => p[1]); let miss = 0;
+    for (let y = Math.min(...ys) + 0.25; y < Math.max(...ys); y += 0.5) for (let x = Math.min(...xs) + 0.25; x < Math.max(...xs); x += 0.5) { const p = [x, y]; if (!M.inside(sp, p) || G.floorAt(sp, p) < Math.min(sp.slope.h0, sp.slope.h1) + 0.05) continue; if (!tiers.some(t => M.inPoly(p, t.poly))) miss++; }
+    if (miss) bad.push(`${sp.name}: ${miss} floor points without a stepped floor (holes)`);
+  });
   // 7. curved joins: where a side path meets or crosses another path or the plaza, its corners are rounded (curved paving patches)
   const fil = M.SITE.pathFillets || [];
   if (fil.length < 16 || fil.some(f => f.length < 8 || M.area(f) < 0.3)) bad.push(`path joins: ${fil.length} curved patches (expected at least 16, all with a curved edge)`);

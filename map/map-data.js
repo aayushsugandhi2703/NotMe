@@ -669,7 +669,7 @@
     };
 
     const pieces = [], plan = [], frames = [], colliders = [], shutters = [];
-    const trimSegs = [], exterior = [], windowHoles = [], alcoveEdges = [], arches = [];   // full-height wall runs (for trim inside) and outer walls (for the facade)
+    const trimSegs = [], exterior = [], windowHoles = [], alcoveEdges = [], arches = [], blindInner = [];   // blindInner: outside-only windows on a wall onto the loggia   // full-height wall runs (for trim inside) and outer walls (for the facade)
     const adj = { OUT: new Set() }; sp.forEach(s => { adj[s.id] = new Set(); });
     const link = (a, b) => { adj[a].add(b); adj[b].add(a); };
     const doorCount = {}, doorsOf = {};
@@ -741,7 +741,7 @@
           const tryAdd = (iv, t0, blind) => {
             if (budget <= 0) return false;
             const t = [t0, t0 - 1.2, t0 + 1.2, t0 - 0.6, t0 + 0.6].find(t2 => clear(iv, t2)); if (t === undefined) return false;
-            if (blind) { (iv.blindWins = iv.blindWins || []).push(t); iv.blocked = (iv.blocked || []).concat([[t - ww / 2, t + ww / 2]]); }
+            if (blind) { (iv.blindWins = iv.blindWins || []).push(t); iv.blocked = (iv.blocked || []).concat([[t - ww / 2, t + ww / 2]]); if (iv.b) blindInner.push({ c: add(iv.p0, mul(iv.u, t)), u: iv.u, w: ww, z0, z1: z0 + h, host: host.id, level: L }); }
             else iv.openings.push({ type: 'window', at: rp(add(iv.p0, mul(iv.u, t))), level: L, w: ww, s0: t - ww / 2, s1: t + ww / 2, z0, dh: h, outside: !iv.b, host: host.id });
             iv.wins.push(t); budget--; return true;
           };
@@ -756,7 +756,7 @@
             // the canted bay and mirrored about it (the north rooms' bay faces north, the south rooms' bay faces south), on both floors.
             // Where a flank is too short for a window (the upper south rooms' west/east flank), that window goes in the middle of the bay front.
             const north = centroid(host.poly)[1] < 28, west = centroid(host.poly)[0] < 48;
-            const blindFor = iv => host.id === 'CIN' || (host.id === 'DISC' && Math.abs(iv.u[1]) > 0.9 && outN(iv)[0] < -0.7);
+            const blindFor = iv => host.id === 'CIN' || ((host.id === 'DISC' || host.id === 'SEC') && Math.abs(iv.u[1]) > 0.9 && outN(iv)[0] < -0.7);   // walls behind the projector / camera screens
             const side = walls.filter(iv => Math.abs(iv.u[1]) > 0.9 && (west ? outN(iv)[0] < -0.7 : outN(iv)[0] > 0.7)).sort((p2, q2) => q2.L - p2.L)[0];
             const horiz = walls.filter(iv => Math.abs(iv.u[0]) > 0.9 && (north ? outN(iv)[1] < -0.7 : outN(iv)[1] > 0.7));
             const bay = horiz.slice().sort((p2, q2) => north ? mid(p2)[1] - mid(q2)[1] : mid(q2)[1] - mid(p2)[1])[0];
@@ -1731,7 +1731,14 @@
     // blueprint boards, a lit status map, a radio table in the bay, reel machines, a door-lock panel, a key cabinet, a cable tray, mugs and clipboards
     {
       const R0 = 'SEC', F2 = 'Props/SEC', z0 = ZU;
-      box('Sec_CameraWall', F2, [3.8, 39], z0 + 2.2, [0.08, 9, 2.4], 0, 'screen', 1);
+      // the camera wall (v6 fix): a dark frame standing 0.2 m off the wall, a bezel, the screen set in it, a hood on top, posts at the sides
+      box('Sec_CameraBezel', F2, [3.68, 39], z0 + 2.05, [0.12, 9.3, 2.7], 0, 'console', 1);
+      box('Sec_CameraWall', F2, [3.76, 39], z0 + 2.2, [0.04, 9, 2.4], 0, 'screen', 1);
+      [[z0 + 4.6, 0.25], [z0 + 1.85, 0.2]].forEach(([z, hh], k) => box(`Sec_CameraFrameH${k}`, F2, [3.72, 39], z, [0.24, 9.6, hh], 0, 'darkwood', 1));
+      [-4.7, 4.7].forEach((dy, k) => box(`Sec_CameraFrameV${k}`, F2, [3.72, 39 + dy], z0 + 1.85, [0.24, 0.25, 3.0], 0, 'darkwood', 1));
+      box('Sec_CameraHood', F2, [3.85, 39], z0 + 4.85, [0.5, 9.9, 0.3], 0, 'console', 1);
+      for (let r = 0; r < 3; r++) for (let c = 0; c < 6; c++) box(`Sec_CameraDivider${r}_${c}`, F2, [3.79, 34.5 + c * 1.5 + 0.75], z0 + 2.2 + r * 0.8, [0.02, 0.04, 0.8], 0, 'console', 1);
+      wallItems.push({ at: [3.5, 39], u: [0, 1], n: [1, 0], hw: 4.95, z0: z0 + 1.8, z1: z0 + 5.2, kind: 'screen' });
       box('Sec_CRTCabinet', F2, [4.25, 39], z0, [0.9, 9, 0.8], 0, 'console', 1, 0.5);
       for (let r = 0; r < 2; r++) for (let c = 0; c < 8; c++) { const q = [4.25, 35.4 + c * 1.03]; box(`Sec_CRT${r}_${c}`, F2, q, z0 + 0.8 + r * 0.62, [0.7, 0.9, 0.58], 0, 'console', 1, 0, MORPH); box(`Sec_CRTGlass${r}_${c}`, F2, [4.61, q[1]], z0 + 0.86 + r * 0.62, [0.02, 0.7, 0.44], 0, 'screen', 1); }
       [[9.5, 37], [17.5, 37]].forEach(([x, y], k) => {
@@ -2452,6 +2459,19 @@
       });
     });
 
+    // outside-only windows onto the loggia (v6 fix): seen from the loggia (glass, frame, sill, head), solid wall inside the room
+    blindInner.forEach((h, i) => {
+      const S = byId[h.host], F2 = 'Exterior/Windows', yaw = Math.atan2(h.u[1], h.u[0]) * 180 / Math.PI;
+      let n = perp(h.u); if (inside(S, add(h.c, mul(n, 0.6)))) n = mul(n, -1);   // towards the loggia
+      const at2 = (along, out) => add(add(h.c, mul(h.u, along)), mul(n, out)), W = h.w, g = at2(0, T / 2 + 0.02);
+      M('cube', `BlindWin${i}_Glass`, F2, [g[0], g[1], (h.z0 + h.z1) / 2], [W, 0.04, h.z1 - h.z0], yaw, 'window', h.level, { blind: true });
+      const f = at2(0, T / 2 + 0.06);
+      M('cube', `BlindWin${i}_Head`, F2, [f[0], f[1], h.z1 + 0.08], [W + 0.36, 0.12, 0.16], yaw, 'stone', h.level);
+      const sl = at2(0, T / 2 + 0.14); M('cube', `BlindWin${i}_Sill`, F2, [sl[0], sl[1], h.z0 - 0.04], [W + 0.5, 0.3, 0.08], yaw, 'stone', h.level);
+      [-1, 1].forEach(sg => { const q = at2(sg * (W / 2 + 0.06), T / 2 + 0.06); M('cube', `BlindWin${i}_Jamb${sg > 0 ? 'R' : 'L'}`, F2, [q[0], q[1], (h.z0 + h.z1) / 2], [0.12, 0.12, h.z1 - h.z0], yaw, 'stone', h.level); });
+      const m2 = at2(0, T / 2 + 0.05); M('cube', `BlindWin${i}_Mullion`, F2, [m2[0], m2[1], (h.z0 + h.z1) / 2], [0.06, 0.05, h.z1 - h.z0], yaw, 'stone', h.level); M('cube', `BlindWin${i}_Transom`, F2, [m2[0], m2[1], h.z0 + (h.z1 - h.z0) * 0.68], [W, 0.05, 0.06], yaw, 'stone', h.level);
+    });
+
     // walk-in alcoves under the up flights: arched posts along the open sides, panelling, chests, wine racks, a clock
     const alcoves = [];
     {
@@ -2740,12 +2760,13 @@
     };
     sp.filter(s => s.slope).forEach(s => {
       const { from, u, n, L, h0, h1, steps, curve, half } = s.slope;
-      const arc = d => { const out = []; for (let t = -half - 4; t <= half + 4.01; t += 1) out.push(add(add(from, mul(n, t)), mul(u, d - curve * (t / half) ** 2))); return out; };
+      const arc = d => { const out = []; for (let t = -half - 20; t <= half + 20.01; t += 1) out.push(add(add(from, mul(n, t)), mul(u, d - curve * (t / half) ** 2))); return out; };   // wide enough to reach the bay
       for (let k = 0; k <= steps; k++) {
         const top = k < steps ? h0 + (h1 - h0) * (k + 0.5) / steps : h1;
         const far = k < steps ? arc(L * (k + 1) / steps) : arc(L + 30);
-        // the cinema is a rounded rectangle, so it is convex: clip each tier to it
-        const poly = clipConvex(arc(L * k / steps).concat(far.reverse()), s.poly).map(rp);
+        // each tier is a straight band (convex); the Cinema's outline is NOT convex (the canted bay), so clip the room's outline by the band,
+        // not the band by the room (that cut away the north-west corner where the machine stands, leaving a hole down to the basement)
+        const poly = clean(clipConvex(s.poly, arc(L * k / steps).concat(far.reverse())), 0.01, 0.05);
         if (poly.length > 2 && area(poly) > 0.2) slabs.push({ id: s.id, part: k < steps ? `Tier${k}` : 'Platform', poly, z0: Math.min(h0, h1, 0) - 0.2, z1: round(top), mat: s.slope.mat || 'velvet', level: s.levels[0] });
       }
     });
@@ -2859,7 +2880,7 @@
 
     const allX = sp.flatMap(s => s.poly.map(p => p[0])), allY = sp.flatMap(s => s.poly.map(p => p[1]));
     const bounds = { x0: Math.floor(Math.min(...allX)) - 1, y0: Math.floor(Math.min(...allY)) - 1, x1: Math.ceil(Math.max(...allX)) + 1, y1: Math.ceil(Math.max(...allY)) + 1 };
-    return { spaces: sp, byId, pieces, plan, frames, meshes, slabs, lights, columns, switches, poolWater: POOL_BASIN, pathStrips, windows, exterior, skipped, pillars: PILLARS, voidPoly: VOID, cables, alcoves, decals, sockets, paintSpots, paintings, wallItems, railJoints, railBed: railBed(), wallPiers, windowHoles, arches, colliders, errors, warnings, doorCount, doorsOf, adj, spaceAt, floorAt, yardOk, materials: MATERIALS, bounds, levels: LEVELS, site: SITE };
+    return { spaces: sp, byId, pieces, plan, frames, meshes, slabs, lights, columns, switches, poolWater: POOL_BASIN, pathStrips, windows, exterior, skipped, pillars: PILLARS, voidPoly: VOID, cables, alcoves, decals, sockets, paintSpots, paintings, wallItems, blindInner, railJoints, railBed: railBed(), wallPiers, windowHoles, arches, colliders, errors, warnings, doorCount, doorsOf, adj, spaceAt, floorAt, yardOk, materials: MATERIALS, bounds, levels: LEVELS, site: SITE };
   }
 
   // ============================================================
