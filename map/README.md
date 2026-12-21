@@ -22,7 +22,8 @@
 | `ue5/build_mansion.py` | Unreal Python script: builds the whole greybox from `layout.json` |
 | `ue5/terrain_heightmap.png` + `.json` | 16-bit heightmap of the valley and the mountain ranges (Landscape), 4 km square, 2017 × 2017 |
 | `out/mansion-layout.glb` | The whole mansion and valley as one model |
-| `out/mansion.stl` | The mansion and grounds (no mountains) as STL, so GitHub shows it in 3D |
+| `out/mansion-valley.stl` | The mansion with the valley and mountains (2.4 km square) as STL, so GitHub shows it in 3D |
+| `out/mansion.stl` | The mansion and grounds only, as STL |
 | `out/plan-*.png` | Plan pictures of every floor, the grounds and the valley |
 | `map-2d.html` (also `index.html` in the artifact), `map-3d.html` | Plans and the 3D view, with a third-person walk |
 
