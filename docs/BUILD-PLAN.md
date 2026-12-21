@@ -68,7 +68,7 @@ Builds the final mansion map (`map/README.md`, steps under "Building it in Unrea
 
 ## Phase 4: Player actions
 - [ ] **4.1** Jump and fall damage: none up to 4 m, then 10 HP per extra metre. Read: GD §6.
-- [ ] **4.2** Prop disguise: F on a hovered prop; move (7.5 m/s) and double jump as the prop; health shell by size (30/60/100), break it and the player pops out; after 15 s a noise plus a 2 s position ping to demons, every 10 s; cooldown 10 s; inside only. Read: GD §6.
+- [ ] **4.2** Prop disguise: F on a hovered prop; move (7.5 m/s) and double jump as the prop; health shell by size (30/60/100), break it and the player pops out; after 15 s a noise plus a 2 s position ping to demons, every 10 s; no cooldown, F on another object switches props at once (the 15 s timer keeps running); inside only. Read: GD §6.
 - [ ] **4.3** Door stun: a shut door stuns a demon for 2 s. Read: GD §6.
 - [ ] **4.4** Cold: body heat drops outside, then HP drains (2.5 min max); indoors and the campfire warm you. Read: GD §12.
 - [ ] **4.5** Classes: Engineer (vents), Mechanic (+20% fix speed), Scientist (sees cursed machines, +25% medkit). Read: GD §6.

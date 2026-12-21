@@ -63,7 +63,7 @@ Numbers marked *(tune)* are starting values; they will change after playtests.
   - As a prop you can **move anywhere** and **double jump**, and you're **faster than a demon** (7.5 m/s).
   - **Prop health:** small props have 30 HP, medium 60, big 100. Hits break the prop first; if it breaks, you pop out with your own health.
   - **Don't stay too long:** after **15 s**, your prop makes a noise and demons see where you are for 2 s. This repeats every 10 s until you turn back *(tune)*.
-  - Then a 10 s wait before you can hide again *(tune)*.
+  - **No waiting:** hide again right away, or switch **straight from one prop to another** (look at a new object, press F). Switching doesn't reset the 15 s noise timer.
   - Inside only: there are no props outside (but you may walk out as one).
 - **Stun a demon:** slam a double door in its face. It is stunned for 2 s.
 - **Swim** in the indoor Pool.

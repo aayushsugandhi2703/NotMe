@@ -121,7 +121,7 @@ The living design doc. Each section stands alone, so a task can point to one sec
     - Hits damage the prop first.
     - If the prop breaks, the player pops out with their own HP unchanged.
   - **No time limit, but staying hidden gets risky:** after **15 s** as a prop, the prop makes a noise and demons see its position for 2 s. This repeats every 10 s until the player turns back [tune].
-  - Cooldown 10 s after turning back [tune].
+  - **No cooldown:** a player can turn back and hide again at once, and can switch **straight from one prop to another** (hover a new object, press F). Switching does not reset the 15 s noise timer.
   - Works **inside only**: there are no props outside. A player who is already a prop may walk outside.
 - **Door stun:** slam a double door shut in a demon's face, or as it comes through. The demon is stunned for 2 s [tune].
 - **Swim:** swim, dive in and float in the Pool.
@@ -330,7 +330,7 @@ Every feature comes with a test script. Tests run before each merge and must pas
 | Two self-escapes | After 2 get-ups or break-frees, the next 0 HP kills at once |
 | Chain | Only at the 9 chain spots; dies after 20 s; a 5 s rescue gives 50 HP; a second chain kills at once |
 | Endgame | 6 machines → reactor → comms → both terrace doors open → boarding ends that player's match |
-| Prop disguise | F starts and ends it; blocked outside; the prop can move and double jump; after 15 s it makes a noise and shows its position to demons, then every 10 s |
+| Prop disguise | F starts and ends it; no cooldown, and F on another object switches props at once; blocked outside; the prop can move and double jump; after 15 s it makes a noise and shows its position to demons, then every 10 s |
 | Fall damage | No damage up to 4 m; 10 HP per extra metre |
 | Double doors | Every doorway is a double door; the open leaves never block a route |
 | Prop speed | A prop moves at 7.5 m/s, faster than a demon |
@@ -420,6 +420,7 @@ Every feature comes with a test script. Tests run before each merge and must pas
 
 ## Change log
 - 2026-12-21: Prop disguise: props can move anywhere and double jump; no time limit, but after 15 s the prop makes a noise and shows its position to demons, repeating every 10 s (§6).
+- 2026-12-21: Prop disguise has no cooldown: players can switch from one prop to another instantly.
 - 2026-12-21: All doorways are double doors (3.2 × 4.2 m) with two leaves that stand open against the wall or into the room.
 - 2026-12-21: Taller mansion: floors at −5.5 / 0 / +6.5 / +13 m, rooms 6 m (hall 6.5, basement 5). Props move at 7.5 m/s with a size-based health shell (30/60/100). Demons get +20% speed for 1.5 s after a Hit, Death blow or new Scream.
 - 2026-12-21: New down, carry and chain rules: downed players crawl, get up alone (30 presses) or break free from a carry (60 presses, demon stunned 2 s), 2 self-escapes per match, one chain only, 9 chain spots on the map. Fixing: keep E pressed; 60 / 50 / 40 s for 1 / 2 / 3 fixers.
