@@ -11,15 +11,17 @@
 - **Map:**
   - Change only `map/map-data.js`. Then run `node map/build.js` and fix any errors it prints.
   - Never hand-edit `map/out/` or `map/ue5/*.json|png|glb`.
-  - After a map change, also update the map artifact (slug `2ce36f8b-1739-4526-bcd5-aeeb6e826f56`): `map/map-data.js`, `map/map-2d.js`, `map/map-2d.html` (also served as `index.html`), `map/map-3d.html`.
+  - After a map change, also update the map artifact (slug `2a34543b-e1f4-436c-8d84-3aa6df57ed3a`): `map/map-data.js`, `map/map-2d.js`, `map/map-2d.html` (also served as `index.html`), `map/map-3d.html`.
   - The map is the final mansion (`map/README.md`). Keep its approved layout: change rooms, stairs or doors only when the user asks.
 - **Map design rules:**
   - Rooms have planned shapes with rounded corners: curves made of short segments, then simplified (Ramer–Douglas–Peucker, min segment 0.5 m).
-  - Passages are 5 m wide (third-person camera room). Ground rooms 7 m tall, upper 6 m, basement 5 m; floors at −4 / +1.5 / +9 / +15.5 m (yard 0, porch +0.9).
+  - Passages are 5 m wide (third-person camera room). Ground rooms 8.5 m tall, upper 7.5 m, basement 7 m; floors at −5.5 / +2 / +11 / +19 m (yard 0, porch +1.2).
   - Stairs at most 31°, risers 0.18–0.20 m.
   - Every component gets raised detail (extrusions) and box UVs; doors, vents and switches stay separate hinged parts.
   - Each room is entered only by its own doors.
   - No end-to-end sightlines.
+  - At most 3 windows per room, inside and out. Wing rooms: 2 on the long side wall, 1 in the middle of the bay (both floors).
+  - Nothing blocks the way to the terrace: stair mouths, stairs and the way to the helipad stay clear (terrace gates stand folded open).
   - Nothing floats.
   - Open areas get only a low edge.
   - Plan first; no random layouts.

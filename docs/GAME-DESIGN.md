@@ -47,23 +47,26 @@ The living design doc. Each section stands alone, so a task can point to one sec
   - Run after any change: `node map/build.js && node map/tests/walk.js && node map/tests/sightlines.js && node map/tests/export.js`.
   - Outputs: plans `map/out/plan-*.png`, models `map/out/mansion.glb` (mansion and grounds) and `map/out/valley.glb` (mountains, kept apart so Unreal can cull them indoors), Unreal data `map/ue5/layout.json`, heightmap `map/ue5/terrain_heightmap.png`.
   - **Every part has raised detail and UVs:** walls, ceilings, columns, doors, stairs, furniture and the façade are built from real boxes, disks and cones (plinths, mouldings, frames, coffers), and every face gets box-projected UVs in metres, so textures tile without stretching. Door leaves, vent hatches and light switches are separate parts pivoted at their hinge.
-- **The mansion:** wide and symmetric, facing south, about 72 × 36 m, from the user's "Mountain Mansion" blueprint (`map/reference/`).
-- **Levels:** yard 0, basement −4 m, ground **+1.5 m** (on a stone plinth), upper +9 m, terrace (roof) +15.5 m.
-- **Tall rooms:** ground rooms 7 m high, upper rooms 6 m, basement 5 m. The Grand Hall is open about 13.5 m up through the balcony void. Plenty of room for the third-person camera; the chandelier hangs 4.5 m above the hall floor.
-- **Raised porch:** the porch is at +0.9 m: 5 wide steps up from the yard, then 3 threshold steps up to the front door (+1.5). The back door has 8 steps down to the yard.
-- **Stairs:** at most 31°, risers 0.18–0.20 m. Down stairs 3.6 m wide, up flights 4 m, terrace stairs 3.5 m (in solid stair towers, no windows beside them).
-- **Square balcony:** the upper hall is a balcony round a 12 × 12 m void over the Grand Hall, with 8 pillars (3 per side) and a waist-high balustrade players can jump over (a 7.5 m drop).
-- **Pool:** water 1.7 m deep (head height) with steps at two corners. A 2 m stone border round a glass lantern on the terrace. The basin sits over the Cinema's tall ceiling, not over the hall.
+- **The mansion:** wide and symmetric, facing south, 96 × 56 m, from the user's "Mountain Mansion" blueprint (`map/reference/`). The Grand Hall runs the full 56 m with a polygonal apse at the back; the wings sit 3 m back and have rounded corners and canted bays.
+- **Levels:** yard 0, basement −5.5 m, ground **+2 m** (on a stone plinth), upper +11 m, terrace (roof) +19 m.
+- **Tall rooms:** ground rooms 8.5 m high, upper rooms 7.5 m, basement 7 m. The Grand Hall is open about 16.5 m up through the balcony opening. Plenty of room for the third-person camera; the chandelier (three tiers, widest at the bottom) hangs 6 m above the hall floor.
+- **Raised porch:** the porch is at +1.2 m: 6 wide steps up from the yard, then 4 threshold steps up to the front door (+2). The back door has 10 steps down to the yard.
+- **Stairs:** at most 31°, risers 0.18–0.20 m. Down stairs 3.6 m wide, up flights 4 m, terrace stairs 4.5 m (in solid stair towers, no windows beside them).
+- **Balcony:** the upper hall is a balcony round a 22 × 24 m opening (rounded corners) over the Grand Hall, with 12 pillars on its edge and a waist-high balustrade players can jump over (a 9 m drop).
+- **Loggias:** an open stone arcade (3.5 m walkway) runs round each upper wing; players can loop round a wing and look out over the grounds.
+- **Windows:** at most 3 per room, real openings with glass and curtains. Wing rooms: 2 on the side wall, 1 in the middle of the bay.
+- **Terrace way:** nothing blocks the terrace stairs or the way to the helipad; the folding gates stand folded open.
+- **Pool:** an 18 × 12 m basin centred in the room, water 1.7 m deep (head height), steps at both short ends. The glass lantern in the roof is the basin plus a 2 m border. The basin sits over the Cinema's tall ceiling, not over the hall.
 - **Double doors everywhere:** every doorway is a double door, 3.2 m wide and 4.2 m tall (the garage's yard-stair door is 2.8 m). The two leaves stand open against the wall or swing into the room.
 - **Routes:**
   - The front porch is the lobby.
-  - About 11 m inside the front door, two curved stairs go down (one each side) to the basement hall.
-  - Further in, two curved flights (4 m wide) go up to the balcony. A red runner with brass rods runs up every indoor stair.
+  - About 14 m inside the front door, two curved stairs go down (one each side) to the basement hall.
+  - Beside the balcony opening, two curved flights (4 m wide) go up and curve back to the balcony. A red runner with brass rods runs up every indoor stair.
   - **Under-stair alcoves:** under the high part of each up flight, arched openings lead into walk-in alcoves (chests, wine racks, a clock): places to hide as a prop.
   - **Cables to follow:** conduits and black cables run along the top of the walls from the Electrical shaft to the reactor, the basement machines and up into the hall to its machines. Players can follow them.
-  - **Rose window:** a round stained-glass window, about 4 m across, in the balcony's north wall (centre about +13 m).
+  - **Rose window:** a round stained-glass window, about 4 m across, in the apse behind the balcony (centre about +14 m).
   - Each wing has two rooms with a 5 m wide passage between them. Every room has 2 doors.
-  - Terrace stairs 1 and 2 start in the upper passages (Security side, Lounge side), with gates.
+  - Terrace stairs 1 and 2 start in the upper passages and rise in towers at the inner ends of Security and the Lounge, each with a folding iron gate. In the map the gates stand folded open and nothing blocks the stairs or the way to the helipad; in the game they stay shut until the chopper call (§ endgame).
   - **Laundry chute:** a one-way drop from a hatch on the balcony down to the basement Boiler room. A risky escape when chased.
   - **Chain spots (9):** Grand Hall, west and east passages, basement hall, Garage, the balcony, upper west and east passages, and outside on the graveyard fence. None on the terrace (§8).
   - Ways out: front porch steps, back steps (north), garage stair to the yard. The garage ramp's shutter is half closed.
@@ -79,21 +82,23 @@ The living design doc. Each section stands alone, so a task can point to one sec
 |------|-------|---------------|---------|
 | Grand Hall | Ground | Front door, curved stairs down and up, open to the balcony, chandelier, twin fireplaces, red runner, benches, tall portraits, urns with palms | Yes |
 | Cinema | Basement to ground | Seats step down 5.5 m to a 21:9 screen in a gold arch; aisle lights, posters, ferns; one door on each level | Yes |
-| Discussion room | Ground | Projector wall (goals, progress), oval table with 10 chairs, bookshelves, valley maps, desk (players left and where) | Yes |
+| Discussion room | Ground | Projector wall (goals, progress), oval table with 12 chairs, bookshelves, map table, globe, drinks trolley, desk (players left and where) | Yes |
 | Vault | Ground | Round vault door, player shop, demon shop, deposit boxes, gold bars, crates; safe room; no plants or paintings | Yes |
-| Kitchen | Ground | Island, stove with copper hood, counters, pots, pans, buckets, sacks, barrels, herbs | No |
-| Porch | Ground (+0.9) | Lobby: benches, lanterns, urns, coat stand | No |
+| Kitchen | Ground | Island with a hanging pot rack, stove with copper hood, counters, dining table in the bay, bread oven, pots, pans, sacks, barrels, herbs | No |
+| Porch | Ground (+1.2) | Lobby: benches, lanterns, urns, coat stand | No |
 | Upper hall (balcony) | Upper | Balcony round the void, pillars, balustrade, sofas, console tables, grandfather clocks, painting rows | No |
 | Gallery room | Upper | Busts on pedestals, glass cases, a salon wall of paintings, above the front door | No |
 | Pool | Upper | 1.7 m deep pool with steps, loungers, towel racks, palms; glass lantern | Yes |
-| Security room | Upper | Cameras of every room, door-lock button, chairs, cabinets | Yes |
-| Comms room | Upper | Call the chopper here; radios, desk, chairs | Yes |
-| Lounge | Upper | Chesterfields, fireplace, tall bookshelves with a ladder, lamps (above the Kitchen) | No |
+| Security room | Upper | Camera wall and CRT banks, two L-shaped desks with monitors, server racks, blueprint boards, radios, reel machines, door-lock button | Yes |
+| Comms room | Upper | Call the chopper here; radio wall in the bay, desk with transceivers, antenna rack, chart table | Yes |
+| Lounge | Upper | Chesterfields, fireplace, tall bookshelves with a ladder, armchairs, a piano, a chess table in the bay, lamps (above the Kitchen) | No |
 | Garage | Basement | P1-style hypercar (no brand) and a second car, tyre rack, tool carts, boxes; two exits; half-closed shutter | Yes |
-| Electrical shaft | Basement | One light switch per room, breakers, cable trays | Yes |
+| Electrical shaft | Basement | One light switch per room (17), breakers, cable trays | Yes |
 | Nuclear reactor hall | Basement | Reactor core (final mission), workbench, tool chest, drums, hard hats | No |
 | Boiler room | Basement | Tanks, furnace, drums | No |
-| Terrace | Roof | Helipad and chopper | No |
+| Brewery | Basement | Copper kettles, mash tun, fermenting vats, bottling bench, sacks, shelves of bottles | No |
+| Barrel cellar | Basement | Cask racks two tiers high, bottle shelves, tasting table | No |
+| Terrace | Roof | Raised octagonal helipad (beacons, windsock) and a detailed chopper; slate mansards, turrets and a clock pavilion round it | No |
 | Outside | Grounds | Power box near the west path | Yes |
 
 - **Machines:** 10 in total (9 rooms and outside). [decide] Should any "No" room get one?
@@ -123,7 +128,7 @@ The living design doc. Each section stands alone, so a task can point to one sec
 - **Speed (fixed per form):** walk **4.5 m/s**, sprint **6.5 m/s**; as a prop **7.5 m/s**, just faster than a demon [tune]. Nobody can change them.
 - **View:** third person (§1). Demons also play in third person.
 - **Jump:** from anywhere, for example off the roof terrace's edge, or over the balcony balustrade into the Grand Hall.
-  - A high drop costs health. No damage up to 4 m, then **10 HP per extra metre** [tune]. The balcony drop is 7.5 m: **35 HP**.
+  - A high drop costs health. No damage up to 4 m, then **10 HP per extra metre** [tune]. The balcony drop is 9 m: **50 HP**.
 - **Prop disguise:**
   - Hover over an object (bucket, vase, flask, machine part…) and press **F** to turn into it. Press **F** again to turn back.
   - **Move as the prop:** a prop can move anywhere the player wants, and can **double jump**. It moves at **7.5 m/s**, faster than a demon (7.0).
@@ -132,7 +137,7 @@ The living design doc. Each section stands alone, so a task can point to one sec
     - If the prop breaks, the player pops out with their own HP unchanged.
   - **No time limit, but staying hidden gets risky:** after **15 s** as a prop, the prop makes a noise and demons see its position for 2 s. Then the timer starts again: another noise 15 s later, and so on [tune].
   - **No cooldown:** a player can turn back and hide again at once, and can switch **straight from one prop to another** (hover a new object, press F). **Switching resets the 15 s noise timer**, whether to a new prop or back to the old one.
-  - Works **inside only**: there are no props outside. A player who is already a prop may walk outside.
+  - Works **inside and outside**: there are small props outside too (benches, barrels, carts, pots, lanterns, wood piles). The cold still applies outside (§12).
   - Small props stand in **clusters of 3–5** (pots, crates, books, chairs), so one more fits in. Paintings on walls are props too.
 - **Door stun:** slam a double door shut in a demon's face, or as it comes through. The demon is stunned for 2 s [tune].
 - **Swim:** swim, dive in and float in the Pool (1.7 m deep). Swimming is **3 m/s**, with no sprint and no jump [tune]. Dropping into the pool causes no fall damage. Demons swim too.
@@ -342,7 +347,7 @@ Every feature comes with a test script. Tests run before each merge and must pas
 | Two self-escapes | After 2 get-ups or break-frees, the next 0 HP kills at once |
 | Chain | Only at the 9 chain spots; dies after 20 s; a 5 s rescue gives 50 HP; a second chain kills at once |
 | Endgame | 6 machines → reactor → comms → both terrace doors open → boarding ends that player's match |
-| Prop disguise | F starts and ends it; no cooldown, and F on another object switches props at once; blocked outside; the prop can move and double jump; after 15 s it makes a noise and shows its position to demons, then the 15 s timer restarts; switching props (new or old) restarts it too |
+| Prop disguise | F starts and ends it; no cooldown, and F on another object switches props at once; works outside too; the prop can move and double jump; after 15 s it makes a noise and shows its position to demons, then the 15 s timer restarts; switching props (new or old) restarts it too |
 | Fall damage | No damage up to 4 m; 10 HP per extra metre |
 | Double doors | Every doorway is a double door; the open leaves never block a route |
 | Prop speed | A prop moves at 7.5 m/s, faster than a demon |
@@ -360,7 +365,7 @@ Every feature comes with a test script. Tests run before each merge and must pas
 | Ghost actions | Dead and escaped players can flicker lights or haunt props once every 20 s; they cannot hurt or block anyone |
 | Photo evidence | A photo projected in the Discussion room or Cinema shows on that screen for every player |
 | Laundry chute | The hatch drops a player from the balcony to the Boiler room; it cannot be climbed back up |
-| Balcony jump | A player can jump the 1 m balustrade; the 7.5 m drop costs 35 HP |
+| Balcony jump | A player can jump the 1 m balustrade; the 9 m drop costs 50 HP |
 | Swim | In the pool a player swims at 3 m/s, cannot sprint or jump, and takes no damage dropping in; the corner steps lead in and out |
 
 **Engine tests** (Automation tests and editor Python scripts in `unreal/Tests/`)
@@ -383,9 +388,10 @@ Every feature comes with a test script. Tests run before each merge and must pas
 |------|--------|
 | Walk routes | A simulated player walks every route: porch steps, back steps, all stairs, round the balcony, into and out of the pool |
 | Stairs | Every flight is at most 31° with 0.18–0.20 m risers |
-| Balcony | The balustrade can be jumped; the drop lands in the hall (35 HP); the chandelier stays 4.5 m up; 8 pillars |
+| Balcony | The balustrade can be jumped; the drop lands in the hall (50 HP); the opening is 22 × 24 m; the chandelier stays up, widest tier lowest; 12 pillars on the opening's edge, the balustrade stops at each |
 | Clear passages | The 5 m passages keep 3.9 m clear, with no pillars or pilasters in them |
-| Windows | Every window has a room wall behind it |
+| Windows | Every window sits in a room wall; at most 3 per room |
+| v6.1 details | Wing rooms have 2 side windows and 1 in the bay; nothing blocks the way from either upper passage up the terrace stair to the helipad; loggia loops walkable; Brewery and Barrel cellar reachable; 17 switches; terrace steps inside their walls; 21:9 cinema screen; about 14 scattered graves; no ground through the basement; interior parts on their own level |
 | Sightlines | No clear line between the tested room pairs |
 | Export | Every GLB primitive has UVs; doors, vents and switches are their own nodes at the hinge; the valley is in its own file; layout.json lists doorways and morphable props |
 | Detail pass | Tilted parts export the right way (icicles hang tip-down); the track and train are in mansion.glb; layout.json has sconce lights and decal spots; cables cross walls only at openings; alcoves have at least 2.4 m headroom |
@@ -402,22 +408,25 @@ Every feature comes with a test script. Tests run before each merge and must pas
   - A full day–night cycle.
   - The sun and the moon move on real paths: the sun rises east and sets west, the moon is opposite.
   - Matches start at dusk or night, to keep the game dark [tune].
-- **Grounds** (flat, no boundary wall):
-  - A round stone plaza in front with a tiered fountain, a short drive up to the porch steps, and a gate.
-  - A campfire to the west, graves in a fenced plot to the south-east, and a garden shed.
-  - Snowy pines, patches of knee-high grass, and an irregular curved stone path round the mansion, lined with lamps, benches and statues.
-- **Valley:** snowy, about 340 m across, rolling gently beyond the grounds. Low hills close by (8–30 m), with dark forest patches.
+- **Grounds** (flat, walled):
+  - A boundary wall on a curved, irregular line: a stone base with iron railings and a pier every 4 m. Only two openings: the main gate (gatehouse with lions, lanterns and iron gates) and the east gate to the station.
+  - A round stone plaza in front with a tiered fountain, a short drive up to the porch steps, and the gate road.
+  - A low iron railing round the house; a campfire to the west; a graveyard to the south-east (4 rows of 6 headstones, a mausoleum, its own iron fence); a garden shed.
+  - Snowy pines in groves (clear of the house, paths, walls and rails), grass tufts over the lawns and the valley, and an irregular curved stone path round the mansion, lined with lamps, benches and statues.
+  - Fire lamps (iron posts and wall torches) at every outside door, the porch, round the plaza, at both gates, on wall piers, at the graveyard gate and along the platform.
+- **Valley:** snowy, about 350 m across, rolling gently beyond the grounds. Low hills close by (8–30 m), with dark forest patches.
 - **Mountains:**
-  - Ranges in every direction, ridged and taller the further away (up to about 520 m).
+  - Ranges in every direction, taller the further away (up to about 530 m), with broad rounded ridges (no needle peaks).
   - The high far ranges are icy, mid ones have patchy snow, and slopes are rock and snow.
   - One big icy peak about 1 km to the north-east.
   - The terrace sees over the near hills to the ranges.
-- **Railway:** comes out of a stone tunnel in a hill to the north-east, crosses the valley into the grounds on a gravel ballast bed with sleepers, and ends at a buffer by a platform beside the mansion. A stopped steam locomotive (glowing firebox) and tender head three rusty wagons. The platform has a snowy canopy, crates and milk cans; two semaphore signals stand by the line.
-- **Entrance gatehouse:** two tall stone piers with lanterns and stone lions, and open iron gates, where the gate road meets the fountain plaza.
+- **Railway:** a curved through line (curves of 150 m radius or more) out of a stone tunnel in the north-east, past the station with a passing loop, into a second tunnel in the south-east. Ballast, sleepers along the curve, spikes, two semaphore signals.
+- **Station** (outside the wall, by the east gate): a 60 m stone platform, a timber-and-stone building with a ticket window, a snowy canopy on iron posts and trusses, a clock, benches, luggage carts, crates and milk cans. A steam locomotive (boiler bands, spoked drivers, cowcatcher, headlight, glowing firebox, steam from its chimney), its tender and 3 passenger coaches stand at the platform.
+- **Main gatehouse:** two tall stone piers with lanterns and stone lions, and open iron gates, where the gate road meets the boundary wall.
 
 ## 17. Look and style  [todo]
 - **Theme:** a dark, grand gothic mansion (see `map/reference/0-exterior.png`).
-  - Outside: a rusticated stone plinth, string courses and a dentil cornice, pilasters, arched window surrounds, quoins, a balustrade parapet, chimneys, slate roofs with dormers, four corner towers with spires, a central pavilion with three spires, and a pillared portal with a pediment over the porch steps.
+  - Outside: a rusticated stone plinth, string courses and a dentil cornice, pilasters, arched window surrounds, a balustrade parapet, a gothic château roof (slate mansards with dormers, a glass lantern over the pool, round turrets with cone roofs on the corners, a clock pavilion with three spires), chimneys, and a pillared portal with a pediment over the porch steps.
   - Winter: snow caps on roofs, sills, ledges, cornices and tower bands; icicles under the porch eaves, the station canopy, the gargoyles and the tower cornices; stepped buttresses between the ground-floor windows; 8 gargoyle spouts; iron bars on the basement windows; half-open shutters on the side windows.
   - In Unreal: a master material adds snow and frost on upward faces outdoors and damp moss and grime near the ground; free CC0 decals add drag marks to the chains, scorch marks, pool puddles and snowy footprints (spots in `layout.json` → `decals`).
   - Materials: marble, gold, stone and dark wood.
@@ -450,6 +459,9 @@ Every feature comes with a test script. Tests run before each merge and must pas
 - Every **[tune]** number, after playtests.
 
 ## Change log
+- 2026-12-22: Wing rooms' middle side window moved to the middle of the bay (both floors). Terrace way cleared: folding gates stand open, props moved off the stair mouths and the way to the helipad (tested).
+- 2026-12-22: Mansion v6.1: rooms 1 m taller (floors −5.5 / +2 / +11 / +19; balcony drop 9 m = 50 HP); loggias round the upper wings; 12 pillars on the rounded opening's edge; Brewery and Barrel cellar (17 switches); cinema rebuilt (21:9 screen, straight tiers); real windows with curtains, at most 3 per room; iron gates on the terrace stairs; statues, wall art, deeper clocks, prop clutter inside and outside (props allowed outside now); about 14 scattered graves round an oak; no ground through the basement.
+- 2026-12-21: Mansion v6: 96 × 56 m with rounded corners, set-back wings, canted bays and an apse; every room 0.5 m taller on a higher plinth (floors −4.5 / +2 / +10 / +17, porch +1.2); balcony opening 22 × 24 m with 12 pillars (8 m drop, 40 HP); basement re-planned; pool basin centred under its lantern; château roof with turrets, mansards and a clock pavilion; raised helipad with beacons and a detailed chopper; walled grounds (2 gates) with a station, a curved through railway and a steaming locomotive; graveyard rows, tree groves, grass, fire lamps; smoother mountains; more furniture (Security, Kitchen, Lounge, Discussion); paintings keep clear of doors.
 - 2026-12-21: Mansion v5.1 detail pass: snow caps and icicles, buttresses, gargoyles, window bars and shutters, entrance gatehouse; walk-in alcoves under the up flights, stair runners, sconces (lit with their room), cables to follow, a rose window, fireplace details; cinema, security, comms, kitchen and pool props; the railway with a steam locomotive, canopy and signals is now in the model; decal spots and material notes for Unreal. Meshes can now tilt (pitch).
 - 2026-12-21: Mansion v5: ground floor raised to +1.5 on a plinth (yard 0, porch +0.9 with steps), ground rooms 7 m, upper +9, terrace +15.5, basement −4. Wider, gentler stairs (≤31°, 0.18–0.20 m risers). Square balcony with 8 pillars over the Grand Hall (jumpable, 35 HP drop). Pool 1.7 m deep with steps and a glass lantern; swimming 3 m/s. Terrace stairs in solid towers. Curved path and fountain plaza. Raised detail and box UVs on every part; doors, vents and switches hinged; mountains in their own file. Furniture in every room (clusters of 3–5, MorphableProp). Camera 80° FOV, 3.4 m arm.
 - 2026-12-21: Prop disguise: props can move anywhere and double jump; no time limit, but after 15 s the prop makes a noise and shows its position to demons, repeating every 10 s (§6).

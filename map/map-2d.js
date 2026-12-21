@@ -6,12 +6,12 @@
   const line = (a, b, cls) => `<line class="${cls}" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/>`;
   const pl = (ps, cls) => `<polyline class="${cls}" points="${pts(ps)}"/>`;
   const label = (p, text, cls = 'lbl') => `<text class="${cls}" x="${p[0].toFixed(2)}" y="${p[1].toFixed(2)}">${esc(text)}</text>`;
-  const VIEW = { '-1': [-12, -3, 86, 41], 0: [-1, -5, 74, 54], site: [-50, -52, 172, 164], valley: [-330, -400, 740, 760], 1: [-1, -3, 74, 48], 2: [-1, -3, 74, 42] };
+  const VIEW = { '-1': [-18, -3, 118, 70], 0: [-5, -8, 106, 84], site: [-80, -62, 300, 216], valley: [-330, -400, 760, 800], 1: [-5, -8, 106, 68], 2: [-5, -8, 106, 68] };
   const MACHINE_NO = Object.fromEntries(MAP.machines.map((m, i) => [m.room, i + 1]));
-  const LABEL_AT = { HALL: [36, 30], UH: [36, 2.5], POOLB: [12, 9.6], POOL: [12, 3.3], TER: [36, 29], CIN: [12, 6.5], REACT: [30, 9.5], ELEC: [28, 14.6], BOIL: [45, 14], BC: [36, 26], BWP: [12, 18.6], ENTRY: [36, 42.6], WP: [12, 18.6], EP: [60, 18.6], UWP: [12, 18.6], UEP: [60, 18.6], GALL: [36, 30] };
+  const LABEL_AT = { HALL: [48, 6], UH: [48, 3.5], POOLB: [15.75, 17], POOL: [15.75, 7.6], TER: [48, 40], CIN: [14, 8], REACT: [38, 12], ELEC: [32, 21], BOIL: [64, 21.5], BC: [48, 26], BWP: [12, 28.6], ENTRY: [48, 65], WP: [12, 28.6], EP: [86, 28.6], UWP: [12, 28.6], UEP: [86, 28.6], GALL: [48, 49.4], SEC: [12, 42], LNG: [84, 42], LGW: [1.75, 40], LGE: [94.25, 40], BREW: [84, 18], CELL: [82, 51.5], BEP: [84, 28.6] };
   const STAIR_NAME = { SDW: 'Down', SDE: 'Down', SUW: 'Up', SUE: 'Up', GST: 'Up to the yard', RAMP: 'Ramp up', TSW: 'Terrace 1', TSE: 'Terrace 2', PST: 'Porch steps', BST: 'Back steps' };
   const STAIR_LEVEL = { SDW: 0, SDE: 0, SUW: 0, SUE: 0, GST: -1, RAMP: -1, TSW: 1, TSE: 1, PST: 0, BST: 0 };
-  const STAIR_AT = { SDW: [28, 23.6], SDE: [44, 23.6], SUW: [30.6, 9.6], SUE: [41.4, 9.6], PST: [44.2, 46], BST: [28.6, -1.8] };
+  const STAIR_AT = { SDW: [36.2, 40], SDE: [59.8, 40], SUW: [45.6, 17], SUE: [50.4, 17], PST: [42, 72], BST: [30, -2.4] };
   // a point and direction at a distance along a stair (straight or curved)
   const frameAt = (s, d) => {
     if (!s.path) return { p: [s.from[0] + s.u[0] * d, s.from[1] + s.u[1] * d], t: s.u };
@@ -25,23 +25,28 @@
     const b = SITE.bound, pz = SITE.plaza, f = SITE.fountain;
     const mt = SITE.mountains;
     let s = `<rect class="mountain" x="-300" y="-300" width="700" height="700"/><ellipse class="valley" cx="${mt.c[0]}" cy="${mt.c[1]}" rx="${mt.rx}" ry="${mt.ry}"/><ellipse class="yard" cx="${b.c[0]}" cy="${b.c[1]}" rx="${b.rx}" ry="${b.ry}"/>`;
-    [[-40, -44], [112, -44], [-40, 104], [112, 104], [36, -48], [36, 108], [-44, 30], [116, 30]].forEach(p => { s += label(p, 'Mountains', 'lbl small mt'); });
     s += SITE.grass.map(g => `<circle class="grass" cx="${g.c[0]}" cy="${g.c[1]}" r="${g.r}"/>`).join('');
     s += [SITE.pathLoop.concat([SITE.pathLoop[0]])].concat(SITE.paths).map(p => pl(p, 'path')).join('');
     s += `<circle class="plaza" cx="${pz.c[0]}" cy="${pz.c[1]}" r="${pz.r}"/><circle class="fountain" cx="${f.at[0]}" cy="${f.at[1]}" r="${f.r}"/><circle class="fountain" cx="${f.at[0]}" cy="${f.at[1]}" r="${f.r * 0.45}"/>`;
     s += SITE.lamps.map(p => `<circle class="lamp" cx="${p[0]}" cy="${p[1]}" r="0.6"/>`).join('') + SITE.statues.map(p => `<rect class="post" x="${p[0] - 0.55}" y="${p[1] - 0.55}" width="1.1" height="1.1"/>`).join('');
     s += SITE.hedges.map(h => line(h[0], h[1], 'hedge')).join('') + `<rect class="post" x="${SITE.shed[0] - 2}" y="${SITE.shed[1] - 1.5}" width="4" height="3"/>` + label([SITE.shed[0], SITE.shed[1] + 4.2], 'Shed', 'lbl small dim');
-    s += SITE.gate.map(g => `<rect class="post" x="${g[0] - 0.5}" y="${g[1] - 0.5}" width="1" height="1"/>`).join('');
-    { const gy = pz.c[1] + pz.r + 0.9; [32.5, 39.5].forEach(x => { s += `<rect class="post" x="${x - 0.9}" y="${gy - 0.9}" width="1.8" height="1.8"/>`; }); s += label([36, gy + 3.2], 'Gatehouse', 'lbl small dim'); }
-    s += SITE.fences.map(fn => pl(fn, 'fence')).join('');
-    s += pl(SITE.railway, 'rail2') + pl(SITE.railway, 'sleepers');
-    if (SITE.platform) s += line(SITE.platform.a, SITE.platform.b, 'platform') + label([SITE.platform.a[0] - 3.2, 28], 'Platform', 'lbl small dim');
+    // the boundary wall (stone base, iron railings, piers), its two gates, the low garden railing round the house
+    { const runs = []; let cur = []; SITE.wall.forEach((p, i) => { if (SITE.gates.some(g => i > g.i0 && i < g.i1)) { if (cur.length > 1) runs.push(cur); cur = []; } else cur.push(p); }); if (cur.length > 1) runs.push(cur.concat([SITE.wall[0]]));
+      s += runs.map(r => pl(r, 'wall2')).join('') + G.wallPiers.map(q => `<rect class="post" x="${q.p[0] - (q.gate ? 0.9 : 0.5)}" y="${q.p[1] - (q.gate ? 0.9 : 0.5)}" width="${q.gate ? 1.8 : 1}" height="${q.gate ? 1.8 : 1}"/>`).join('');
+      SITE.gates.forEach(g => { s += label([g.at[0] + (g.at[0] > 100 ? -9 : 0), g.at[1] + (g.at[0] > 100 ? -4 : 6)], g.name, 'lbl small gold'); }); }
+    s += pl(SITE.garden.poly.concat([SITE.garden.poly[0]]), 'fence');
+    // the railway: ballast and sleepers on the main line and the passing loop, the platform, the station building
+    s += pl(SITE.railway, 'rail2') + pl(SITE.railway, 'sleepers') + pl(SITE.railLoop, 'rail2') + pl(SITE.railLoop, 'sleepers');
+    s += pl(SITE.platform.line, 'platform') + label([SITE.platform.line[15][0] + 9, SITE.platform.line[15][1] + 14], 'Platform', 'lbl small dim');
+    { const st = SITE.station; s += `<rect class="post" x="${st.c[0] - st.size[0] / 2}" y="${st.c[1] - st.size[1] / 2}" width="${st.size[0]}" height="${st.size[1]}"/>` + label([st.c[0], st.c[1] + st.size[1] / 2 + 3.2], 'Station', 'lbl small'); }
+    { const [x0, y0, x1, y1] = SITE.graveyard.rect, m = SITE.graveyard.mausoleum; s += `<rect class="graveplot" x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}"/>` + `<rect class="post" x="${m.at[0] - m.size[0] / 2}" y="${m.at[1] - m.size[1] / 2}" width="${m.size[0]}" height="${m.size[1]}"/>`; }
+    s += SITE.fire.map(f => `<circle class="fire" cx="${f.at[0]}" cy="${f.at[1]}" r="0.7"/>`).join('');
     s += SITE.graves.map(g => `<rect class="grave" x="${g.at[0] - 0.4}" y="${g.at[1] - 0.15}" width="0.8" height="1.9" transform="rotate(${g.rot} ${g.at[0]} ${g.at[1]})"/>`).join('');
     s += SITE.trees.map(t => `<circle class="tree" cx="${t[0]}" cy="${t[1]}" r="2.6"/>`).join('');
     const c = SITE.campfire;
     s += `<circle class="fire" cx="${c[0]}" cy="${c[1]}" r="1.3"/>` + label([c[0], c[1] + 4.5], 'Campfire', 'lbl small');
-    s += label([36, 80], 'Fountain plaza', 'lbl small dim') + label([42, 98.5], 'Gate', 'lbl small dim') + label([73, 96], 'Graves', 'lbl small dim');
-    s += label([-18, 72], 'Tall grass', 'lbl small dim') + label([96, -2], 'Railway', 'lbl small dim') + label([62, 49.5], 'Curved stone path', 'lbl small dim');
+    s += label([48, 119], 'Fountain plaza', 'lbl small dim') + label([122, 129], 'Graveyard', 'lbl small dim');
+    s += label([196, -40], 'Railway (to the tunnel)', 'lbl small dim') + label([100, 88], 'Curved stone path', 'lbl small dim') + label([48, -60], 'Boundary wall: stone base, iron railings', 'lbl small dim');
     return s;
   }
 
@@ -50,8 +55,8 @@
     const mt = SITE.mountains;
     let s = `<rect class="mountain" x="-1000" y="-1000" width="2100" height="2100"/>`;
     s += `<ellipse class="foothill" cx="${mt.c[0]}" cy="${mt.c[1]}" rx="${mt.rx * 1.25}" ry="${mt.ry * 1.25}"/><ellipse class="valley" cx="${mt.c[0]}" cy="${mt.c[1]}" rx="${mt.rx}" ry="${mt.ry}"/>`;
-    s += pl(SITE.railway, 'rail2 thick');
-    s += `<polygon class="house" points="${pts([[2, 0], [70, 0], [70, 36], [2, 36]])}"/>` + label([36, -14], 'Mansion', 'lbl big');
+    s += pl(SITE.railway, 'rail2 thick') + pl(SITE.wall.concat([SITE.wall[0]]), 'wall2');
+    s += `<polygon class="house" points="${pts([[0, 0], [96, 0], [96, 56], [0, 56]])}"/>` + label([48, -14], 'Mansion', 'lbl big');
     const seen = {}, tags = [];
     SITE.peaks.slice().sort((a, b) => a.at[1] - b.at[1]).forEach(p => {
       const w = p.r * 1.3, h = p.h * 0.45, [x, y] = p.at;
@@ -61,8 +66,8 @@
       if (!seen[kind] && (p.big || Math.abs(x - 36) > 100) && !p.tunnel) { seen[kind] = 1; tags.push(label([x, y + h / 3 + 8], `${kind}, ${p.h} m`, 'lbl tiny2')); }
     });
     s += tags.join('');
-    s += label([36, 110], 'Rolling snowy valley, about 340 m across', 'lbl big dim') + label([36, 25 + mt.ry * 1.1], 'Foothills', 'lbl big dim');
-    const tp = D.tunnelPortal(); if (tp) s += `<circle class="tunnel" cx="${tp.at[0]}" cy="${tp.at[1]}" r="6"/>` + label([tp.at[0] + 34, tp.at[1] + 4], 'Tunnel', 'lbl tiny2');
+    s += label([48, 150], 'Rolling snowy valley, about 350 m across', 'lbl big dim') + label([mt.c[0], mt.c[1] + mt.ry * 1.1], 'Foothills', 'lbl big dim');
+    D.tunnelPortals().forEach(tp => { s += `<circle class="tunnel" cx="${tp.at[0]}" cy="${tp.at[1]}" r="6"/>` + label([tp.at[0] + 34, tp.at[1] + 4], 'Tunnel', 'lbl tiny2'); });
     return s;
   }
 
@@ -91,9 +96,9 @@
       const cls = x.kind === 'room' ? 'sp room' : x.open ? 'sp open' : 'sp lobby';
       const fill = x.kind === 'room' ? ` style="--c:${x.color}"` : '';
       s += x.holes ? `<path class="${cls}" data-id="${x.id}"${fill} fill-rule="evenodd" d="${shapePath(x)}"/>` : `<polygon class="${cls}" data-id="${x.id}"${fill} points="${pts(x.poly)}"/>`;
-      if (x.voidPoly && L === 1) s += `<polygon class="void" points="${pts(x.voidPoly)}"/>` + label([36, 19.4], 'Open to the hall below', 'lbl small dim');
+      if (x.voidPoly && L === 1) s += `<polygon class="void" points="${pts(x.voidPoly)}"/>` + label([48, 30], 'Open to the hall below', 'lbl small dim');
     });
-    if (L === 2) s += `<circle class="helipad" cx="${MAP.helipad.at[0]}" cy="${MAP.helipad.at[1]}" r="${MAP.helipad.r}"/>` + label([MAP.helipad.at[0], MAP.helipad.at[1] + 1.4], 'H', 'hmark');
+    if (L === 2) { const h = MAP.helipad, oct = Array.from({ length: 8 }, (_, k) => [h.at[0] + h.r * Math.cos((k + 0.5) * Math.PI / 4), h.at[1] + h.r * Math.sin((k + 0.5) * Math.PI / 4)]); s += `<polygon class="helipad" points="${pts(oct)}"/>` + label([h.at[0], h.at[1] + 1.4], 'H', 'hmark'); }
     if (L === 1) G.slabs.filter(x => x.part === 'Water').forEach(w => { s += `<polygon class="water" points="${pts(w.poly)}"/>`; });
     here.filter(x => x.kind === 'stairs').forEach(x => { s += stairs(x); });
     G.plan.filter(p => p.level === L).forEach(p => {
@@ -102,20 +107,20 @@
     });
     here.filter(x => x.gate && L === 1).forEach(x => { s += line([x.gate[0] - 1.6, x.gate[1]], [x.gate[0] + 1.6, x.gate[1]], 'gate') + label([x.gate[0], x.gate[1] - 1.1], 'Gate', 'lbl small gold'); });
     if (L === 0 || L === 1) G.pillars.forEach(c => { if (L === 1 || G.spaceAt(c, D.ZG).id === 'HALL') s += `<circle class="col" cx="${c[0]}" cy="${c[1]}" r="0.45"/>`; });
-    if (L === 2) s += `<rect class="water" x="4" y="4" width="16" height="10"/>` + label([12, 9.4], 'Glass lantern', 'lbl small');
+    if (L === 2) { s += `<rect class="water" x="4.75" y="8" width="22" height="16"/>` + label([15.75, 16.4], 'Glass lantern', 'lbl small'); [[0, 25.5, 23.5, 27.5], [72.5, 3, 23.5, 50]].forEach(([x, y, w, d]) => { s += `<rect class="roof" x="${x}" y="${y}" width="${w}" height="${d}"/>`; }); s += label([12, 40], 'Slate mansard', 'lbl small dim') + label([84, 28], 'Slate mansard', 'lbl small dim') + label([48, 52], 'Clock pavilion', 'lbl small dim'); }
     if (L === -1) {
-      s += `<circle class="reactor" cx="36" cy="6.5" r="2.4"/>` + label([42, 7], 'Reactor core', 'lbl small cyan');
-      s += `<rect class="screen" x="21.3" y="3" width="0.5" height="12"/>` + label([18.6, 9], 'Screen 21:9', 'lbl tiny cyan');
+      s += `<circle class="reactor" cx="48" cy="8" r="2.6"/>` + label([55, 8.6], 'Reactor core', 'lbl small cyan');
+      s += `<rect class="screen" x="27.3" y="5.25" width="0.5" height="18"/>` + label([24.6, 14.6], 'Screen 21:9', 'lbl tiny cyan');
       G.switches.forEach(w => { s += `<rect class="switch" x="${w.at[0] - 0.25}" y="${w.at[1] - 0.3}" width="0.5" height="0.6"/>`; });
-      s += label([28, 16.8], 'Switches', 'lbl tiny');
-      [[9, 26.5], [14, 26.5]].forEach(c => { s += `<rect class="car" x="${c[0] - 1}" y="${c[1] - 2.3}" width="2" height="4.6" rx="0.8"/>`; });
-      s += label([11.5, 30.6], 'Cars', 'lbl small') + label([4.6, 24.6], 'Shutter', 'lbl small red');
+      s += label([30.2, 17.4], 'Switches', 'lbl tiny');
+      [[9, 41], [15, 41]].forEach(c => { s += `<rect class="car" x="${c[0] - 1}" y="${c[1] - 2.3}" width="2" height="4.6" rx="0.8"/>`; });
+      s += label([12, 45.6], 'Cars', 'lbl small') + label([4.6, 43.2], 'Shutter', 'lbl small red');
     }
     if (L === 0) {
-      s += `<path class="star" d="M36 39.2 l0.6 1.3 1.4 0.1 -1.1 0.9 0.4 1.4 -1.3 -0.8 -1.3 0.8 0.4 -1.4 -1.1 -0.9 1.4 -0.1z"/>`;
-      s += label([12, 11], 'Steps down to the basement', 'lbl tiny');
-      s += `<rect class="screen" x="2.2" y="23" width="0.4" height="9"/>` + `<circle class="vaultdoor" cx="60" cy="9" r="2.4"/>`;
-      s += label([36, 35.2], 'Front door', 'lbl tiny') + label([20.6, -1], 'Back door', 'lbl tiny');
+      s += `<path class="star" d="M48 62.2 l0.6 1.3 1.4 0.1 -1.1 0.9 0.4 1.4 -1.3 -0.8 -1.3 0.8 0.4 -1.4 -1.1 -0.9 1.4 -0.1z"/>`;
+      s += label([14, 11], 'Seats step down to the screen', 'lbl tiny');
+      s += `<rect class="screen" x="0.2" y="36.75" width="0.4" height="10"/>` + `<circle class="vaultdoor" cx="82" cy="14" r="2.4"/>`;
+      s += label([48, 55], 'Front door', 'lbl tiny') + label([30, -1.2], 'Back door', 'lbl tiny') + label([48, 27], 'Open to the balcony', 'lbl tiny');
     }
     (MAP.chainSpots || []).filter(c => (c.room === 'OUT' ? 0 : G.byId[c.room].levels[0]) === L && (c.room !== 'OUT' || site)).forEach(c => {
       const left = c.wall === 'E', lx = c.at[0] + (left ? -0.95 : 0.95);

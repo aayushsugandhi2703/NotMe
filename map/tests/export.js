@@ -49,7 +49,7 @@ const man = readGLB(mansionFile), val = readGLB(valleyFile);
   if (folders < 10) fail(`mansion.glb has only ${folders} folder nodes`); else console.log(`Folder nodes: OK (${folders})`);
 }
 
-// 4. the valley is on its own; the mansion file is compact
+// 4. the valley is on its own; the mansion file is compact (the walled grounds and the railway between its two tunnels span about 300 m)
 {
   const valPrims = val.meshes.flatMap(m => m.primitives);
   if (val.nodes.length !== 1 || valPrims.length !== 1 || valPrims[0].attributes.COLOR_0 === undefined) fail('valley.glb should hold only the terrain');
@@ -60,7 +60,7 @@ const man = readGLB(mansionFile), val = readGLB(valleyFile);
     man.meshes[n.mesh].primitives.forEach(p => { const a = man.accessors[p.attributes.POSITION]; box[0] = Math.min(box[0], a.min[0] + t[0]); box[1] = Math.max(box[1], a.max[0] + t[0]); box[2] = Math.min(box[2], a.min[2] + t[2]); box[3] = Math.max(box[3], a.max[2] + t[2]); });
   });
   const w = box[1] - box[0], d = box[3] - box[2];
-  if (Math.max(w, d) > 300) fail(`mansion.glb spans ${w.toFixed(0)} x ${d.toFixed(0)} m (the mountains must stay in valley.glb)`);
+  if (Math.max(w, d) > 340) fail(`mansion.glb spans ${w.toFixed(0)} x ${d.toFixed(0)} m (the mountains must stay in valley.glb)`);
   else console.log(`mansion.glb: OK (${w.toFixed(0)} x ${d.toFixed(0)} m, mountains kept out)`);
 }
 
@@ -78,14 +78,27 @@ const man = readGLB(mansionFile), val = readGLB(valleyFile);
   const ice = G.meshes.find(m => m.mat === 'ice' && m.pitch === 180), F = M.meshFrame(ice);
   if (!ice || F(0, 0, 0.5)[2] >= F(0, 0, -0.5)[2]) fail('icicles do not hang tip-down (pitch not applied)');
   else console.log(`Tilted parts: OK (${G.meshes.filter(m => m.pitch).length} pitched meshes; icicle tips point down)`);
-  const rail = man.nodes.find(n => n.name === 'Outside/Railway'), parts = ['Loco_Boiler', 'Tender_Body', 'Wagon0_Body', 'Canopy_Roof', 'Signal0_Post'].filter(n => G.meshes.some(m => m.name === n));
+  const rail = man.nodes.find(n => n.name === 'Outside/Railway'), parts = ['Loco_Boiler', 'Tender_Body', 'Coach0_Body', 'Canopy_Roof3', 'Signal0_Post'].filter(n => G.meshes.some(m => m.name === n));
   if (!rail || parts.length < 5 || G.meshes.filter(m => m.name.startsWith('Sleeper_')).length < 100) fail('the railway (track, train, canopy, signals) is not in mansion.glb');
-  else console.log(`Railway: OK (${G.meshes.filter(m => m.name.startsWith('Sleeper_')).length} sleepers, locomotive, tender, 3 wagons, canopy, 2 signals in mansion.glb)`);
+  else console.log(`Railway: OK (${G.meshes.filter(m => m.name.startsWith('Sleeper_')).length} sleepers, locomotive, tender, 3 coaches, canopy, 2 signals in mansion.glb)`);
   const L = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'ue5', 'layout.json'), 'utf8'));
   const sc = L.lights.filter(l => l.kind === 'sconce'), kinds = [...new Set((L.decals || []).map(d => d.kind))];
   if (!sc.length || sc.some(l => !l.room)) fail('sconce lights missing or without a room');
   else if (['dragmarks', 'scorch', 'puddle', 'footprints'].some(k => !kinds.includes(k))) fail(`decals missing kinds: ${kinds}`);
   else console.log(`layout.json: OK (${sc.length} sconce lights tied to rooms, ${L.decals.length} decal spots: ${kinds.join(', ')})`);
+}
+
+// 7. v6 grounds and effects: the wall, the station and the grass are their own nodes; the locomotive carries a SteamEmitter socket;
+//    fire lamps and helipad beacons are lights for Unreal; grass and pines are foliage spots
+{
+  const names = new Set(man.nodes.map(n => n.name)), want = ['Outside/Wall', 'Outside/Station', 'Outside/Train', 'Outside/Grass', 'Outside/GardenRail', 'Outside/FireLamps'];
+  const L = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'ue5', 'layout.json'), 'utf8'));
+  const miss = want.filter(n => !names.has(n)), steam = (L.sockets || []).filter(s => s.name.startsWith('SteamEmitter')), fire = L.lights.filter(l => l.kind === 'fire'), beacons = L.lights.filter(l => l.kind === 'beacon');
+  if (miss.length) fail(`mansion.glb lacks nodes: ${miss.join(', ')}`);
+  else if (!steam.length) fail('layout.json has no SteamEmitter socket on the locomotive');
+  else if (fire.length < 20 || beacons.length !== 16) fail(`layout.json has ${fire.length} fire lights and ${beacons.length} beacons (want 20+ and 16)`);
+  else if (!L.foliage || !L.foliage.grass.length || !L.foliage.trees.length) fail('layout.json has no foliage spots');
+  else console.log(`Grounds in the model: OK (${want.length} new folders, ${steam.length} steam sockets, ${fire.length} fire lights, ${beacons.length} beacons, ${L.foliage.grass.length} grass clusters, ${L.foliage.trees.length} pines)`);
 }
 
 console.log(failed ? `\n${failed} problem(s)` : '\nAll checks pass');
