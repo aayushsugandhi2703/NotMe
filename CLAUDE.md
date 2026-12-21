@@ -1,5 +1,6 @@
 # NotMe: rules for agents
 
+- **Start a task:** when told `Do task X.Y`, find X.Y in `docs/BUILD-PLAN.md` and read the design doc sections (GD §) it names. Then follow the rules below.
 - **Before work:** read `docs/GAME-DESIGN.md` and the current phase in `docs/BUILD-PLAN.md`.
 - **After work:**
   - Tick the boxes you finished in `docs/BUILD-PLAN.md`.
@@ -11,9 +12,10 @@
   - Change only `map/map-data.js`. Then run `node map/build.js` and fix any errors it prints.
   - Never hand-edit `map/out/` or `map/ue5/*.json|png|glb`.
   - After a map change, also update the map artifact (slug `2ce36f8b-1739-4526-bcd5-aeeb6e826f56`): `map/map-data.js`, `map/map-2d.js`, `map/map-2d.html` (also served as `index.html`), `map/map-3d.html`.
+  - The map is the final mansion (`map/README.md`). Keep its approved layout: change rooms, stairs or doors only when the user asks.
 - **Map design rules:**
-  - Rooms have planned shapes with rounded corners and smooth corridor bends: curves made of short segments, then simplified (Ramer–Douglas–Peucker, min segment 0.5 m).
-  - Corridors bend: no straight run over 12 m, about 4 m wide.
+  - Rooms have planned shapes with rounded corners: curves made of short segments, then simplified (Ramer–Douglas–Peucker, min segment 0.5 m).
+  - Passages are 5 m wide (third-person camera room). Rooms are 4.6 m tall.
   - Each room is entered only by its own doors.
   - No end-to-end sightlines.
   - Nothing floats.

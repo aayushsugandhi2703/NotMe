@@ -1,18 +1,15 @@
 /*
-  Station layout v7 — hand-designed, two floors. Single source of truth for the 2D map, the 3D preview
-  and the Unreal build script.
-  Units: metres. x grows east, y grows south (top-down). Height z grows up.
+  NotMe mansion (final, approved 2026-12-21). The single source for the 2D plans, the 3D view, the tests and the Unreal build.
+  Units: metres. x grows east, y grows south (top-down). z grows up.
   Unreal: X = x*100, Y = y*100, Z = z*100 (cm). Three.js: X = x, Y = z, Z = y.
 
-  Levels: 0 = ground (Reactor pit sits at -3 inside it), 1 = upper floor at +6.
-  Rooms have straight walls at 0/45/90 degrees. Corridors are polylines with bends.
-  Each room is entered only through its own doors from a corridor or the lobby.
+  Levels: -1 basement (-4.5 m), 0 ground (0), 1 upper (+5 m), 2 terrace (+10 m).
+  Rooms are planned shapes; free outside corners are rounded (fillets made of short segments, then
+  simplified with Ramer-Douglas-Peucker, no segment under 0.5 m). There are no long hallways: rooms open
+  off the Main Hall (the hub), short lobbies, or the upper gallery.
 */
 (function (root) {
-  const T = 0.2;      // wall thickness
-  const SPLIT = 5.8;  // height where the ground band ends and the upper band starts
-  const UP = 6;       // upper floor level
-  const ROOF = 5.9;   // top of the flat roof over the whole ground floor
+  const T = 0.2; // wall thickness
 
   // ---------- vector helpers ----------
   const sub = (a, b) => [a[0] - b[0], a[1] - b[1]];
@@ -24,7 +21,6 @@
   const norm = a => mul(a, 1 / len(a));
   const perp = a => [-a[1], a[0]];
   const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-  const dir = deg => [Math.cos(deg * Math.PI / 180), Math.sin(deg * Math.PI / 180)];
   const round = v => Math.round(v * 1000) / 1000;
   const rp = p => [round(p[0]), round(p[1])];
   const edges = poly => poly.map((p, i) => [p, poly[(i + 1) % poly.length]]);
@@ -42,6 +38,9 @@
     }
     return inside;
   };
+  const segD = (p, a, b) => { const ab = sub(b, a), L2 = dot(ab, ab), t = L2 ? Math.max(0, Math.min(1, dot(sub(p, a), ab) / L2)) : 0; return len(sub(p, add(a, mul(ab, t)))); };
+  const inside = (s, p) => inPoly(p, s.poly) && !(s.holes || []).some(h => inPoly(p, h));
+  const shapeEdges = s => edges(s.poly).concat(...(s.holes || []).map(edges));
   const scan = (poly, y) => {
     const xs = [];
     edges(poly).forEach(([a, b]) => { if ((a[1] > y) !== (b[1] > y)) xs.push(a[0] + (y - a[1]) * (b[0] - a[0]) / (b[1] - a[1])); });
@@ -68,165 +67,313 @@
     return out;
   }
 
-  // ---------- shape helpers (design grid, then shifted south by SY so nothing is negative) ----------
-  const SY = 8;
-  const P = (x, y) => [x, y + SY];
-  const pts = (...a) => a.map(([x, y]) => P(x, y));
-  const chamferRect = (x0, y0, x1, y1, c) => pts([x0 + c, y0], [x1 - c, y0], [x1, y0 + c], [x1, y1 - c], [x1 - c, y1], [x0 + c, y1], [x0, y1 - c], [x0, y0 + c]);
+  // ---------- shape helpers: fillets, Ramer-Douglas-Peucker, minimum segment ----------
+  // round chosen corners of a polygon: radii[i] is the fillet radius at vertex i (0 = sharp)
+  function roundPoly(poly, radii, step = 0.6) {
+    const out = [];
+    poly.forEach((P, i) => {
+      const r = radii[i] || 0;
+      if (!r) { out.push(P); return; }
+      const A = poly[(i + poly.length - 1) % poly.length], B = poly[(i + 1) % poly.length];
+      const u1 = norm(sub(A, P)), u2 = norm(sub(B, P)), th = Math.acos(Math.max(-1, Math.min(1, dot(u1, u2))));
+      const t = r / Math.tan(th / 2), C = add(P, mul(norm(add(u1, u2)), r / Math.sin(th / 2)));
+      const T1 = add(P, mul(u1, t)), T2 = add(P, mul(u2, t));
+      let a1 = Math.atan2(T1[1] - C[1], T1[0] - C[0]), a2 = Math.atan2(T2[1] - C[1], T2[0] - C[0]);
+      let da = a2 - a1; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
+      const n = Math.max(2, Math.ceil(Math.abs(da) * r / step));
+      for (let k = 0; k <= n; k++) { const a = a1 + da * k / n; out.push([C[0] + r * Math.cos(a), C[1] + r * Math.sin(a)]); }
+    });
+    return clean(out);
+  }
+  // Ramer-Douglas-Peucker on a closed polygon, then merge segments shorter than minSeg
+  function rdp(pts, tol) {
+    if (pts.length < 3) return pts;
+    let best = 0, idx = 0;
+    for (let i = 1; i < pts.length - 1; i++) { const d = segD(pts[i], pts[0], pts[pts.length - 1]); if (d > best) { best = d; idx = i; } }
+    if (best <= tol) return [pts[0], pts[pts.length - 1]];
+    return rdp(pts.slice(0, idx + 1), tol).slice(0, -1).concat(rdp(pts.slice(idx), tol));
+  }
+  function clean(poly, tol = 0.05, minSeg = 0.5) {
+    let p = rdp(poly.concat([poly[0]]), tol).slice(0, -1);
+    let changed = true;
+    while (changed && p.length > 3) {
+      changed = false;
+      for (let i = 0; i < p.length; i++) {
+        const q = p[(i + 1) % p.length];
+        if (len(sub(q, p[i])) < minSeg - 1e-9) { p[i] = lerp(p[i], q, 0.5); p.splice((i + 1) % p.length, 1); changed = true; break; }
+      }
+    }
+    return p.map(rp);
+  }
+  // rectangle with per-corner radius: r = number or [nw, ne, se, sw] (north = smaller y)
+  const rrect = (x0, y0, x1, y1, r = 0) => { const R = Array.isArray(r) ? r : [r, r, r, r]; return roundPoly([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], R); };
+  // closed loop through points with rounded corners (for paths)
+  const loopPath = (poly, r) => roundPoly(poly, poly.map(() => r), 1.2);
+  // centre line of a curved stair: optional straight lead-in, then an arc (angles in degrees, y grows south)
+  const arcPath = (c, r, a0, a1, lead) => {
+    const n = Math.max(4, Math.ceil(Math.abs(a1 - a0) * Math.PI / 180 * r / 1.0)), out = lead ? lead.slice() : [];
+    for (let k = 0; k <= n; k++) { const a = (a0 + (a1 - a0) * k / n) * Math.PI / 180; out.push(rp([c[0] + r * Math.cos(a), c[1] + r * Math.sin(a)])); }
+    return out;
+  };
+
+  // ---------- seeded random (repeatable layout) ----------
+  let seed = 20261221;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
   // ============================================================
-  //  THE LAYOUT (hand-designed, see the plan)
+  //  LEVELS
   // ============================================================
-  // Cinema: rectangle x -6..13, y 5..27; its long west wall bows out 1.5 m (the screen wall)
-  const CINEMA_BOW = 1.5;
-  const cinemaWallX = y => -6 - CINEMA_BOW * (1 - ((y - 16) / 11) ** 2);
-  const CINEMA = pts([13, 5], [13, 27], [-6, 27], ...Array.from({ length: 11 }, (_, i) => { const y = 27 - 22 * (i + 1) / 12; return [round(cinemaWallX(y)), round(y)]; }), [-6, 5]);
-  // Reactor ramps: two curved 4 m ramps off the south corridor, one in (west), one out (east).
-  // Each runs south 2 m, bends 45 deg on an 8 m arc, then meets the Reactor's angled north face square.
-  const RAMP = { x: 23.5, y: 42, R: 8, mid: 32.5 };
-  const rampPath = mirror => {
-    const { x, y, R, mid } = RAMP, out = [[x, y], [x, y + 2]];
-    for (let k = 1; k <= 6; k++) { const a = Math.PI - (Math.PI / 4) * k / 6; out.push([x + R + R * Math.cos(a), y + 2 + R * Math.sin(a)]); }
-    const e = out[out.length - 1]; out.push([e[0] + Math.SQRT1_2, e[1] + Math.SQRT1_2]);
-    return out.map(([px, py]) => P(round(mirror ? 2 * mid - px : px), round(py)));
-  };
-  const RAMP_IN = rampPath(false), RAMP_OUT = rampPath(true);
-  const rampEnd = RAMP_IN[RAMP_IN.length - 1], FACE = rampEnd[0] + rampEnd[1] - SY; // NW face: x + y = FACE (design grid)
-  const REACTOR = pts([22, FACE - 22], [FACE - 47, 47], [65 - (FACE - 47), 47], [43, FACE - 22], [43, 56], [46, 56], [46, 61], [43, 61], [40, 64], [25, 64], [22, 61]);
-  // Building outline: one flat roof covers every ground-floor space inside it (straight 0/45/90 edges).
-  // The Graveyard stays outside, as an open yard against the east wall. Main Hall and Cinema rise through the roof.
-  const FOOT = pts([-9, 3], [32, 3], [32, -1], [38, -7], [54, -7], [54, 5], [51, 8], [51, 30], [64, 30], [65, 31], [65, 44], [63, 46],
-    [48, 46], [48, 63], [45, 66], [23, 66], [20, 63], [20, 48], [12, 40], [12, 36], [-9, 36]);
-  // Grand stair (bifurcated): a 6 m centre flight climbs north to a landing, then splits into a west arm and an
-  // east arm that climb outward to flat top landings in the hall's corners. A gallery along the north wall
-  // joins both tops to the Upper Lobby. HALL leaves a notch for the stair.
-  const GS = { band: [17, 21], cx: 32, half: 3, armTo: 24, bottom: 28.7, mid: 3.6 };
-  const HALL = pts([21, 21], [29, 21], [29, 28.7], [35, 28.7], [35, 21], [43, 21], [43, 33], [40, 36], [24, 36], [21, 33]);
+  const LEVELS = [
+    { id: -1, name: 'Basement', z: -4, band: [-7, -0.15] },
+    { id: 0, name: 'Ground', z: 0, band: [-0.15, 4.9] },
+    { id: 1, name: 'Upper', z: 5, band: [4.9, 9.9] },
+    { id: 2, name: 'Terrace', z: 10, band: [9.9, 16] },
+  ];
+
+  // ============================================================
+  //  THE LAYOUT, v4: the user's reading of the "Mountain Mansion" blueprint (map/reference/)
+  // ============================================================
+  // Wide, symmetric mansion facing south. Wings x 2..22 and 50..70; Grand Hall x 22..50, y 0..36.
+  // Enter by the front door (south). About 11 m in, on both sides: two curved stairs start facing you and go DOWN,
+  // curving inwards to a basement hall under the middle. Further in, with a 5 m gap: two curved flights go UP.
+  // Each wing has two rooms with a wide (5 m) passage between them; every room has 2 doors.
+  //   Basement: Cinema (low end) | basement hall, Electrical shaft, Reactor hall, Boiler room | Garage (south-west)
+  //   Ground:   Cinema (high end) / passage / Discussion room (west) | Grand Hall | Vault / passage / Kitchen (east)
+  //   Upper:    Pool / passage / Security (west) | Upper hall + Gallery room | Comms / passage / Lounge (east)
+  //   Terrace:  two stairs up, one from each upper passage (Security side, Lounge side). Helipad in the middle.
+  // The Cinema steps down from the ground floor (back, west) to the basement (front, east, 21:9 screen):
+  // one door at ground level onto the west passage, one at basement level onto the basement passage.
+  // each curve ends with a short straight piece, so it meets the next space square
+  const DOWN_W = arcPath([31, 25], 5.5, 180, 270).concat([[32, 19.5]]), DOWN_E = arcPath([41, 25], 5.5, 0, -90).concat([[40, 19.5]]); // down stairs
+  const UP_W = arcPath([28, 11.5], 5.5, 0, -90, [[33.5, 13]]).concat([[27, 6]]), UP_E = arcPath([44, 11.5], 5.5, 180, 270, [[38.5, 13]]).concat([[45, 6]]); // up flights
+  const UPPER_HALL = [[22, 0], [50, 0], [50, 36], [43, 36], [43, 28], [29, 28], [29, 36], [22, 36]];
+  const TERRACE = roundPoly([[2, 2], [22, 2], [22, 0], [50, 0], [50, 2], [70, 2], [70, 21], [67, 21], [67, 31.5], [70, 31.5], [70, 34], [64, 34], [64, 22], [50, 22],
+    [50, 36], [22, 36], [22, 22], [8, 22], [8, 34], [2, 34], [2, 31.5], [5, 31.5], [5, 21], [2, 21]], [2, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
 
   const MAP = {
-    name: 'Station layout v7',
+    name: 'NotMe mansion v4 (final)',
     wallThickness: T,
-    doorHeight: 2.8,
-    doubleDoorHeight: 3.2,
-    smallDoorHeight: 2.4,
-    upperFloor: UP,
+    doorHeight: 2.8, doubleDoorHeight: 3.4, smallDoorHeight: 2.4, shutterHeight: 3.4,
+    levels: LEVELS,
+    reference: 'map/reference/ (crops of map/out/inspiration/Mountain Mansion Blueprint.png)',
 
-    // kind: room | corridor | lobby | stairs | air (open air above the hall, not walkable)
-    // level: 0 ground, 1 upper, [0, 1] both. open: 'sky' (no roof) or 'rail' (no roof, railings instead of walls)
+    // kind: room | lobby | stairs. hub: rooms may open straight onto it. inRoom: stairs standing inside a room.
+    // openTo: a stair in a hole of that room, open to it. machine: false = no machine in that room.
     spaces: [
-      // ---------------- ground floor ----------------
-      { id: 'R1', name: 'Main Hall', kind: 'room', size: 'hub', color: '#2f7a6d', level: 0, floor: 0, height: 12, poly: HALL,
-        ceil: pts([24, 14], [40, 14], [43, 17], [43, 33], [40, 36], [24, 36], [21, 33], [21, 17]),
-        note: 'Two storeys tall. Only 2 doors (west, east). The bifurcated grand stair inside is the main way upstairs.',
-        fill: [{ kind: 'at', type: 'table_round', at: P(32, 32.3) },
-          { kind: 'at', type: 'pillar', at: P(24.5, 25) }, { kind: 'at', type: 'pillar', at: P(39.5, 25) },
-          { kind: 'at', type: 'pillar', at: P(24.5, 33) }, { kind: 'at', type: 'pillar', at: P(39.5, 33) }] },
-      { id: 'R4', name: 'Vault', kind: 'room', size: 'medium', color: '#5d5a7a', level: 0, floor: 0, height: 5.6,
-        poly: pts([49, 31], [60, 31], [62, 33], [62, 44], [51, 44], [49, 42]),
-        note: 'Rows of safes and stacked gold, under the Pool. One door off the east corridor.',
-        fill: [{ kind: 'wall', type: 'safes', inset: 0.5, trim: 0.6, prefer: 'east' }, { kind: 'rows', type: 'safes', angle: 'wall', spacing: 3.2, seg: 4, gap: 1.8, margin: 1.6 },
-          { kind: 'scatter', type: 'gold', count: 3, margin: 1.4, minDist: 2.5 }] },
-      { id: 'R6', name: 'Graveyard', kind: 'room', size: 'large', color: '#4f5a3a', level: 0, floor: 0, height: 0.6, open: 'sky',
-        poly: pts([51, 8], [60, 8], [64, 12], [64, 30], [51, 30]),
-        note: 'Open yard beside the building, low edge only. Seven graves, a crypt, dead trees.',
-        fill: [{ kind: 'center', type: 'crypt', off: [1.5, 2] },
-          ...[[54.5, 11.5], [58, 11.5], [54.5, 15.5], [61, 16], [54.5, 26.5], [58, 26.5], [61.5, 26.5]].map(([x, y]) => ({ kind: 'at', type: 'grave', at: P(x, y) })),
-          { kind: 'scatter', type: 'deadtree', count: 3, margin: 1.2, minDist: 3, s: [0.8, 1.2] }] },
-      { id: 'R3', name: 'Reactor', kind: 'room', size: 'large', color: '#9a5a22', level: 0, floor: -3, height: 8.6,
-        poly: REACTOR,
-        note: 'Sunken 3 m. Reactor core with an electrical bay of power panels. Two doors: in from the west ramp, out by the east ramp.',
-        fill: [{ kind: 'at', type: 'reactor', at: P(32.5, 56) }, { kind: 'wall', type: 'panels', inset: 0.4, trim: 0.8, prefer: 'south' },
-          { kind: 'at', type: 'console', at: P(44.8, 58.5), rot: 90 }, { kind: 'at', type: 'console', at: P(32.5, 62.3) }] },
+      // ---------------- basement (-4 m) ----------------
+      { id: 'BC', name: 'Basement hall', kind: 'lobby', level: -1, floor: -4, height: 3.8, poly: rrect(32, 12, 40, 30),
+        note: 'Under the middle of the Grand Hall. Both curved stairs land here.' },
+      { id: 'BWP', name: 'Basement passage', kind: 'lobby', level: -1, floor: -4, height: 3.8, poly: [[2, 16], [24, 16], [24, 26], [32, 26], [32, 30], [22, 30], [22, 21], [2, 21]],
+        note: 'Under the west passage: the Cinema\'s lower door and the Garage open onto it; it joins the basement hall.' },
+      { id: 'REACT', name: 'Nuclear reactor hall', kind: 'room', hub: true, machine: false, color: '#2b6f86', level: -1, floor: -4, height: 3.8, poly: rrect(22, 2, 50, 12, [0, 2, 0, 0]),
+        note: 'The reactor core: start it after 6 machines are fixed (final mission). No regular machine.' },
+      { id: 'ELEC', name: 'Electrical shaft', kind: 'room', color: '#8a5a2b', level: -1, floor: -4, height: 3.8, poly: rrect(24, 12, 32, 18),
+        note: 'One light switch per room. A machine.' },
+      { id: 'BOIL', name: 'Boiler room', kind: 'room', machine: false, color: '#6b4a3a', level: -1, floor: -4, height: 3.8, poly: rrect(40, 12, 50, 18),
+        note: 'Tanks and furnace. No machine.' },
+      { id: 'GAR', name: 'Garage', kind: 'room', color: '#4f5560', level: -1, floor: -4, height: 3.8, poly: rrect(2, 21, 22, 34, [0, 0, 2.5, 2.5]),
+        note: 'Two cars, one a P1-style hypercar (no brand). Two exits: the basement passage and a stair up to the yard. The west shutter is half closed: no way through. A machine.' },
+      { id: 'SDW', name: 'Curved stair down (west)', kind: 'stairs', level: [-1, 0], path: DOWN_W, width: 2.6, h0: 0, h1: -4, height: 3, openTo: 'HALL' },
+      { id: 'SDE', name: 'Curved stair down (east)', kind: 'stairs', level: [-1, 0], path: DOWN_E, width: 2.6, h0: 0, h1: -4, height: 3, openTo: 'HALL' },
+      { id: 'GST', name: 'Garage stair to the yard', kind: 'stairs', level: [-1, 0], from: [16, 34], to: [16, 44], width: 3, h0: -4, h1: 0, height: 3, open: 'cut', outdoor: true },
+      { id: 'RAMP', name: 'Garage ramp (outside)', kind: 'stairs', level: [-1, 0], from: [2, 27.5], to: [-8, 27.5], width: 5.5, h0: -4, h1: 0, height: 3, open: 'cut', outdoor: true },
 
-      // ground corridors: a ring around the hall in four bent pieces, plus two stubs to the hall doors
-      { id: 'CN', name: 'North corridor', kind: 'corridor', level: 0, floor: 0, height: 4.2, width: 4,
-        path: pts([19, 12], [21, 10], [28, 10], [30, 8], [34, 8], [36, 10], [43, 10], [45, 12]) },
-      { id: 'CE', name: 'East corridor', kind: 'corridor', level: 0, floor: 0, height: 4.2, width: 4,
-        path: pts([45, 12], [47, 14], [49, 16], [49, 22], [47, 24], [47, 36], [45, 38]) },
-      { id: 'CS', name: 'South corridor', kind: 'corridor', level: 0, floor: 0, height: 4.2, width: 4,
-        path: pts([45, 38], [43, 40], [37.5, 40], [35.5, 42], [29.5, 42], [27.5, 40], [21, 40], [19, 38]) },
-      { id: 'CW', name: 'West corridor', kind: 'corridor', level: 0, floor: 0, height: 4.2, width: 4,
-        path: pts([19, 38], [17, 36], [15, 34], [15, 27], [17, 25], [17, 14], [19, 12]) },
-      { id: 'HW', name: 'Hall west entry', kind: 'corridor', level: 0, floor: 0, height: 4.2, width: 4, path: pts([21, 30.5], [17, 30.5]) },
-      { id: 'HE', name: 'Hall east entry', kind: 'corridor', level: 0, floor: 0, height: 4.2, width: 4, path: pts([43, 27], [45, 27]) },
-      { id: 'HC', name: 'Cinema side corridor', kind: 'corridor', level: 0, floor: 0, height: 4.2, width: 4, path: pts([13, 31], [2, 31], [0, 29], [-5, 29]) },
-      { id: 'SRI', name: 'Reactor ramp (in)', kind: 'stairs', level: 0, path: RAMP_IN, width: 4, h0: 0, h1: -3, height: 4.2, oneWay: 'in' },
-      { id: 'SRO', name: 'Reactor ramp (out)', kind: 'stairs', level: 0, path: RAMP_OUT, width: 4, h0: 0, h1: -3, height: 4.2, oneWay: 'out' },
+      // ---------------- ground (0) ----------------
+      { id: 'HALL', name: 'Grand Hall', kind: 'room', hub: true, color: '#6b2a35', level: 0, floor: 0, height: 4.8, poly: [[22, 0], [50, 0], [50, 36], [22, 36]],
+        holes: [pathPoly(DOWN_W, 2.6), pathPoly(DOWN_E, 2.6)], ceilHoles: [pathPoly(UP_W, 3), pathPoly(UP_E, 3)],
+        note: 'Front door at the south. About 11 m in, two curved stairs go down (one each side); further in, two curved flights go up. A machine.' },
+      { id: 'SUW', name: 'Curved flight up (west)', kind: 'stairs', level: [0, 1], inRoom: 'HALL', openTo: 'UH', path: UP_W, width: 3, h0: 0, h1: 5, height: 3 },
+      { id: 'SUE', name: 'Curved flight up (east)', kind: 'stairs', level: [0, 1], inRoom: 'HALL', openTo: 'UH', path: UP_E, width: 3, h0: 0, h1: 5, height: 3 },
+      { id: 'CIN', name: 'Cinema', kind: 'room', color: '#4a2f5c', level: [-1, 0], floor: -4, height: 8.6, poly: rrect(2, 2, 22, 16, [3, 0, 0, 0]),
+        slope: { from: [17, 9], to: [6, 9], h0: -4, h1: 0, steps: 8, curve: 0.6, half: 7 },
+        note: 'Steps down from the ground floor (back, west) to the basement (front, east). 21:9 screen on the east wall. One door at ground level (west passage), one at basement level (basement passage). A machine.' },
+      { id: 'WP', name: 'West passage', kind: 'lobby', level: 0, floor: 0, height: 4.6, poly: [[2, 16], [22, 16], [22, 21], [2, 21]],
+        note: 'Between the Cinema and the Discussion room, 5 m wide. Opens onto the hall.' },
+      { id: 'DISC', name: 'Discussion room', kind: 'room', color: '#2f5a6b', level: 0, floor: 0, height: 4.6, poly: rrect(2, 21, 22, 34, [0, 0, 0, 3]),
+        note: 'Projector wall (goals, progress), desk (players left and where). Doors: passage and hall. A machine.' },
+      { id: 'VAULT', name: 'Vault', kind: 'room', color: '#5d5a7a', level: 0, floor: 0, height: 4.6, poly: rrect(50, 2, 70, 16, [0, 3, 0, 0]),
+        note: 'Round vault door. Player shop + demon shop. Safe room. Doors: passage and hall. A machine.' },
+      { id: 'EP', name: 'East passage', kind: 'lobby', level: 0, floor: 0, height: 4.6, poly: [[50, 16], [70, 16], [70, 21], [50, 21]],
+        note: 'Between the Vault and the Kitchen, 5 m wide. Opens onto the hall.' },
+      { id: 'KITCH', name: 'Kitchen', kind: 'room', machine: false, color: '#6b5a2f', level: 0, floor: 0, height: 4.6, poly: rrect(50, 21, 70, 34, [0, 0, 3, 0]),
+        note: 'Pots, buckets, flasks: many props to hide as. Doors: passage and hall. No machine (decide).' },
+      { id: 'ENTRY', name: 'Front porch (lobby)', kind: 'lobby', level: 0, floor: 0, height: 4.5, poly: rrect(31, 36, 41, 44, [0, 0, 1.5, 1.5]),
+        note: 'Players wait here until enough have joined. Then the front door opens.' },
 
-      // grand stair inside the hall, from the hall floor up to the lobby
-      { id: 'SG', name: 'Grand stair (centre)', kind: 'stairs', level: [0, 1], from: P(GS.cx, GS.bottom), to: P(GS.cx, GS.band[1]), width: 2 * GS.half, h0: 0, h1: GS.mid, height: 4.5, inRoom: 'R1' },
-      { id: 'SGL', name: 'Grand stair landing', kind: 'stairs', level: [0, 1], from: P(GS.cx, GS.band[1]), to: P(GS.cx, GS.band[0]), width: 2 * GS.half, h0: GS.mid, h1: GS.mid, height: 4.5, inRoom: 'R1' },
-      ...[-1, 1].map(sg => ({ id: sg < 0 ? 'SGW' : 'SGE', name: `Grand stair (${sg < 0 ? 'west' : 'east'} arm)`, kind: 'stairs', level: [0, 1],
-        from: P(GS.cx + sg * GS.half, (GS.band[0] + GS.band[1]) / 2), to: P(GS.cx + sg * (GS.cx - GS.armTo), (GS.band[0] + GS.band[1]) / 2),
-        width: GS.band[1] - GS.band[0], h0: GS.mid, h1: UP, height: 4.5, inRoom: 'R1' })),
-      ...[-1, 1].map(sg => ({ id: sg < 0 ? 'SGTW' : 'SGTE', name: `Grand stair top (${sg < 0 ? 'west' : 'east'})`, kind: 'stairs', level: [0, 1],
-        from: P(GS.cx + sg * (GS.cx - GS.armTo), (GS.band[0] + GS.band[1]) / 2), to: P(GS.cx + sg * 11, (GS.band[0] + GS.band[1]) / 2),
-        width: GS.band[1] - GS.band[0], h0: UP, h1: UP, height: 4.5, inRoom: 'R1' })),
+      // ---------------- upper (+5) ----------------
+      { id: 'UH', name: 'Upper hall', kind: 'lobby', level: 1, floor: 5, height: 4.6, poly: UPPER_HALL, holes: [pathPoly(UP_W, 3), pathPoly(UP_E, 3)],
+        note: 'Solid floor over the Grand Hall, with a chandelier. The two curved flights arrive here, one each side.' },
+      { id: 'GALL', name: 'Gallery room', kind: 'room', machine: false, color: '#7a2f2f', level: 1, floor: 5, height: 4.6, poly: [[29, 28], [43, 28], [43, 36], [29, 36]],
+        note: 'Paintings and busts on a red carpet, above the front door. Doors on both sides. No machine.' },
+      { id: 'POOL', name: 'Pool', kind: 'room', color: '#2f7a8a', level: 1, floor: 5, height: 4.6, ceilMat: 'glass', poly: rrect(2, 2, 22, 16, [3, 0, 0, 0]),
+        note: 'Indoor pool under a glass roof. Doors: passage and upper hall. A machine.' },
+      { id: 'UWP', name: 'Upper west passage', kind: 'lobby', level: 1, floor: 5, height: 4.6, poly: [[2, 16], [22, 16], [22, 21], [2, 21]],
+        note: 'Between the Pool and Security, 5 m wide. Terrace stair 1 starts here.' },
+      { id: 'SEC', name: 'Security room', kind: 'room', color: '#7a3434', level: 1, floor: 5, height: 4.6, poly: rrect(5, 21, 22, 34, [0, 0, 0, 2]),
+        note: 'Cameras of every room; button to lock a room door for 10 s. Doors: passage and upper hall. A machine.' },
+      { id: 'COMMS', name: 'Comms room', kind: 'room', color: '#2f6b4f', level: 1, floor: 5, height: 4.6, poly: rrect(50, 2, 70, 16, [0, 3, 0, 0]),
+        note: 'Call the chopper here after the reactor is on. Doors: passage and upper hall. A machine.' },
+      { id: 'UEP', name: 'Upper east passage', kind: 'lobby', level: 1, floor: 5, height: 4.6, poly: [[50, 16], [70, 16], [70, 21], [50, 21]],
+        note: 'Between Comms and the Lounge, 5 m wide. Terrace stair 2 starts here.' },
+      { id: 'LNG', name: 'Lounge', kind: 'room', machine: false, color: '#5a4a6b', level: 1, floor: 5, height: 4.6, poly: rrect(50, 21, 67, 34, [0, 0, 2, 0]),
+        note: 'Above the Kitchen. Sofas and books. Doors: passage and upper hall. No machine (decide).' },
+      { id: 'TSW', name: 'Terrace stair 1 (west)', kind: 'stairs', level: [1, 2], from: [3.5, 21], to: [3.5, 31.5], width: 3, h0: 5, h1: 10, height: 2.6, open: 'rail', gate: [3.5, 21.6] },
+      { id: 'TSE', name: 'Terrace stair 2 (east)', kind: 'stairs', level: [1, 2], from: [68.5, 21], to: [68.5, 31.5], width: 3, h0: 5, h1: 10, height: 2.6, open: 'rail', gate: [68.5, 21.6] },
 
-      // ---------------- upper floor ----------------
-      { id: 'A1', name: 'Hall (open air)', kind: 'air', level: 1, floor: 0, height: 12, poly: HALL },
-      // gallery along the hall's north wall: links the two stair tops to the lobby, railing over the stair
-      { id: 'GL', name: 'Hall gallery', kind: 'lobby', level: 1, floor: UP, height: 6, ceil: null, poly: pts([24, 14], [40, 14], [43, 17], [21, 17]) },
-      { id: 'LB', name: 'Upper Lobby', kind: 'lobby', level: 1, floor: UP, height: 4.5, poly: pts([26, 4], [38, 4], [40, 6], [40, 14], [24, 14], [24, 6]) },
-      { id: 'R5', name: 'Cinema', kind: 'room', size: 'large', color: '#4a2f5c', level: [0, 1], floor: 0, height: 10.8, poly: CINEMA,
-        // stadium seating: 10 curved tiers rise from the screen (west) to the entry platform (east, +4.5)
-        slope: { from: P(-1.5, 16), to: P(9, 16), h0: 0, h1: UP, steps: 10, curve: 1.2, half: 11 },
-        note: 'Two floors tall. Rectangle with a curved 21:9 screen wall. Main door at the top (upstairs), small door by the screen (ground).',
-        fill: [{ kind: 'at', type: 'curvedscreen', at: P(-7.3, 16), w: 16, bow: 0.79, rot: 90 }, { kind: 'tierseats', aisle: 1.8, margin: 1.0 }] },
-      { id: 'R2', name: 'Security', kind: 'room', size: 'medium', color: '#9a3b3b', level: 1, floor: UP, height: 4.2,
-        poly: pts([41, -6], [53, -6], [53, 4], [46, 4], [46, 0], [41, 0]),
-        note: 'Upstairs, north-east. Camera wall and consoles. One door off its corridor.',
-        fill: [{ kind: 'wall', type: 'screens', inset: 0.35, trim: 0.8, prefer: 'north' }, { kind: 'at', type: 'console', at: P(46, -3.6) }, { kind: 'at', type: 'console', at: P(50, -3.6) },
-          { kind: 'at', type: 'holo_table', at: P(50, 1) }] },
-      { id: 'R7', name: 'Pool', kind: 'room', size: 'large', color: '#3a7f8f', level: 1, floor: UP, height: 0.8, open: 'sky',
-        poly: pts([52, 33.5], [64, 33.5], [64, 43], [62, 45], [52, 45], [50, 43], [50, 35.5]),
-        note: 'Open rooftop with a low edge. Reached only by the walkway.',
-        fill: [{ kind: 'pool', scale: 0.55 }] },
-
-      { id: 'UW', name: 'Cinema corridor', kind: 'corridor', level: 1, floor: UP, height: 4.2, width: 4, path: pts([24, 10], [20, 10], [18, 8], [13, 8]) },
-      { id: 'UN', name: 'Security corridor', kind: 'corridor', level: 1, floor: UP, height: 4.2, width: 4, path: pts([35, 4], [35, 0], [38, -3], [41, -3]) },
-      // walkway to the Pool: hugs the Main Hall's outside wall (NE corner, east wall), then across to the Pool; on columns, railings
-      { id: 'BR', name: 'Pool walkway', kind: 'corridor', level: 1, floor: UP, height: 4.2, width: 4, open: 'rail',
-        path: pts([40, 12], [41, 12], [45.15, 16.15], [45.15, 38], [50, 38]) },
+      // ---------------- terrace (+10) ----------------
+      { id: 'TER', name: 'Terrace', kind: 'lobby', level: 2, floor: 10, height: 3, open: 'rail', poly: TERRACE,
+        note: 'Roof with the helipad and chopper in the middle. Pitched roofs over the south of the wings are not walkable.' },
     ],
 
-    // doors (only between a room and a corridor/lobby/stairs). level picks the floor.
     openings: [
-      { at: P(21, 30.5), type: 'double', level: 0 },    // Main Hall west
-      { at: P(43, 27), type: 'double', level: 0 },    // Main Hall east (south of the stair's east top)
-      { at: P(49, 33), type: 'door', level: 0 },    // Vault
-      { at: P(51, 21.3), type: 'double', level: 0 },  // Graveyard
-      { at: RAMP_IN[RAMP_IN.length - 1], type: 'double', level: 0 },    // Reactor in (bottom of the west ramp)
-      { at: RAMP_OUT[RAMP_OUT.length - 1], type: 'double', level: 0 },  // Reactor out (bottom of the east ramp)
-      { at: P(13, 8), type: 'door', level: 1 },     // Cinema (top of the seating)
-      { at: P(-4, 27), type: 'small', level: 0 },   // Cinema (small door by the screen, onto the west corridor)
-      { at: P(41, -3), type: 'door', level: 1 },      // Security
-      { at: P(50, 38), type: 'gap', w: 4, level: 1 },     // Pool (open gap at the end of the walkway)
+      // basement
+      { at: [19, 16], type: 'door', level: -1 },             // Cinema lower door (south side wall, by the screen) -> basement passage
+      { at: [12, 21], type: 'double', level: -1 },           // Garage <- basement passage
+      { at: [2, 27.5], type: 'shutter', w: 5, level: -1 },   // Garage shutter (half closed, blocks)
+      { at: [16, 34], type: 'door', level: -1 },             // Garage second exit: stair up to the yard (south)
+      { at: [36, 12], type: 'double', level: -1 },           // Reactor hall <- basement hall
+      { at: [32, 15], type: 'door', level: -1 },             // Electrical shaft <- basement hall
+      { at: [28, 12], type: 'door', level: -1 },             // Electrical shaft <- reactor hall
+      { at: [40, 15], type: 'door', level: -1 },             // Boiler room <- basement hall
+      { at: [45, 12], type: 'door', level: -1 },             // Boiler room <- reactor hall
+      // ground
+      { at: [36, 36], type: 'double', level: 0 },            // Front door
+      { at: [36, 44], type: 'gap', w: 4, level: 0, outside: true }, // Porch, open to the courtyard
+      { at: [24, 0], type: 'door', level: 0, outside: true },    // Hall back door (north) -> yard
+      { at: [22, 18.5], type: 'gap', w: 4, level: 0 },       // Hall <-> west passage
+      { at: [50, 18.5], type: 'gap', w: 4, level: 0 },       // Hall <-> east passage
+      { at: [4.5, 16], type: 'door', level: 0 },             // Cinema upper door (south side wall, back row) <- passage
+      { at: [14, 21], type: 'door', level: 0 },              // Discussion <- passage
+      { at: [22, 28], type: 'door', level: 0 },              // Discussion <- hall
+      { at: [54, 16], type: 'door', level: 0 },              // Vault <- passage
+      { at: [50, 9], type: 'door', level: 0 },               // Vault <- hall
+      { at: [58, 21], type: 'door', level: 0 },              // Kitchen <- passage
+      { at: [50, 28], type: 'door', level: 0 },              // Kitchen <- hall
+      // upper
+      { at: [29, 32], type: 'door', level: 1 },              // Gallery room (west)
+      { at: [43, 32], type: 'door', level: 1 },              // Gallery room (east)
+      { at: [8, 16], type: 'door', level: 1 },               // Pool <- passage
+      { at: [22, 8], type: 'door', level: 1 },               // Pool <- upper hall
+      { at: [16, 21], type: 'door', level: 1 },              // Security <- passage
+      { at: [22, 28], type: 'door', level: 1 },              // Security <- upper hall
+      { at: [64, 16], type: 'door', level: 1 },              // Comms <- passage
+      { at: [50, 8], type: 'door', level: 1 },               // Comms <- upper hall
+      { at: [56, 21], type: 'door', level: 1 },              // Lounge <- passage
+      { at: [50, 28], type: 'door', level: 1 },              // Lounge <- upper hall
     ],
-    playerStart: { at: P(24.5, 30.5), yaw: 0 },
+    // walls no space owns: reactor core shield (octagon)
+    extraWalls: [
+      ...Array.from({ length: 8 }, (_, k) => {
+        const a = (k + 0.5) * Math.PI / 4, b = (k + 1.5) * Math.PI / 4, c = [36, 6.5], r = 2.6;
+        return { a: rp([c[0] + r * Math.cos(a), c[1] + r * Math.sin(a)]), b: rp([c[0] + r * Math.cos(b), c[1] + r * Math.sin(b)]), z0: -4, z1: -1.4, level: -1 };
+      }),
+    ],
+
+    machines: [
+      { room: 'ELEC', at: [25.5, 13.5], name: 'Electrical shaft' },
+      { room: 'GAR', at: [4.5, 31.5], name: 'Garage' },
+      { room: 'HALL', at: [47.5, 33.5], name: 'Grand Hall' },
+      { room: 'CIN', at: [4.5, 4.5], name: 'Cinema' },
+      { room: 'VAULT', at: [67.5, 13.5], name: 'Vault' },
+      { room: 'DISC', at: [4.5, 31.5], name: 'Discussion room' },
+      { room: 'COMMS', at: [67.5, 4.5], name: 'Comms room' },
+      { room: 'POOL', at: [4.5, 13.5], name: 'Pool' },
+      { room: 'SEC', at: [7.5, 31.5], name: 'Security room' },
+      { room: 'OUT', at: [-20, 40], name: 'Outside (power box)' },
+    ],
+    vents: [
+      { room: 'CIN', at: [7, 13.5] }, { room: 'DISC', at: [20, 32] }, { room: 'SEC', at: [20, 32] },
+      { room: 'COMMS', at: [52, 4] }, { room: 'GAR', at: [19.5, 32] }, { room: 'ELEC', at: [30.5, 13.5] },
+    ],
+    ventLinks: [['CIN', 'DISC'], ['DISC', 'SEC'], ['SEC', 'COMMS'], ['COMMS', 'GAR'], ['GAR', 'ELEC'], ['ELEC', 'CIN']],
+    switchRooms: ['HALL', 'CIN', 'DISC', 'VAULT', 'KITCH', 'UH', 'GALL', 'POOL', 'SEC', 'COMMS', 'LNG', 'GAR', 'ELEC', 'REACT', 'BOIL'],
+    lobbyStart: { at: [36, 42], yaw: 0 },
+    helipad: { at: [36, 15], r: 10 },
   };
 
+  // ============================================================
+  //  OUTSIDE: snowy grounds in a valley, mountains all around. Front courtyard to the south.
+  // ============================================================
+  const SITE = {
+    bound: { c: [36, 30], rx: 100, ry: 92 },
+    pathLoop: loopPath([[-16, -12], [88, -12], [88, 52], [-16, 52]], 8),
+    pathWidth: 2.6,
+    ring: { c: [36, 64], r: 9, w: 5 },
+    fountain: { at: [36, 64], r: 2.6 },
+    gate: [[32, 90], [40, 90]],
+    lamps: [[33, 47], [39, 47], [33, 53], [39, 53]],
+    paths: [
+      [[36, 44], [36, 55]], [[36, 73], [36, 92]], [[24, 0], [24, -12]],
+      [[-8, 27.5], [-16, 27.5]], [[16, 44], [16, 52]], [[27, 64], [18, 62]],
+    ],
+    trees: [],
+    fences: [
+      [[8, 57], [8, 80], [28, 92]], [[52, 92], [56, 90]],
+      [[52, 56], [82, 56], [82, 88], [54, 88]],
+      [[-40, -24], [-20, -28], [10, -30]], [[62, -30], [92, -26], [104, -6]],
+    ],
+    grass: [{ c: [-24, 62], r: 8 }, { c: [96, 62], r: 7 }, { c: [-40, 10], r: 7 }, { c: [100, 12], r: 6 }, { c: [14, -26], r: 6 }, { c: [58, -26], r: 6 }],
+    campfire: [12, 62],
+    graves: [],
+    railway: [[232, -128], [190, -98], [150, -66], [118, -34], [96, -6], [84, 14], [80, 34]],   // comes out of a tunnel in the north-east mountain, into the grounds
+    wagons: [0.9, 0.94, 0.975],
+    platform: { a: [76.5, 22], b: [76.5, 34], w: 3 },
+    mountains: { c: [36, 25], rx: 175, ry: 165 },   // valley edge (about 340 m across): gentle rolling ground inside, foothills and mountains outside
+    flat: { x0: -64, y0: -75, x1: 136, y1: 125 },  // the grounds stay flat here; the 3D ground plane covers exactly this
+    peaks: [],                                        // { at, h, r, ice }: ice 0 = bare rock, 1 = icy peak
+  };
+  {
+    const box = { x0: -12, y0: -10, x1: 84, y1: 50 };
+    const allPaths = () => SITE.paths.concat([SITE.pathLoop.concat([SITE.pathLoop[0]])]);
+    const nearPath = (p, d) => allPaths().some(pl => pl.slice(0, -1).some((a, i) => segD(p, a, pl[i + 1]) < d)) || Math.abs(len(sub(p, SITE.ring.c)) - SITE.ring.r) < SITE.ring.w / 2 + d - 1;
+    const nearFence = (p, d) => SITE.fences.some(f => f.slice(0, -1).some((a, i) => segD(p, a, f[i + 1]) < d));
+    const inBox = p => p[0] > box.x0 && p[0] < box.x1 && p[1] > box.y0 && p[1] < box.y1;
+    for (let k = 0; k < 500 && SITE.graves.length < 18; k++) {
+      const p = [54 + rnd() * 26, 59 + rnd() * 27].map(round);
+      if (nearFence(p, 1.6) || SITE.graves.some(g => len(sub(g.at, p)) < 3)) continue;
+      SITE.graves.push({ at: p, rot: Math.round((rnd() - 0.5) * 24) });
+    }
+    for (let k = 0; k < 3000 && SITE.trees.length < 70; k++) {
+      const a = rnd() * Math.PI * 2, d = 0.55 + rnd() * 0.45, p = [36 + Math.cos(a) * 98 * d, 26 + Math.sin(a) * 88 * d].map(round);
+      if (inBox(p) || nearPath(p, 4) || nearFence(p, 2.5) || len(sub(p, SITE.campfire)) < 7 || len(sub(p, SITE.fountain.at)) < 14) continue;
+      if (p[0] > 50 && p[0] < 84 && p[1] > 54 && p[1] < 90) continue;
+      if (SITE.trees.some(t => len(sub(t, p)) < 6) || SITE.railway.slice(0, -1).some((q, i) => segD(p, q, SITE.railway[i + 1]) < 5)) continue;
+      SITE.trees.push(p);
+    }
+    // a ring of mountains all around: mixed heights; the tallest are icy, mid ones patchy snow, low ones bare rock
+    const mt = SITE.mountains, N = 26;
+    for (let k = 0; k < N; k++) {
+      const a = 2 * Math.PI * (k + rnd() * 0.6) / N, d = 1.15 + rnd() * 0.35;
+      const h = Math.round(8 + rnd() * 22 * (0.5 + 0.5 * Math.abs(Math.sin(a * 1.7 + 0.6))));   // near hills stay low (8-30 m) so the terrace sees over them
+      SITE.peaks.push({ at: [round(mt.c[0] + Math.cos(a) * mt.rx * d), round(mt.c[1] + Math.sin(a) * mt.ry * d)], h, r: round(h * 2 + 40), ice: 0 });
+    }
+    // one big icy peak far behind the mansion (north-east, about 1 km away), like the blueprint's exterior view
+    SITE.peaks.push({ at: [640, -720], h: 360, r: 230, ice: 1, big: true });
+    // the mountain the railway tunnel goes through
+    SITE.peaks.push({ at: [212, -116], h: 70, r: 40, ice: 0, tunnel: true });
+  }
+
   const MATERIALS = {
-    wall: { color: '#c9cdd3' }, ceiling: { color: '#8d939c' }, frame: { color: '#ff7a59' },
-    rail: { color: '#d0d4da' }, step: { color: '#6b7380' }, glass: { color: '#9fd8ff', opacity: 0.22 },
-    beam: { color: '#59616c' }, corridor: { color: '#4a525e' }, balcony: { color: '#5a6270' }, junction: { color: '#525a66' },
-    bark: { color: '#5a4030' }, leaf: { color: '#3f8f3a' }, cabinet: { color: '#7d8a99' },
-    rack: { color: '#9aa3ad' }, plant: { color: '#5fb84a' }, bench: { color: '#e4e7ea' },
-    screen: { color: '#4fc3ff', glow: 2 }, console: { color: '#3a4250' }, holo: { color: '#5ff0ff', glow: 3, opacity: 0.45 },
-    tank: { color: '#7dff7a', glow: 2, opacity: 0.55 }, cage: { color: '#2c3138' }, robot: { color: '#e0a030' },
-    reactor: { color: '#ff9a3c', glow: 4 }, metal: { color: '#7a828c' }, bed: { color: '#f2f2f2' },
-    pod: { color: '#bfe8ff', glow: 0.6, opacity: 0.6 }, alarm: { color: '#ff3b3b', glow: 3 }, vent: { color: '#20252c' },
-    lamp: { color: '#fff4dc', glow: 4 }, rubble: { color: '#6a625a' },
-    dirt: { color: '#5a4a38' }, tile: { color: '#c9d3d8' }, water: { color: '#3fa7d6', glow: 0.3, opacity: 0.65 }, stone: { color: '#8a8f96' },
-    gold: { color: '#e0b84a', glow: 0.4 }, panel: { color: '#d8c04a', glow: 1.2 }, seat: { color: '#7a2a35' }, bigscreen: { color: '#e8f2ff', glow: 2.5 },
-    pillar: { color: '#b9b2a6' }, safe: { color: '#7f8790' }, carpet: { color: '#4a2230' }, terrain: { color: '#6b6650' },
-    roof: { color: '#8a8478' }, facade: { color: '#a8a39a' },
+    wall: { color: '#b8ab98' }, ceiling: { color: '#6d6358' }, frame: { color: '#c9a24a' }, rail: { color: '#d8cdb8' }, step: { color: '#9b8f80' },
+    lobby: { color: '#7d7062' }, gallery: { color: '#8a6f5a' }, stair: { color: '#a09484' }, terrace: { color: '#8f8a82' }, balcony: { color: '#8a8378' },
+    beam: { color: '#9e9282' }, facade: { color: '#a59a8a' },
+    wood: { color: '#5a3a26' }, darkwood: { color: '#3a2618' }, velvet: { color: '#7a1f2b' }, gold: { color: '#d9b24c', glow: 0.3 }, marble: { color: '#e4ddd0' },
+    fabric: { color: '#5e2a36' }, rug: { color: '#5a1d26' }, glass: { color: '#cfe8f5', glow: 0.6, opacity: 0.5 }, lamp: { color: '#ffe2a8', glow: 3 },
+    screen: { color: '#9fd3e6', glow: 2 }, bigscreen: { color: '#dfe9f2', glow: 2 }, console: { color: '#2b2f36' }, metal: { color: '#7c838c' }, steel: { color: '#aab2bb' },
+    reactor: { color: '#7fe0ff', glow: 3 }, panel: { color: '#3c4048' }, switch: { color: '#ffcf5a', glow: 1.5 },
+    car: { color: '#c8452f' }, tyre: { color: '#151515' }, shutter: { color: '#6e737a' },
+    water: { color: '#3fa7d6', glow: 0.3, opacity: 0.7 }, tile: { color: '#d4dde0' }, pine: { color: '#26332a' }, slate: { color: '#2c3138' }, window: { color: '#ffc870', glow: 2.5 },
+    machine: { color: '#2e8b57', glow: 1.2 }, vent: { color: '#1d2126' }, gate: { color: '#c9a24a' }, helipad: { color: '#3b3d40' }, hmark: { color: '#f2f2f2' },
+    chopper: { color: '#2d3b45' }, rotor: { color: '#1a1d20' },
+    stone: { color: '#8d8a84' }, path: { color: '#9a958c' }, grave: { color: '#a3a19b' }, dirt: { color: '#4a3d30' },
+    bark: { color: '#4a3526' }, leaf: { color: '#6a4a24' }, leaf2: { color: '#8a5a22' }, grass: { color: '#5d6b3a' }, fire: { color: '#ff8a3c', glow: 4 }, log: { color: '#3e2a1c' },
+    railsteel: { color: '#5d5048' }, sleeper: { color: '#3a2e26' }, wagon: { color: '#7a4a32' }, ground: { color: '#cfd5da' }, snow: { color: '#eef2f5' },
   };
 
   // ============================================================
   //  GEOMETRY
   // ============================================================
-  // corridor polygon from a polyline: mitred bends, square ends
+  // corridor-like polygon around a centre line: mitred bends, square ends
   function pathPoly(path, w) {
     const h = w / 2, L = [], R = [];
     path.forEach((p, i) => {
@@ -247,27 +394,23 @@
     const out = def.spaces.map(s0 => {
       const s = { ...s0, levels: Array.isArray(s0.level) ? s0.level : [s0.level] };
       if (s.kind === 'stairs' && s.path) {
-        // curved stairs/ramp: floor follows the distance along the path
+        // curved stair: floor follows the distance along the centre line
         s.poly = pathPoly(s.path, s.width);
         s.cum = [0]; edges(s.path).slice(0, -1).forEach(([a, b]) => s.cum.push(s.cum[s.cum.length - 1] + len(sub(b, a))));
         s.L = s.cum[s.cum.length - 1]; s.from = s.path[0]; s.to = s.path[s.path.length - 1];
+        s.u = norm(sub(s.path[1], s.path[0])); s.n = perp(s.u);
         s.floor = Math.min(s.h0, s.h1); s.top = Math.max(s.h0, s.h1) + s.height;
-      } else if (s.kind === 'stairs') {
-        Object.assign(s, stairsGeom(s));
-        s.floor = Math.min(s.h0, s.h1); s.top = Math.max(s.h0, s.h1) + s.height;
-      } else {
-        if (s.path) s.poly = pathPoly(s.path, s.width);
-        s.top = s.floor + s.height;
-      }
+      } else if (s.kind === 'stairs') { Object.assign(s, stairsGeom(s)); s.floor = Math.min(s.h0, s.h1); s.top = Math.max(s.h0, s.h1) + s.height; }
+      else s.top = s.floor + s.height;
       if (s.kind === 'room') s.c = centroid(s.poly);
       if (s.slope) { const d = sub(s.slope.to, s.slope.from); s.slope = { curve: 0, half: 1, ...s.slope, L: len(d), u: norm(d), n: perp(norm(d)) }; }
       return s;
     });
-    // stairs inside a room are open up to that room's ceiling (no hanging boxes above them)
-    out.filter(s => s.inRoom).forEach(s => { const r = out.find(q => q.id === s.inRoom); s.top = Math.max(s.top, r.top); });
+    out.filter(s => s.inRoom).forEach(s => { s.room = out.find(q => q.id === s.inRoom); });
     return out;
   }
   const floorAt = (s, p) => {
+    if (!s) return 0;
     if (s.slope) {
       const q = sub(p, s.slope.from), D = dot(q, s.slope.u) + s.slope.curve * (dot(q, s.slope.n) / s.slope.half) ** 2;
       const t = Math.max(0, Math.min(1, D / s.slope.L));
@@ -278,7 +421,7 @@
     const t = Math.max(0, Math.min(1, dot(sub(p, s.from), s.u) / s.L));
     return s.h0 + (s.h1 - s.h0) * t;
   };
-  // distance along a path-stairs to the point nearest p
+  // distance along a curved stair to the point nearest p; frame (point, tangent, normal) at a distance
   const pathDist = (s, p) => {
     let best = Infinity, D = 0;
     edges(s.path).slice(0, -1).forEach(([a, b], i) => {
@@ -294,47 +437,51 @@
     return { p: add(a, mul(t, dist - s.cum[i])), t, n: perp(t) };
   };
   const walkable = s => s.kind !== 'air';
-  const flowKind = s => s.kind === 'corridor' || s.kind === 'lobby' || s.kind === 'stairs' || s.kind === 'air';
-
-  const OPENING = { gap: { w: 4, h: null }, small: { w: 1.0, h: 'smallDoorHeight' }, door: { w: 1.5, h: 'doorHeight' }, double: { w: 3.0, h: 'doubleDoorHeight' } };
-  const BANDS = [[-20, SPLIT], [SPLIT, 40]];
+  const flowKind = s => s.kind === 'lobby' || s.kind === 'stairs';
+  const inBound = p => { const b = SITE.bound; return ((p[0] - b.c[0]) / b.rx) ** 2 + ((p[1] - b.c[1]) / b.ry) ** 2 <= 1; };
+  const OPENING = { gap: { w: 4, h: null }, small: { w: 1.0, h: 'smallDoorHeight' }, door: { w: 1.5, h: 'doorHeight' }, double: { w: 3.0, h: 'doubleDoorHeight' }, shutter: { w: 5, h: 'shutterHeight' } };
+  const YARD = { id: 'OUT', name: 'Outside', kind: 'yard', floor: 0, levels: [0], top: 99 };
 
   // ============================================================
   //  BUILD
   // ============================================================
   function build(def) {
     def = def || MAP;
-    const errors = [];
+    const errors = [], warnings = [];
     const sp = prepare(def);
     const byId = Object.fromEntries(sp.map(s => [s.id, s]));
-    const rooms = Object.fromEntries(sp.filter(s => s.kind === 'room').map(s => [s.id, s]));
-    // the space under a point; with feet given, the one whose floor is closest
+
+    // the space under a point; with feet given, the one whose floor is closest. Outside counts as a space.
+    const yardOk = p => inBound(p) && !sp.some(s => s.levels.includes(0) && !s.overYard && inPoly(p, s.poly));
     const spaceAt = (p, feet) => {
-      const hit = sp.filter(s => walkable(s) && inPoly(p, s.poly));
+      const hit = sp.filter(s => walkable(s) && inside(s, p));
+      if (yardOk(p)) hit.push(YARD);
       if (!hit.length) return null;
       if (feet === undefined) return hit[0];
+      // stand on the highest floor you can step onto; if none, the closest one
+      const reach = hit.filter(s => floorAt(s, p) <= feet + 0.5);
+      if (reach.length) return reach.sort((a, b) => floorAt(b, p) - floorAt(a, p))[0];
       return hit.sort((a, b) => Math.abs(floorAt(a, p) - feet) - Math.abs(floorAt(b, p) - feet))[0];
     };
-    const segD = (p, a, b) => { const ab = sub(b, a), L2 = dot(ab, ab), t = L2 ? Math.max(0, Math.min(1, dot(sub(p, a), ab) / L2)) : 0; return len(sub(p, add(a, mul(ab, t)))); };
 
-    const pieces = [], plan = [], frames = [], colliders = [];
-    const adj = {}; sp.forEach(s => { adj[s.id] = new Set(); });
+    const pieces = [], plan = [], frames = [], colliders = [], shutters = [];
+    const adj = { OUT: new Set() }; sp.forEach(s => { adj[s.id] = new Set(); });
     const link = (a, b) => { adj[a].add(b); adj[b].add(a); };
-    const doorCount = {};
+    const doorCount = {}, doorsOf = {};
 
-    [0, 1].forEach(L => {
-      const band = BANDS[L];
+    LEVELS.forEach(LV => {
+      const L = LV.id, band = LV.band;
       const lv = sp.filter(s => s.levels.includes(L));
       // 1. shared and exterior intervals on this level
       const intervals = [];
       lv.forEach((A, i) => {
-        edges(A.poly).forEach(([e0, e1]) => {
+        shapeEdges(A).forEach(([e0, e1]) => {
           const EL = len(sub(e1, e0));
           if (EL < 1e-6) return;
           const u = mul(sub(e1, e0), 1 / EL), cuts = [];
           lv.forEach((B, j) => {
             if (j === i) return;
-            edges(B.poly).forEach(([f0, f1]) => {
+            shapeEdges(B).forEach(([f0, f1]) => {
               if (Math.abs(cross(u, sub(f0, e0))) > 0.02 || Math.abs(cross(u, sub(f1, e0))) > 0.02) return;
               const t0 = dot(sub(f0, e0), u), t1 = dot(sub(f1, e0), u);
               const lo = Math.max(0, Math.min(t0, t1)), hi = Math.min(EL, Math.max(t0, t1));
@@ -346,7 +493,7 @@
           let t = 0;
           cuts.forEach(([lo, hi, j]) => {
             if (lo > t + 0.02) intervals.push({ a: A, b: null, p0: at(t), p1: at(lo) });
-            if (j > i) intervals.push({ a: A, b: lv[j], p0: at(Math.max(lo, t)), p1: at(hi) });
+            if (j > i && hi > t + 0.02) intervals.push({ a: A, b: lv[j], p0: at(Math.max(lo, t)), p1: at(hi) });
             t = Math.max(t, hi);
           });
           if (EL > t + 0.02) intervals.push({ a: A, b: null, p0: at(t), p1: at(EL) });
@@ -357,12 +504,15 @@
       // 2. doors on this level
       def.openings.filter(o => o.level === L).forEach(o => {
         const spec = OPENING[o.type], w = o.w || spec.w;
-        const iv = intervals.find(iv => iv.b && Math.abs(cross(iv.u, sub(o.at, iv.p0))) < 0.05 &&
-          dot(sub(o.at, iv.p0), iv.u) >= w / 2 - 0.02 && dot(sub(o.at, iv.p0), iv.u) <= iv.L - w / 2 + 0.02);
-        if (!iv) { errors.push(`${o.type} at (${rp(o.at)}) on level ${L} is not on a shared wall wide enough for it`); return; }
-        if (iv.a.kind === 'room' && iv.b.kind === 'room') errors.push(`door between two rooms (${iv.a.name} / ${iv.b.name}) is not allowed`);
+        const fits = iv => Math.abs(cross(iv.u, sub(o.at, iv.p0))) < 0.05 && dot(sub(o.at, iv.p0), iv.u) >= w / 2 - 0.02 && dot(sub(o.at, iv.p0), iv.u) <= iv.L - w / 2 + 0.02;
+        const iv = intervals.find(iv => (o.outside ? !iv.b : !!iv.b) && fits(iv));
+        if (!iv) { errors.push(`${o.type} at (${rp(o.at)}) on level ${L} is not on a ${o.outside ? 'outer' : 'shared'} wall wide enough for it`); return; }
+        const A = iv.a, B = iv.b;
+        if (B && A.kind === 'room' && B.kind === 'room' && !A.hub && !B.hub) errors.push(`door between two rooms (${A.name} / ${B.name}) is not allowed`);
         const c = dot(sub(o.at, iv.p0), iv.u);
         iv.openings.push({ ...o, w, s0: c - w / 2, s1: c + w / 2, dh: spec.h ? def[spec.h] : null });
+        if (o.type !== 'shutter') link(A.id, B ? B.id : 'OUT');
+        [A, B].forEach(x => { if (x && x.kind === 'room') { doorCount[x.id] = (doorCount[x.id] || 0) + 1; (doorsOf[x.id] = doorsOf[x.id] || []).push({ ...o, other: x === A ? (B ? B.id : 'OUT') : A.id }); } });
       });
 
       // 3. walls, railings, door frames
@@ -372,7 +522,7 @@
         if (s1 - s0 < 0.01 || z1 - z0 < 0.01) return;
         const piece = { p0: P(iv, s0), p1: P(iv, s1), z0, z1, type, ext0, ext1, level: L };
         pieces.push(piece);
-        colliders.push({ a: piece.p0, b: piece.p1, r: type === 'rail' ? 0.06 : T / 2, z0: type === 'rail' ? z0 - 1.0 : z0, z1 });
+        colliders.push({ a: piece.p0, b: piece.p1, r: T / 2, z0, z1 });
       };
       const rail = (iv, s0, s1, base) => {
         const z0 = base + 1.0;
@@ -380,427 +530,373 @@
         pieces.push({ p0: P(iv, s0), p1: P(iv, s1), z0, z1: z0 + 0.08, type: 'rail', level: L });
         colliders.push({ a: P(iv, s0), b: P(iv, s1), r: 0.06, z0: base, z1: base + 1.08 });
       };
-      intervals.forEach(iv => {
-        const A = iv.a, B = iv.b;
-        const fl = s => [floorAt(s, iv.p0), floorAt(s, iv.p1)];
-        if (!B) {
-          if (A.kind === 'air') { push(iv, 0, iv.L, band[0], A.top, 'wall', true, true); plan.push({ p0: iv.p0, p1: iv.p1, type: 'wall', level: L }); return; }
-          const lowA = Math.min(...fl(A)) - 0.2;
-          if (A.open === 'rail') {
-            rail(iv, 0, iv.L, floorAt(A, P(iv, iv.L / 2)));
-            plan.push({ p0: iv.p0, p1: iv.p1, type: 'rail', level: L });
-          } else {
-            push(iv, 0, iv.L, lowA, A.top, 'wall', true, true);
-            plan.push({ p0: iv.p0, p1: iv.p1, type: 'wall', level: L });
-          }
-          return;
-        }
-        const lowest = Math.min(...fl(A), ...fl(B)) - 0.2, highest = Math.max(A.top, B.top);
-        const openPair = (flowKind(A) && flowKind(B)) || A.inRoom === B.id || B.inRoom === A.id;
-        if (openPair) {
-          // walk the shared edge in ~1 m pieces so railings and ledges follow sloped stairs
-          const n = Math.max(1, Math.ceil(iv.L / 1));
-          let linked = false, anyRail = false;
-          for (let k = 0; k < n; k++) {
-            const s0 = iv.L * k / n, s1 = iv.L * (k + 1) / n, m = P(iv, (s0 + s1) / 2);
-            const fa = floorAt(A, m), fb = floorAt(B, m), base = Math.max(fa, fb), passTop = Math.min(A.top, B.top);
-            push(iv, s0, s1, lowest, base, 'wall', false, false);
-            push(iv, s0, s1, passTop, highest, 'wall', false, false);
-            if (Math.abs(fa - fb) > 0.35) { rail(iv, s0, s1, base); anyRail = true; }
-            else if (walkable(A) && walkable(B)) linked = true;
-          }
-          if (linked) link(A.id, B.id);
-          plan.push({ p0: iv.p0, p1: iv.p1, type: anyRail ? 'rail' : 'open', level: L });
-          return;
-        }
+      const onVoid = (A, iv) => A.voidPoly && edges(A.voidPoly).some(([a, b]) => segD(iv.p0, a, b) < 0.03 && segD(iv.p1, a, b) < 0.03);
+      const each1m = (iv, fn) => { const n = Math.max(1, Math.ceil(iv.L / 1)); for (let k = 0; k < n; k++) { const s0 = iv.L * k / n, s1 = iv.L * (k + 1) / n; fn(s0, s1, P(iv, (s0 + s1) / 2)); } };
+      // a wall with door holes cut into it
+      const wallWithDoors = (iv, lowest, highest, A, B) => {
         const ops = iv.openings.slice().sort((p, q) => p.s0 - q.s0);
         let s = 0;
         ops.forEach(o => {
-          const base = Math.max(floorAt(A, o.at), floorAt(B, o.at));
-          push(iv, s, o.s0, lowest, highest, 'wall', s === 0, false);
+          const base = Math.max(floorAt(A, o.at), B ? floorAt(B, o.at) : 0);
+          const bottom = o.outside ? Math.min(lowest, base - 0.2) : lowest;
+          push(iv, s, o.s0, bottom, highest, 'wall', s === 0, false);
           if (s < o.s0) plan.push({ p0: P(iv, s), p1: P(iv, o.s0), type: 'wall', level: L });
-          push(iv, o.s0, o.s1, lowest, base, 'wall', false, false);
+          push(iv, o.s0, o.s1, bottom, base, 'wall', false, false);
           if (o.dh) {
             push(iv, o.s0, o.s1, base + o.dh, highest, 'wall', false, false);
-            frames.push({ p0: P(iv, o.s0), p1: P(iv, o.s1), u: iv.u, base, dh: o.dh, w: o.w });
+            frames.push({ p0: P(iv, o.s0), p1: P(iv, o.s1), u: iv.u, base, dh: o.dh, w: o.w, level: L });
           }
-          plan.push({ p0: P(iv, o.s0), p1: P(iv, o.s1), type: 'door', level: L });
-          link(A.id, B.id);
-          [A, B].forEach(x => { if (x.kind === 'room') doorCount[x.id] = (doorCount[x.id] || 0) + 1; });
+          if (o.type === 'shutter') {
+            // half closed: the shutter comes down to 1 m above the floor, so nobody can get through
+            shutters.push({ p0: P(iv, o.s0), p1: P(iv, o.s1), z0: base + 1.0, z1: base + o.dh, level: L });
+            colliders.push({ a: P(iv, o.s0), b: P(iv, o.s1), r: 0.15, z0: base, z1: base + o.dh });
+          }
+          plan.push({ p0: P(iv, o.s0), p1: P(iv, o.s1), type: o.type === 'shutter' ? 'shutter' : o.type === 'gap' ? 'gap' : 'door', level: L });
           s = o.s1;
         });
         push(iv, s, iv.L, lowest, highest, 'wall', s === 0, true);
         if (s < iv.L) plan.push({ p0: P(iv, s), p1: iv.p1, type: 'wall', level: L });
+      };
+
+      intervals.forEach(iv => {
+        const A = iv.a, B = iv.b;
+        const fl = s => [floorAt(s, iv.p0), floorAt(s, iv.p1)];
+        if (!B) {
+          if (A.inRoom) {
+            // stairs inside a room: a solid side down to the room floor, a railing on top where it is raised
+            let anyRail = false;
+            each1m(iv, (s0, s1, m) => {
+              const f = floorAt(A, m), base = floorAt(A.room, m);
+              push(iv, s0, s1, base - 0.2, f, 'wall', false, false);
+              if (f - base > 0.35) { rail(iv, s0, s1, f); anyRail = true; }
+            });
+            plan.push({ p0: iv.p0, p1: iv.p1, type: anyRail ? 'rail' : 'open', level: L });
+            return;
+          }
+          if (A.open === 'rail' || onVoid(A, iv)) {
+            let any = false;
+            each1m(iv, (s0, s1, m) => {
+              const f = floorAt(A, m);
+              if (A.outdoor && Math.abs(f) < 0.4) return; // the low end opens onto the yard
+              rail(iv, s0, s1, f); any = true;
+            });
+            plan.push({ p0: iv.p0, p1: iv.p1, type: any ? 'rail' : 'open', level: L });
+            return;
+          }
+          if (A.open === 'cut') {
+            let any = false;
+            each1m(iv, (s0, s1, m) => { const f = floorAt(A, m); if (f > -0.4) return; push(iv, s0, s1, f - 0.2, 0.8, 'wall', false, false); any = true; });
+            plan.push({ p0: iv.p0, p1: iv.p1, type: any ? 'wall' : 'open', level: L });
+            return;
+          }
+          const lowA = Math.min(...fl(A)) - 0.2;
+          wallWithDoors(iv, lowA, A.top, A, null);
+          return;
+        }
+        const lowest = Math.min(...fl(A), ...fl(B)) - 0.2, highest = Math.max(A.top, B.top);
+        const sealed = (A.sealedFrom || []).includes(B.id) || (B.sealedFrom || []).includes(A.id);
+        const openTo = A.openTo === B.id || B.openTo === A.id;
+        const openPair = (flowKind(A) && flowKind(B) && !sealed) || A.inRoom === B.id || B.inRoom === A.id || (A.inRoom && A.inRoom === B.inRoom) || openTo;
+        if (openPair) {
+          let linked = false, anyRail = false;
+          each1m(iv, (s0, s1, m) => {
+            const fa = floorAt(A, m), fb = floorAt(B, m), base = Math.max(fa, fb), passTop = Math.min(A.top, B.top);
+            push(iv, s0, s1, lowest, base, 'wall', false, false);
+            if (!(A.inRoom || B.inRoom || openTo)) push(iv, s0, s1, passTop, highest, 'wall', false, false);
+            if (Math.abs(fa - fb) > 0.35) { rail(iv, s0, s1, base); anyRail = true; }
+            else linked = true;
+          });
+          if (linked) link(A.id, B.id);
+          plan.push({ p0: iv.p0, p1: iv.p1, type: anyRail ? 'rail' : 'open', level: L });
+          return;
+        }
+        wallWithDoors(iv, lowest, highest, A, B);
       });
 
-      // overlap check on this level
-      const xs = lv.flatMap(s => s.poly.map(p => p[0])), ys = lv.flatMap(s => s.poly.map(p => p[1]));
+      // overlap check on this level (stairs inside a room are furniture of that room)
+      const solid = lv.filter(s => !s.inRoom);
+      const xs = solid.flatMap(s => s.poly.map(p => p[0])), ys = solid.flatMap(s => s.poly.map(p => p[1]));
       outer: for (let y = Math.min(...ys) + 0.25; y < Math.max(...ys); y += 0.5) for (let x = Math.min(...xs) + 0.25; x < Math.max(...xs); x += 0.5) {
-        const hit = lv.filter(s => inPoly([x, y], s.poly));
+        const hit = solid.filter(s => inside(s, [x, y]));
         if (hit.length > 1) { errors.push(`level ${L}: overlap at (${x}, ${y}): ${hit.map(s => s.id).join(', ')}`); break outer; }
       }
+    });
+    (def.extraWalls || []).forEach(w => {
+      const piece = { p0: w.a, p1: w.b, z0: w.z0, z1: w.z1, type: 'wall', ext0: true, ext1: true, level: w.level };
+      pieces.push(piece); colliders.push({ a: w.a, b: w.b, r: T / 2, z0: w.z0, z1: w.z1 });
+      plan.push({ p0: w.a, p1: w.b, type: 'wall', level: w.level });
     });
 
     // 4. meshes
     const meshes = [];
     const yawOf = (a, b) => Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI;
-    const M = (shape, name, folder, pos, size, yaw, mat) => meshes.push({ shape, name, folder, pos: pos.map(round), size: size.map(round), yaw: round(yaw || 0), mat });
+    const M = (shape, name, folder, pos, size, yaw, mat, level) => meshes.push({ shape, name, folder, pos: pos.map(round), size: size.map(round), yaw: round(yaw || 0), mat, level });
     pieces.forEach((p, i) => {
       const u = norm(sub(p.p1, p.p0));
       const a = p.ext0 ? sub(p.p0, mul(u, T / 2)) : p.p0, b = p.ext1 ? add(p.p1, mul(u, T / 2)) : p.p1;
       const c = lerp(a, b, 0.5), Lp = len(sub(b, a));
-      M('cube', `${p.type === 'rail' ? 'Rail' : 'Wall'}_${i}`, (p.level ? 'Upper/' : '') + (p.type === 'wall' ? 'Walls' : 'Railings'),
-        [c[0], c[1], (p.z0 + p.z1) / 2], [Lp, p.type === 'rail' ? 0.08 : T, p.z1 - p.z0], yawOf(a, b), p.type === 'rail' ? 'rail' : 'wall');
-      if (p.type === 'rail') M('cube', `RailPost_${i}`, (p.level ? 'Upper/' : '') + 'Railings', [a[0], a[1], p.z0 - 0.46], [0.06, 0.06, 1.0], 0, 'rail');
+      M('cube', `${p.type === 'rail' ? 'Rail' : 'Wall'}_${i}`, p.type === 'wall' ? 'Walls' : 'Railings',
+        [c[0], c[1], (p.z0 + p.z1) / 2], [Lp, p.type === 'rail' ? 0.08 : T, p.z1 - p.z0], yawOf(a, b), p.type === 'rail' ? 'rail' : 'wall', p.level);
+      if (p.type === 'rail') M('cube', `RailPost_${i}`, 'Railings', [a[0], a[1], p.z0 - 0.46], [0.06, 0.06, 1.0], 0, 'rail', p.level);
     });
     frames.forEach((f, i) => {
       const c = lerp(f.p0, f.p1, 0.5), yaw = yawOf(f.p0, f.p1), F = T + 0.06;
-      M('cube', `DoorFrame_${i}_Top`, 'DoorFrames', [c[0], c[1], f.base + f.dh + 0.06], [f.w + 0.24, F, 0.12], yaw, 'frame');
+      M('cube', `DoorFrame_${i}_Top`, 'DoorFrames', [c[0], c[1], f.base + f.dh + 0.06], [f.w + 0.24, F, 0.12], yaw, 'frame', f.level);
       [-1, 1].forEach(sg => {
         const q = add(c, mul(f.u, sg * (f.w / 2 + 0.06)));
-        M('cube', `DoorFrame_${i}_Post${sg > 0 ? 'R' : 'L'}`, 'DoorFrames', [q[0], q[1], f.base + f.dh / 2], [0.12, F, f.dh], yaw, 'frame');
+        M('cube', `DoorFrame_${i}_Post${sg > 0 ? 'R' : 'L'}`, 'DoorFrames', [q[0], q[1], f.base + f.dh / 2], [0.12, F, f.dh], yaw, 'frame', f.level);
       });
     });
+    shutters.forEach((s, i) => { const c = lerp(s.p0, s.p1, 0.5); M('cube', `Shutter_${i}`, 'Garage', [c[0], c[1], (s.z0 + s.z1) / 2], [len(sub(s.p1, s.p0)), 0.12, s.z1 - s.z0], yawOf(s.p0, s.p1), 'shutter', s.level); });
     sp.filter(s => s.kind === 'stairs').forEach(s => {
-      const N = Math.ceil(Math.abs(s.h1 - s.h0) / 0.18), lo = Math.min(s.h0, s.h1) - 0.2;
-      if (!N) { const c = lerp(s.from, s.to, 0.5); M('cube', `${s.id}_Landing`, 'Stairs', [c[0], c[1], (lo + s.h0) / 2], [s.L + 0.01, s.width, s.h0 - lo], yawOf(s.from, s.to), 'step'); return; }
+      const N = Math.ceil(Math.abs(s.h1 - s.h0) / 0.18), lo = s.inRoom ? s.room.floor - 0.2 : s.open === 'rail' ? null : Math.min(s.h0, s.h1) - 0.2;
+      const lv = s.levels[0], mat = s.open ? 'stone' : 'stair';
+      if (!N) { const c = lerp(s.from, s.to, 0.5), b = lo === null ? s.h0 - 0.4 : lo; M('cube', `${s.id}_Landing`, 'Stairs', [c[0], c[1], (b + s.h0) / 2], [s.L + 0.01, s.width, s.h0 - b], yawOf(s.from, s.to), mat, lv); return; }
       for (let k = 0; k < N; k++) {
         const f = pathFrame(s, s.L * (k + 0.5) / N), c = f.p;
-        const topZ = s.h0 + (s.h1 - s.h0) * ((s.h1 > s.h0 ? k + 1 : k) / N);
-        // on a curve, deepen each step a little so the outer edge has no gaps
-        M('cube', `${s.id}_Step${k}`, 'Stairs', [c[0], c[1], (lo + topZ) / 2], [s.L / N * (s.path ? 1.3 : 1) + 0.01, s.width, topZ - lo], Math.atan2(f.t[1], f.t[0]) * 180 / Math.PI, 'step');
+        const topZ = s.h0 + (s.h1 - s.h0) * ((s.h1 > s.h0 ? k + 1 : k) / N), b = lo === null ? topZ - 0.35 : lo;
+        M('cube', `${s.id}_Step${k}`, 'Stairs', [c[0], c[1], (b + topZ) / 2], [s.L / N * (s.path ? 1.35 : 1) + 0.01, s.width, topZ - b], Math.atan2(f.t[1], f.t[0]) * 180 / Math.PI, mat, lv);
       }
+      if (s.roof) M('cube', `${s.id}_Roof`, 'Stairs', [(s.from[0] + s.to[0]) / 2, (s.from[1] + s.to[1]) / 2, s.top + 0.05], [s.L + T, s.width + T, 0.1], yawOf(s.from, s.to), 'ceiling', 0);
+      if (s.gate) M('cube', `${s.id}_Gate`, 'Gates', [s.gate[0], s.gate[1], s.h0 + 1.3], [s.width - 0.2, 0.08, 2.6], 0, 'gate', 1);
     });
 
-    // one flat roof over the ground floor (inside FOOT); holes where rooms rise above it (Main Hall, Cinema)
-    const roofHoles = sp.filter(s => s.kind === 'room' && s.levels.includes(0) && s.top > SPLIT + 0.01);
-    const roofAt = p => inPoly(p, FOOT) && !roofHoles.some(s => inPoly(p, s.ceil || s.poly));
-    // support columns under upper floors wherever nothing solid stands below (no roof, no room)
-    const solidBelow = p => roofAt(p) || roofHoles.some(s => inPoly(p, s.ceil || s.poly)) || sp.some(s => s.levels.includes(0) && !s.open && s.kind !== 'air' && inPoly(p, s.poly));
-    const edgeD = (p, poly) => Math.min(...edges(poly).map(([a, b]) => segD(p, a, b)));
-    const colPts = [];
-    sp.filter(s => s.levels.length === 1 && s.levels[0] === 1 && walkable(s)).forEach(s => {
-      const cand = [];
-      if (s.path) {
-        edges(s.path).slice(0, -1).forEach(([a, b]) => {
-          const Ls = len(sub(b, a)), u = norm(sub(b, a)), n = perp(u);
-          for (let t = 0; t <= Ls + 0.01; t += Math.max(2, Ls / Math.ceil(Ls / 4))) {
-            const c = add(a, mul(u, t));
-            cand.push(add(c, mul(n, s.width / 2 - 0.35)), sub(c, mul(n, s.width / 2 - 0.35)));
+    // props: every room's furniture, machines, vents, switches (v3)
+    const P3 = (room, at) => [at[0], at[1], room === 'OUT' ? 0 : floorAt(byId[room], at)];
+    const C = (at, r, z0, z1) => colliders.push({ a: at, b: at, r, z0, z1 });
+    const box = (name, folder, at, z, size, yaw, mat, lv, col) => { M('cube', name, folder, [at[0], at[1], z + size[2] / 2], size, yaw, mat, lv); if (col) C(at, col, z, z + size[2]); };
+    const cyl = (name, folder, at, z, d, h, mat, lv, col) => { M('cylinder', name, folder, [at[0], at[1], z + h / 2], [d, d, h], 0, mat, lv); if (col) C(at, col, z, z + h); };
+    const lvOf = id => id === 'OUT' ? 0 : byId[id].levels[0];
+    const sofa = (name, folder, at, z, yaw, lv) => { box(name, folder, at, z, [3.0, 1.0, 0.5], yaw, 'velvet', lv, 0.9); const b = [at[0] - Math.sin(yaw * Math.PI / 180) * 0.4, at[1] + Math.cos(yaw * Math.PI / 180) * 0.4]; box(name + '_Back', folder, b, z + 0.5, [3.0, 0.25, 0.5], yaw, 'velvet', lv); };
+
+    // Grand Hall: big chandelier hanging in the open middle, red runner from the door, statues, sofas under the gallery
+    cyl('Hall_Chandelier', 'Props/Hall', [36, 22], 3.7, 3.2, 0.8, 'gold', 0); cyl('Hall_ChandelierLight', 'Props/Hall', [36, 22], 3.5, 2.0, 0.25, 'lamp', 0);
+    cyl('UH_Rug', 'Props/UpperHall', [36, 20], 5, 6, 0.02, 'rug', 1);
+    sofa('UH_SofaA', 'Props/UpperHall', [36, 16.5], 5, 0, 1); sofa('UH_SofaB', 'Props/UpperHall', [36, 23.5], 5, 180, 1);
+    cyl('UH_Chandelier', 'Props/UpperHall', [36, 20], 8.6, 3, 0.7, 'gold', 1); cyl('UH_ChandelierLight', 'Props/UpperHall', [36, 20], 8.4, 1.8, 0.25, 'lamp', 1);
+    box('Hall_Runner', 'Props/Hall', [36, 33.5], 0, [3, 5, 0.02], 0, 'rug', 0);
+    box('Hall_Rug', 'Props/Hall', [36, 22], 0, [6, 5, 0.02], 0, 'rug', 0);
+    sofa('Hall_SofaW', 'Props/Hall', [32.5, 3.5], 0, 180, 0); sofa('Hall_SofaE', 'Props/Hall', [39.5, 3.5], 0, 180, 0);
+    [[24, 13], [48, 13]].forEach(([x, y], i) => { cyl(`Hall_Plinth${i}`, 'Props/Hall', [x, y], 0, 0.9, 1.0, 'marble', 0, 0.5); M('sphere', `Hall_Statue${i}`, 'Props/Hall', [x, y, 1.8], [0.6, 0.6, 1.6], 0, 'marble', 0); });
+    // Cinema: screen on the west wall, seat rows on steps facing west
+    {
+      // 21:9 screen on the east wall at the low (basement) end: 14 m wide, 6 m tall
+      box('Cinema_Screen', 'Props/Cinema', [21.7, 9], -3.2, [0.12, 14, 6], 0, 'bigscreen', 0);
+      const s = byId.CIN.slope;
+      for (let k = 0; k < s.steps; k++) {
+        const d = s.L * (k + 0.55) / s.steps, z = s.h0 + (s.h1 - s.h0) * (k + 0.5) / s.steps;
+        [[-6, -0.8], [0.8, 6]].forEach(([t0, t1], side) => {
+          const pts = []; for (let t = t0; t <= t1 + 0.01; t += 0.5) pts.push(add(add(s.from, mul(s.n, t)), mul(s.u, d - s.curve * (t / s.half) ** 2)));
+          for (let i = 0; i + 1 < pts.length; i += 2) {
+            const a = pts[i], b = pts[Math.min(i + 2, pts.length - 1)], c = lerp(a, b, 0.5);
+            M('cube', `Cinema_Seat${k}_${side}_${i}`, 'Props/Cinema', [c[0], c[1], z + 0.25], [len(sub(b, a)), 0.7, 0.5], yawOf(a, b), 'velvet', 0);
+            colliders.push({ a, b, r: 0.35, z0: z, z1: z + 1 });
           }
         });
-      } else {
-        s.poly.forEach(v => { const c = centroid(s.poly), d = norm(sub(c, v)); cand.push(add(v, mul(d, 0.6))); });
-        const xs = s.poly.map(p => p[0]), ys = s.poly.map(p => p[1]);
-        for (let y = Math.ceil(Math.min(...ys) / 4) * 4; y < Math.max(...ys); y += 4) for (let x = Math.ceil(Math.min(...xs) / 4) * 4; x < Math.max(...xs); x += 4) {
-          if (inPoly([x, y], s.poly) && edgeD([x, y], s.poly) > 0.5) cand.push([x, y]);
+      }
+    }
+    // Discussion room: projector wall (west), long table, desk with the player map
+    box('Disc_ProjectorWall', 'Props/Discussion', [2.3, 27.5], 1.0, [0.06, 9, 3.0], 0, 'bigscreen', 0);
+    box('Disc_Projector', 'Props/Discussion', [12, 27.5], 4.1, [0.6, 0.6, 0.3], 0, 'console', 0);
+    box('Disc_Table', 'Props/Discussion', [12, 27.5], 0, [9, 2.4, 0.78], 0, 'darkwood', 0, 1.3);
+    box('Disc_Desk', 'Props/Discussion', [17, 32.4], 0, [3.2, 1.0, 0.8], 0, 'darkwood', 0, 0.6);
+    box('Disc_DeskScreen', 'Props/Discussion', [17, 32.6], 0.8, [1.6, 0.08, 0.6], 0, 'screen', 0);
+    // Vault: round vault door in the middle, shop counters, lockers, gold
+    cyl('Vault_Ring', 'Props/Vault', [60, 9], 0, 5, 0.3, 'steel', 0, 2.5);
+    M('cylinder', 'Vault_Door', 'Props/Vault', [60, 9, 1.4], [2.6, 2.6, 2.2], 0, 'steel', 0);
+    box('Vault_PlayerShop', 'Props/Vault', [53.5, 6], 0, [0.9, 5, 1.05], 0, 'darkwood', 0, 0.5);
+    box('Vault_DemonShop', 'Props/Vault', [66.5, 6], 0, [0.9, 5, 1.05], 0, 'velvet', 0, 0.5);
+    for (let i = 0; i < 5; i++) box(`Vault_Locker${i}`, 'Props/Vault', [56 + i * 1.3, 2.5], 0, [1.2, 0.6, 2.2], 0, 'steel', 0, 0.4);
+    // Kitchen: counters, island, stove, fridge, pots (props to hide as)
+    box('Kitchen_CounterE', 'Props/Kitchen', [69.3, 27.5], 0, [0.8, 10, 0.95], 0, 'marble', 0, 0.4);
+    box('Kitchen_CounterS', 'Props/Kitchen', [60, 33.3], 0, [12, 0.8, 0.95], 0, 'marble', 0, 0.4);
+    box('Kitchen_Island', 'Props/Kitchen', [60, 27.5], 0, [5, 2, 0.95], 0, 'darkwood', 0, 1.2);
+    box('Kitchen_Stove', 'Props/Kitchen', [64, 21.6], 0, [2.4, 0.8, 0.95], 0, 'metal', 0, 0.5);
+    box('Kitchen_Fridge', 'Props/Kitchen', [67.5, 21.7], 0, [1.2, 0.8, 2.1], 0, 'steel', 0, 0.6);
+    [[58.5, 27.5], [61.5, 27.9], [54, 32]].forEach(([x, y], i) => cyl(`Kitchen_Pot${i}`, 'Props/Kitchen', [x, y], i < 2 ? 0.95 : 0, 0.45, 0.4, 'metal', 0));
+    // Gallery room: paintings, busts, red carpet
+    box('Gallery_Carpet', 'Props/Gallery', [36, 32], 5, [12, 3, 0.02], 0, 'rug', 1);
+    [[32, 35.7], [36, 35.7], [40, 35.7]].forEach(([x, y], i) => box(`Gallery_Painting${i}`, 'Props/Gallery', [x, y], 6, [2.2, 0.08, 1.6], 0, 'gold', 1));
+    [[31, 29.5], [41, 29.5]].forEach(([x, y], i) => { cyl(`Gallery_Plinth${i}`, 'Props/Gallery', [x, y], 5, 0.8, 1.0, 'marble', 1, 0.45); M('sphere', `Gallery_Bust${i}`, 'Props/Gallery', [x, y, 6.4], [0.6, 0.6, 0.8], 0, 'marble', 1); });
+    // Pool: water, loungers; Security: camera wall, consoles; Comms: radios; Lounge: sofas, books
+    const poolWater = rrect(5, 4.5, 19, 13.5, 1.5);
+    [[6, 15], [9, 15], [12, 15], [15, 15]].forEach(([x, y], i) => box(`Pool_Lounger${i}`, 'Props/Pool', [x, y], 5, [2, 0.8, 0.4], 0, 'tile', 1, 0.5));
+    box('Sec_CameraWall', 'Props/Security', [5.3, 27.5], 6.0, [0.08, 10, 2.4], 0, 'screen', 1);
+    box('Sec_Console', 'Props/Security', [8, 27.5], 5, [1.0, 8, 1.0], 0, 'console', 1, 0.6);
+    box('Sec_LockPanel', 'Props/Security', [14, 33.7], 6.2, [1.2, 0.1, 0.8], 0, 'switch', 1);
+    box('Comms_Radio', 'Props/Comms', [60, 2.6], 5, [8, 0.8, 1.1], 0, 'console', 1, 0.5);
+    box('Comms_RadioScreen', 'Props/Comms', [60, 2.3], 6.1, [7, 0.08, 0.9], 0, 'screen', 1);
+    box('Comms_Desk', 'Props/Comms', [60, 9], 5, [6, 1.4, 0.8], 0, 'darkwood', 1, 0.8);
+    sofa('Lounge_Sofa', 'Props/Lounge', [58, 27.5], 5, 0, 1);
+    for (let i = 0; i < 4; i++) box(`Lounge_Books${i}`, 'Props/Lounge', [53 + i * 3.2, 33.6], 5, [2.6, 0.5, 2.4], 0, 'darkwood', 1, 0.3);
+    // Porch: benches
+    [[32, 39], [40, 39]].forEach(([x, y], i) => box(`Entry_Bench${i}`, 'Props/Entry', [x, y], 0, [0.6, 2.2, 0.45], 0, 'darkwood', 0, 0.4));
+    // Basement: switch board (one switch per room), reactor core, boiler tanks, garage cars
+    box('Elec_SwitchBoard', 'Props/Electrical', [28, 17.65], -4 + 0.9, [7, 0.3, 1.6], 0, 'panel', -1, 0);
+    colliders.push({ a: [24.5, 17.65], b: [31.5, 17.65], r: 0.3, z0: -4, z1: -2 });
+    const switches = def.switchRooms.map((id, k) => ({ room: id, at: [24.8 + k * 0.45, 17.4] }));
+    switches.forEach(s => box(`Elec_Switch_${s.room}`, 'Props/Electrical', s.at, -2.9, [0.35, 0.12, 0.5], 0, 'switch', -1));
+    cyl('Reactor_Core', 'Props/Reactor', [36, 6.5], -4, 4.4, 3.0, 'reactor', -1);
+    [-3.4, -2.6, -1.8].forEach((z, k) => cyl(`Reactor_Ring${k}`, 'Props/Reactor', [36, 6.5], z, 5.4, 0.2, 'metal', -1));
+    [[26, 5], [46, 5]].forEach(([x, y], i) => box(`Reactor_Console${i}`, 'Props/Reactor', [x, y], -4, [3, 1, 1.1], 0, 'console', -1, 0.8));
+    [[42.5, 16], [48, 16]].forEach(([x, y], i) => cyl(`Boiler_Tank${i}`, 'Props/Boiler', [x, y], -4, 2, 3.0, 'metal', -1, 1.1));
+    box('Boiler_Furnace', 'Props/Boiler', [45.5, 16.8], -4, [2, 1.2, 2.4], 0, 'panel', -1, 0.8);
+    const car = (tag, c, mat) => {
+      box(`Car${tag}_Body`, 'Props/Garage', c, -4 + 0.25, [2.0, 4.6, 0.7], 0, mat, -1, 1.6);
+      box(`Car${tag}_Cabin`, 'Props/Garage', [c[0], c[1] - 0.2], -4 + 0.95, [1.5, 1.9, 0.45], 0, 'glass', -1);
+      [[-0.95, -1.5], [0.95, -1.5], [-0.95, 1.5], [0.95, 1.5]].forEach(([dx, dy], k) => M('cylinder', `Car${tag}_Wheel${k}`, 'Props/Garage', [c[0] + dx, c[1] + dy, -4 + 0.34], [0.68, 0.68, 0.3], 0, 'tyre', -1));
+    };
+    car('A', [9, 26.5], 'car'); car('B', [14, 26.5], 'steel');
+    box('Garage_Bench', 'Props/Garage', [12, 33.4], -4, [8, 0.8, 0.95], 0, 'metal', -1, 0.5);
+    // Terrace: helipad with an H, the chopper, an antenna mast
+    {
+      const h = def.helipad.at;
+      cyl('Helipad', 'Props/Terrace', h, 10, def.helipad.r * 2, 0.06, 'helipad', 2);
+      box('Helipad_H1', 'Props/Terrace', [h[0] - 1.5, h[1]], 10.06, [0.5, 4, 0.02], 0, 'hmark', 2);
+      box('Helipad_H2', 'Props/Terrace', [h[0] + 1.5, h[1]], 10.06, [0.5, 4, 0.02], 0, 'hmark', 2);
+      box('Helipad_H3', 'Props/Terrace', h, 10.06, [3, 0.5, 0.02], 0, 'hmark', 2);
+      M('sphere', 'Chopper_Body', 'Props/Terrace', [h[0], h[1] - 4, 11.4], [2.6, 4.6, 2.4], 0, 'chopper', 2);
+      box('Chopper_Tail', 'Props/Terrace', [h[0], h[1] - 8], 11.6, [0.4, 4.6, 0.5], 0, 'chopper', 2);
+      box('Chopper_Rotor', 'Props/Terrace', [h[0], h[1] - 4], 12.75, [11, 0.3, 0.06], 30, 'rotor', 2);
+      [-1, 1].forEach(sg => box(`Chopper_Skid${sg}`, 'Props/Terrace', [h[0] + sg * 1.2, h[1] - 4], 10.1, [0.15, 4, 0.15], 0, 'metal', 2));
+      C([h[0], h[1] - 5], 2.2, 10, 12.5);
+      cyl('Terrace_Mast', 'Props/Terrace', [66, 6], 10, 0.25, 6, 'metal', 2, 0.3);
+    }
+    // machines, vents
+    (def.machines || []).forEach(m => {
+      const [x, y, z] = P3(m.room, m.at), lv = lvOf(m.room);
+      box(`Machine_${m.room}`, 'Machines', [x, y], z, [1.3, 0.9, 1.4], 0, 'machine', lv, 0.75);
+      box(`Machine_${m.room}_Top`, 'Machines', [x, y], z + 1.4, [0.9, 0.6, 0.25], 0, 'lamp', lv);
+    });
+    (def.vents || []).forEach(v => { const [x, y, z] = P3(v.room, v.at); box(`Vent_${v.room}`, 'Vents', [x, y], z + 0.01, [1.0, 1.0, 0.04], 0, 'vent', lvOf(v.room)); });
+
+    // outside: paths, courtyard ring and fountain, gate, pines, graves, fences, campfire
+    const pathStrips = [];
+    const pathLines = SITE.paths.concat([SITE.pathLoop.concat([SITE.pathLoop[0]])]);
+    pathLines.forEach((pl, j) => pl.slice(0, -1).forEach((a, i) => {
+      const b = pl[i + 1], c = lerp(a, b, 0.5), L = len(sub(b, a));
+      M('cube', `Path_${j}_${i}`, 'Outside/Paths', [c[0], c[1], 0.01], [L + SITE.pathWidth * 0.5, SITE.pathWidth, 0.04], yawOf(a, b), 'path', 0);
+      pathStrips.push({ a, b });
+    }));
+    {
+      const { c, r, w } = SITE.ring, N = 36;
+      for (let k = 0; k < N; k++) {
+        const a0 = 2 * Math.PI * k / N, a1 = 2 * Math.PI * (k + 1) / N, p0 = [c[0] + r * Math.cos(a0), c[1] + r * Math.sin(a0)], p1 = [c[0] + r * Math.cos(a1), c[1] + r * Math.sin(a1)], m = lerp(p0, p1, 0.5);
+        M('cube', `Courtyard_${k}`, 'Outside/Courtyard', [m[0], m[1], 0.012], [len(sub(p1, p0)) + 0.3, w, 0.04], yawOf(p0, p1), 'path', 0);
+      }
+      const f = SITE.fountain;
+      cyl('Fountain_Basin', 'Outside/Courtyard', f.at, 0, f.r * 2, 0.6, 'stone', 0, f.r);
+      cyl('Fountain_Water', 'Outside/Courtyard', f.at, 0.4, f.r * 2 - 0.4, 0.22, 'water', 0);
+      cyl('Fountain_Column', 'Outside/Courtyard', f.at, 0.6, 0.6, 1.6, 'stone', 0);
+      cyl('Fountain_Bowl', 'Outside/Courtyard', f.at, 2.2, 1.8, 0.3, 'stone', 0);
+      SITE.gate.forEach((g, i) => box(`Gate_Post${i}`, 'Outside/Courtyard', g, 0, [0.8, 0.8, 2.6], 0, 'stone', 0, 0.5));
+      SITE.lamps.forEach((p, i) => { cyl(`Lamp_Post${i}`, 'Outside/Courtyard', p, 0, 0.18, 3.2, 'metal', 0, 0.2); box(`Lamp_${i}`, 'Outside/Courtyard', p, 3.2, [0.45, 0.45, 0.5], 0, 'lamp', 0); });
+    }
+    SITE.trees.forEach((t, i) => {
+      const s = 0.8 + ((i * 37) % 10) / 20;
+      cyl(`Pine_${i}_Trunk`, 'Outside/Trees', t, 0, 0.7 * s, 3 * s, 'bark', 0, 0.45);
+      [[4.4, 2.4, 4.2], [3.4, 4.6, 3.8], [2.2, 6.8, 3.2]].forEach(([d, z, h], k) => M('cone', `Pine_${i}_C${k}`, 'Outside/Trees', [t[0], t[1], z * s + h * s / 2], [d * s, d * s, h * s], 0, k === 2 ? 'snow' : 'pine', 0));
+    });
+    SITE.graves.forEach((g, i) => {
+      box(`Grave_${i}_Stone`, 'Outside/Graves', g.at, 0, [0.8, 0.22, 1.0], g.rot, 'grave', 0, 0.45);
+      const m2 = add(g.at, [Math.sin(g.rot * Math.PI / 180) * -1, Math.cos(g.rot * Math.PI / 180) * 1.1]);
+      box(`Grave_${i}_Mound`, 'Outside/Graves', m2, 0, [0.9, 1.8, 0.16], g.rot, 'dirt', 0);
+    });
+    SITE.fences.forEach((f, j) => f.slice(0, -1).forEach((a, i) => {
+      const b = f[i + 1], c = lerp(a, b, 0.5);
+      M('cube', `Fence_${j}_${i}`, 'Outside/Fences', [c[0], c[1], 0.6], [len(sub(b, a)), 0.5, 1.2], yawOf(a, b), 'stone', 0);
+      colliders.push({ a, b, r: 0.3, z0: 0, z1: 1.2 });
+    }));
+    {
+      const c = SITE.campfire;
+      cyl('Campfire_Ring', 'Outside/Campfire', c, 0, 2.2, 0.3, 'stone', 0, 1.0);
+      M('cone', 'Campfire_Fire', 'Outside/Campfire', [c[0], c[1], 0.9], [1.1, 1.1, 1.2], 0, 'fire', 0);
+      [0, 120, 240].forEach((a, k) => { const p = add(c, [Math.cos(a * Math.PI / 180) * 3, Math.sin(a * Math.PI / 180) * 3]); box(`Campfire_Log${k}`, 'Outside/Campfire', p, 0, [2.2, 0.5, 0.45], a + 90, 'log', 0, 0.5); });
+    }
+    {
+      const tp = tunnelPortal();
+      if (tp) {
+        const n = perp(tp.u), z = tp.z;
+        // a stone portal set into the mountain face: pillars, arch, dark mouth, and a retaining wall either side
+        [-1, 1].forEach((sg, k) => { const q = add(tp.at, mul(n, sg * 2.8)); M('cube', `Tunnel_Pillar${k}`, 'Outside/Railway', [q[0], q[1], z + 2.4], [2, 1.4, 6.8], tp.yaw + 90, 'stone', 0); });
+        M('cube', 'Tunnel_Arch', 'Outside/Railway', [tp.at[0], tp.at[1], z + 6.4], [2, 7, 1.4], tp.yaw, 'stone', 0);
+        const back = add(tp.at, mul(tp.u, -1.4));
+        M('cube', 'Tunnel_Mouth', 'Outside/Railway', [back[0], back[1], z + 2.5], [0.4, 4.4, 5.8], tp.yaw, 'vent', 0);
+        const wall = add(tp.at, mul(tp.u, -3));
+        M('cube', 'Tunnel_Wall', 'Outside/Railway', [wall[0], wall[1], z + 4.5], [3, 22, 12], tp.yaw, 'stone', 0);
+      }
+    }
+    if (SITE.platform) {
+      const { a: pa, b: pb, w } = SITE.platform, c = lerp(pa, pb, 0.5);
+      M('cube', 'Rail_Platform', 'Outside/Railway', [c[0], c[1], 0.45], [len(sub(pb, pa)), w, 0.9], yawOf(pa, pb), 'stone', 0);
+      colliders.push({ a: pa, b: pb, r: w / 2, z0: 0, z1: 0.9 });
+    }
+    // exterior dressing from the blueprint's exterior view: lit windows, slate roofs, corner towers with spires
+    {
+      const openAt = (p, lv) => def.openings.some(o => o.level === lv && len(sub(o.at, p)) < 2.2);
+      const facades = [ // [a, b, outward normal]
+        [[4, 34], [20, 34], [0, 1]], [[52, 34], [68, 34], [0, 1]], [[22, 36], [31, 36], [0, 1]], [[41, 36], [50, 36], [0, 1]],
+        [[4, 2], [20, 2], [0, -1]], [[52, 2], [68, 2], [0, -1]], [[24, 0], [48, 0], [0, -1]],
+        [[2, 5], [2, 31], [-1, 0]], [[70, 5], [70, 31], [1, 0]],
+      ];
+      let wi = 0;
+      facades.forEach(([a, b, n]) => {
+        const L = len(sub(b, a)), cnt = Math.floor(L / 3.6), u = norm(sub(b, a));
+        for (let k = 0; k <= cnt; k++) {
+          const p = add(add(a, mul(u, (L * k) / Math.max(1, cnt))), mul(n, 0.14));
+          [[0, 1.2], [1, 6.2]].forEach(([lv, z]) => { if (!openAt(p, lv)) M('cube', `Window_${wi++}`, 'Exterior/Windows', [p[0], p[1], z + 1.1], [1.1, 0.06, 2.2], yawOf(a, b), 'window', lv); });
         }
+      });
+      // slate roofs over the south of the wings (stepped, like a mansard)
+      [[8, 22, 22, 34], [50, 22, 64, 34]].forEach(([x0, y0, x1, y1], i) => [0, 1, 2, 3].forEach(k => {
+        const ins = k * 1.6;
+        M('cube', `Roof_${i}_${k}`, 'Exterior/Roofs', [(x0 + x1) / 2, (y0 + y1) / 2, 9.7 + k * 0.9 + 0.45], [x1 - x0 - 2 * ins, y1 - y0 - 2 * ins, 0.9], 0, 'slate', 2);
+      }));
+      // dormers on those roofs, facing south
+      [[12, 33], [18, 33], [54, 33], [60, 33]].forEach((p, i) => { M('cube', `Dormer_${i}`, 'Exterior/Roofs', [p[0], p[1] - 1, 10.6], [2, 1.6, 1.8], 0, 'facade', 2); M('cone', `DormerCap_${i}`, 'Exterior/Roofs', [p[0], p[1] - 1, 12.0], [2.4, 2.4, 1.2], 0, 'slate', 2); });
+      // corner towers with spires (decoration only, not walkable)
+      [[1, 1], [71, 1], [1, 35], [71, 35]].forEach((p, i) => {
+        M('cylinder', `Tower_${i}`, 'Exterior/Towers', [p[0], p[1], 13 / 2 + 0.5], [4.2, 4.2, 13], 0, 'facade', 2);
+        colliders.push({ a: p, b: p, r: 2.1, z0: -0.2, z1: 13.5 });
+        M('cone', `Spire_${i}`, 'Exterior/Towers', [p[0], p[1], 13.5 + 3], [4.8, 4.8, 6], 0, 'slate', 2);
+      });
+      // front pavilion over the porch: a steep roof and a spire, like the blueprint's centre tower
+      M('cube', 'Porch_Roof', 'Exterior/Roofs', [36, 40, 5.0], [11, 9, 1.0], 0, 'slate', 1);
+      M('cone', 'Porch_Spire', 'Exterior/Roofs', [36, 40, 7.5], [6, 6, 4], 0, 'slate', 1);
+    }
+
+    // columns: under the balcony and the outdoor stair wherever nothing solid stands below
+    const columns = [];
+    const solidBelow = (p, z) => sp.some(s => s !== undefined && s.kind !== 'stairs' && !s.open && s.top <= z + 0.3 && s.top >= z - 0.6 && inPoly(p, s.poly));
+    sp.filter(s => s.columns).forEach(s => {
+      const cand = [];
+      if (s.kind === 'stairs') {
+        for (let d = 3; d < s.L - 0.5; d += 3) [-1, 1].forEach(sg => cand.push(add(add(s.from, mul(s.u, d)), mul(s.n, sg * (s.width / 2 - 0.3)))));
+      } else {
+        edges(s.poly).forEach(([a, b]) => {
+          const L = len(sub(b, a)); if (L < 1.5) return;
+          const u = norm(sub(b, a)); let n = perp(u); if (!inPoly(add(lerp(a, b, 0.5), mul(n, 0.1)), s.poly)) n = mul(n, -1);
+          for (let t = 0.6; t <= L - 0.6 + 1e-6; t += Math.max(3, (L - 1.2) / Math.ceil((L - 1.2) / 4.5))) cand.push(add(add(a, mul(u, t)), mul(n, 0.35)));
+        });
       }
       cand.forEach(p => {
-        if (!solidBelow(p) && colPts.every(q => len(sub(p, q)) > 2.2) && def.openings.every(o => len(sub(o.at, p)) > 2)) colPts.push(p);
+        const z = floorAt(s, p);
+        if (z < 1 || solidBelow(p, z) || columns.some(q => len(sub(p, q.at)) < 2.5)) return;
+        if (def.openings.some(o => len(sub(o.at, p)) < 1.6)) return;
+        columns.push({ at: p, z });
       });
     });
-    colPts.forEach((p, i) => {
-      M('cube', `Column_${i}`, 'Columns', [p[0], p[1], (SPLIT - 0.4) / 2], [0.45, 0.45, SPLIT + 0.4], 0, 'beam');
-      colliders.push({ a: p, b: p, r: 0.25, z0: -0.4, z1: SPLIT });
-    });
+    columns.forEach((c, i) => { cyl(`Column_${i}`, 'Columns', c.at, -0.2, 0.45, c.z - 0.2 + 0.2, 'beam', 0, 0.25); });
 
-    // ground plane around the station (rows of tiles), leaving the sunken Reactor area open
-    let groundRect;
-    {
-      const xs = sp.flatMap(s => s.poly.map(p => p[0])), ys = sp.flatMap(s => s.poly.map(p => p[1]));
-      const x0 = Math.floor(Math.min(...xs)) - 6, x1 = Math.ceil(Math.max(...xs)) + 6, y0 = Math.floor(Math.min(...ys)) - 6, y1 = Math.ceil(Math.max(...ys)) + 6;
-      groundRect = { x0, y0, x1, y1 };
-      const sunken = sp.filter(s => s.floor < -0.5 || (s.kind === 'stairs' && Math.min(s.h0, s.h1) < -0.5));
-      const hole = (x, y) => sunken.some(s => [[x, y], [x + 2, y], [x, y + 2], [x + 2, y + 2], [x + 1, y + 1]].some(q => inPoly(q, s.poly)));
-      for (let y = y0; y < y1; y += 2) {
-        let start = null;
-        for (let x = x0; x <= x1; x += 2) {
-          const solid = x < x1 && !hole(x, y);
-          if (solid && start === null) start = x;
-          if (!solid && start !== null) { M('cube', `Ground_${y}_${start}`, 'Ground', [(start + x) / 2, y + 1, -0.36], [x - start, 2, 0.28], 0, 'dirt'); start = null; }
-        }
-      }
-    }
-
-    // the roof: exact strips of FOOT minus the holes (rows with the same runs are merged)
-    {
-      const ys = FOOT.map(p => p[1]), rows = [];
-      for (let y = Math.min(...ys); y < Math.max(...ys) - 1e-6; y += 0.5) {
-        const cuts = roofHoles.flatMap(s => scan(s.ceil || s.poly, y + 0.25)).sort((a, b) => a[0] - b[0]), runs = [];
-        scan(FOOT, y + 0.25).forEach(([fa, fb]) => {
-          let x = fa;
-          cuts.forEach(([a, b]) => { if (b <= x || a >= fb) return; if (a > x + 0.01) runs.push([x, a]); x = Math.max(x, b); });
-          if (fb > x + 0.01) runs.push([x, fb]);
-        });
-        const key = runs.map(r => r.map(round).join(',')).join(';'), last = rows[rows.length - 1];
-        if (last && last.key === key) last.y1 = y + 0.5; else rows.push({ key, runs, y0: y, y1: y + 0.5 });
-      }
-      rows.forEach((r, i) => r.runs.forEach(([a, b], j) => M('cube', `Roof_${i}_${j}`, 'Upper/Roof', [(a + b) / 2, (r.y0 + r.y1) / 2, ROOF - 0.05], [b - a, r.y1 - r.y0, 0.1], 0, 'roof')));
-      // outer walls of the building, up to a low parapet on the roof; door holes where a ground door sits on the outline
-      edges(FOOT).forEach(([a, b], i) => {
-        const Le = len(sub(b, a)), u = norm(sub(b, a)), cuts = [];
-        def.openings.filter(o => o.level === 0 && segD(o.at, a, b) < 0.05).forEach(o => {
-          const c = dot(sub(o.at, a), u), w = o.w || OPENING[o.type].w;
-          cuts.push([c - w / 2, c + w / 2, OPENING[o.type].h ? def[OPENING[o.type].h] : 0]);
-        });
-        const wall = (s0, s1, z0, z1, tag) => {
-          if (s1 - s0 < 0.01) return;
-          const c = add(a, mul(u, (s0 + s1) / 2));
-          M('cube', `Facade_${i}${tag}`, 'Facade', [c[0], c[1], (z0 + z1) / 2], [s1 - s0 + 0.3, 0.3, z1 - z0], yawOf(a, b), 'facade');
-        };
-        let t = 0;
-        cuts.sort((p, q) => p[0] - q[0]).forEach(([s0, s1, dh], k) => { wall(t, s0, -0.2, ROOF + 0.6, `_${k}`); wall(s0, s1, dh, ROOF + 0.6, `_Door${k}`); t = s1; });
-        wall(t, Le, -0.2, ROOF + 0.6, '');
-      });
-    }
-
-    // props
-    const C = { openings: def.openings, rooms };
-    const yawOfRoom = () => 0, toWorld = (room, q) => add(room.c, q);
-    let curRoom = null;
-    const zAtRoom = () => (curRoom ? curRoom.floor : 0);
-    // automatic prop placement that fits any room shape and keeps doors clear
-    const clearPts = C.openings.map(o => o.at).concat(sp.filter(s => s.kind === 'stairs').flatMap(s => [s.from, s.to]));  // path stairs have from/to too
-    const edgeDist = (p, poly) => Math.min(...edges(poly).map(([a, b]) => segD(p, a, b)));
-    let pseed = 11;
-    const prnd = () => (pseed = (pseed * 16807) % 2147483647) / 2147483647;
-    const exteriorEdges = room => edges(room.poly).filter(([a, b]) => !C.openings.some(o => segD(o.at, a, b) < 0.2))
-      .sort((p, q) => len(sub(q[1], q[0])) - len(sub(p[1], p[0])));
-    const extraSlabs = [];
-    function autoProps(r0, room) {
-      const out = [], blockers = [];
-      const ok = (p, margin, r = 0) => inPoly(p, room.poly) && edgeDist(p, room.poly) >= margin &&
-        clearPts.every(q => len(sub(p, q)) >= 2.3 + r) && blockers.every(b => segD(p, b.a, b.b) >= b.r + r);
-      const inward = ([a, b]) => { const u = norm(sub(b, a)); let n = perp(u); if (!inPoly(add(lerp(a, b, 0.5), mul(n, 0.05)), room.poly)) n = mul(n, -1); return { u, n }; };
-      (r0.fill || []).forEach(f => {
-        if (f.kind === 'at') {
-          out.push({ ...f, type: f.type, at: f.at, world: true, rot: f.rot || 0, abs: true });
-          blockers.push({ a: f.at, b: f.at, r: f.type === 'reactor' ? 3.4 : 1.4 });
-        } else if (f.kind === 'center') {
-          const p = add(room.c, f.off || [0, 0]);
-          out.push({ type: f.type, at: p, world: true }); blockers.push({ a: p, b: p, r: f.type === 'reactor' ? 3.4 : f.type === 'tree_giant' ? 1.6 : 1.4 });
-        } else if (f.kind === 'rows') {
-          const wl = exteriorEdges(room)[0];
-          const u = f.angle === 'wall' && wl ? norm(sub(wl[1], wl[0])) : dir(f.angle), n = perp(u);
-          const pn = room.poly.map(p => dot(p, n)), pu = room.poly.map(p => dot(p, u));
-          const n0 = Math.min(...pn), n1 = Math.max(...pn), u0 = Math.min(...pu), u1 = Math.max(...pu);
-          const count = Math.max(1, Math.floor((n1 - n0 - 2 * f.margin) / f.spacing) + 1), mid = (n0 + n1) / 2;
-          for (let i = 0; i < count; i++) {
-            const o = mid + (i - (count - 1) / 2) * f.spacing, runs = [];
-            let start = null;
-            for (let t = u0; t <= u1 + 0.3; t += 0.3) {
-              const good = t <= u1 && ok(add(mul(n, o), mul(u, t)), f.margin);
-              if (good && start === null) start = t;
-              if (!good && start !== null) { runs.push([start, t - 0.3]); start = null; }
-            }
-            runs.forEach(([t0, t1]) => {
-              for (let t = t0; t + 1.4 <= t1; ) {
-                const e = Math.min(t + f.seg, t1);
-                out.push({ type: f.type, from: add(mul(n, o), mul(u, t)), to: add(mul(n, o), mul(u, e)), world: true });
-                t = e + f.gap;
-              }
-            });
-          }
-          out.filter(q => q.from).forEach(q => blockers.push({ a: q.from, b: q.to, r: 0.6 }));
-        } else if (f.kind === 'scatter') {
-          const xs = room.poly.map(p => p[0]), ys = room.poly.map(p => p[1]), placed = [];
-          for (let k = 0; k < 600 && placed.length < f.count; k++) {
-            const p = [Math.min(...xs) + prnd() * (Math.max(...xs) - Math.min(...xs)), Math.min(...ys) + prnd() * (Math.max(...ys) - Math.min(...ys))];
-            if (!ok(p, f.margin, 0.6) || placed.some(q => len(sub(p, q)) < f.minDist)) continue;
-            placed.push(p);
-            const sc = f.s ? f.s[0] + prnd() * (f.s[1] - f.s[0]) : 1;
-            out.push({ type: f.type, at: p, s: sc, world: true });
-          }
-          placed.forEach(p => blockers.push({ a: p, b: p, r: 1.2 }));
-        } else if (f.kind === 'tierseats' && room.slope) {
-          // one curved row of seats on each tier (follows the screen), split by a centre aisle
-          const { from, u, n, L, steps, curve, half } = room.slope;
-          for (let k = 0; k < steps; k++) {
-            const d = L * (k + 0.55) / steps;
-            const P2 = t => add(add(from, mul(n, t)), mul(u, d - curve * (t / half) ** 2));
-            let run = [];
-            const flush = () => {
-              for (let i = 0; i + 1 < run.length; i += 6) { const a = run[i], b = run[Math.min(i + 6, run.length - 1)]; if (len(sub(b, a)) > 0.9) out.push({ type: 'seats', from: a, to: b, world: true }); }
-              run = [];
-            };
-            for (let t = -half - 2; t <= half + 2; t += 0.25) {
-              const p = P2(t);
-              const good = inPoly(p, room.poly) && edgeDist(p, room.poly) >= f.margin && Math.abs(t) >= f.aisle / 2 && clearPts.every(q => len(sub(p, q)) >= 2.3);
-              if (good) run.push(p); else flush();
-            }
-            flush();
-          }
-        } else if (f.kind === 'pool') {
-          // water in the middle of the room, a low rim around it
-          const poly = room.poly.map(p => rp(add(room.c, mul(sub(p, room.c), f.scale || 0.55))));
-          extraSlabs.push({ id: room.id, part: 'Water', poly, z0: 0.02, z1: 0.08, mat: 'water' });
-          edges(poly).forEach(([a, b], i) => { out.push({ type: 'rim', from: a, to: b, world: true }); });
-          blockers.push(...edges(poly).map(([a, b]) => ({ a, b, r: 1.2 })));
-          poly.forEach((p, i) => { const q = poly[(i + 1) % poly.length]; propColliders.push({ a: p, b: q, r: 0.2 }); });
-          // keep players out of the water: colliders across the whole pool
-          const c0 = centroid(poly); poly.forEach(p => propColliders.push({ a: p, b: c0, r: 0.2 }));
-        } else if (f.kind === 'wall' || f.kind === 'wallpoints') {
-          const PREF = { west: [-1, 0], east: [1, 0], north: [0, -1], south: [0, 1] };
-          let ex = exteriorEdges(room)[0];
-          if (f.prefer) ex = exteriorEdges(room).filter(e => len(sub(e[1], e[0])) > 3).sort((e1, e2) => {
-            const out = e => { const { n } = inward(e); return -dot(n, PREF[f.prefer]); };
-            return out(e2) - out(e1);
-          })[0] || ex;
-          if (!ex) return;
-          const { u, n } = inward(ex), L = len(sub(ex[1], ex[0]));
-          if (f.kind === 'wall') {
-            const a = add(add(ex[0], mul(u, f.trim)), mul(n, f.inset)), b = add(add(ex[1], mul(u, -f.trim)), mul(n, f.inset));
-            out.push({ type: f.type, from: a, to: b, world: true });
-            blockers.push({ a, b, r: f.keep || 0.8 });
-          } else {
-            const cnt = Math.min(f.max || 99, Math.floor((L - 2.4) / f.spacing) + 1), st = (L - (cnt - 1) * f.spacing) / 2;
-            const rot = Math.atan2(u[1], u[0]) * 180 / Math.PI;
-            for (let i = 0; i < cnt; i++) {
-              const p = add(add(ex[0], mul(u, st + i * f.spacing)), mul(n, f.inset));
-              if (ok(p, f.inset - 0.15)) { out.push({ type: f.type, at: p, rot, abs: true, world: true }); blockers.push({ a: p, b: p, r: 1 }); }
-            }
-          }
-        }
-      });
-      return out;
-    }
-
-    // props (room-local coordinates, or world coordinates from autoProps)
-    const propColliders = [];
-    const zAt = p => (curRoom ? floorAt(curRoom, p) : 0);
-    sp.filter(s => s.kind === 'room').forEach(r0 => {
-      const room = r0;
-      curRoom = room;
-      const before = propColliders.length;
-      const ry = yawOfRoom(room), W = q => toWorld(room, q);
-      autoProps(r0, room).concat(r0.props || []).forEach((pr, n) => {
-        const nm = `${room.id}_${pr.type}_${n}`;
-        if (pr.from) {
-          const a = pr.world ? pr.from : W(pr.from), b = pr.world ? pr.to : W(pr.to), c = lerp(a, b, 0.5), L = len(sub(b, a)), yaw = yawOf(a, b), z = zAt(c);
-          const line = (folder, mat, depth, h, z0 = 0, tag = '') => M('cube', nm + tag, folder, [c[0], c[1], z + z0 + h / 2], [L, depth, h], yaw, mat);
-          if (pr.type === 'cabinets') {
-            line('Props/Cabinets', 'cabinet', 0.6, 2.2);
-            const k = Math.floor(L / 0.9);
-            for (let i = 1; i < k; i++) { const q = lerp(a, b, i / k); M('cube', `${nm}_Seam${i}`, 'Props/Cabinets', [q[0], q[1], z + 1.1], [0.03, 0.62, 2.2], yaw, 'metal'); }
-            propColliders.push({ a, b, r: 0.3 });
-          } else if (pr.type === 'racks') {
-            line('Props/Racks', 'rack', 0.9, 0.08, 2.32, '_Top'); line('Props/Racks', 'rack', 0.9, 0.08, 0.3, '_Low');
-            line('Props/Racks', 'plant', 0.7, 0.35, 0.95, '_PlantA'); line('Props/Racks', 'plant', 0.7, 0.35, 1.6, '_PlantB');
-            [a, b].forEach((q, e) => M('cube', `${nm}_Leg${e}`, 'Props/Racks', [q[0], q[1], z + 1.2], [0.08, 0.9, 2.4], yaw, 'metal'));
-            propColliders.push({ a, b, r: 0.45 });
-          } else if (pr.type === 'bench') { line('Props/Lab', 'bench', 0.9, 0.95); propColliders.push({ a, b, r: 0.45 }); }
-          else if (pr.type === 'screens') line('Props/Security', 'screen', 0.12, 1.8, 0.9);
-          else if (pr.type === 'bigscreen') line('Props/Cinema', 'bigscreen', 0.12, 3.2, 1.2);
-          else if (pr.type === 'panels') { line('Props/Reactor', 'panel', 0.5, 2.2); propColliders.push({ a, b, r: 0.25 }); }
-          else if (pr.type === 'safes') { line('Props/Vault', 'safe', 0.7, 2.4); propColliders.push({ a, b, r: 0.35 }); }
-          else if (pr.type === 'seats') { line('Props/Cinema', 'seat', 0.75, 0.5, 0, '_Base'); line('Props/Cinema', 'seat', 0.15, 0.55, 0.45, '_Back'); propColliders.push({ a, b, r: 0.38 }); }
-          else if (pr.type === 'rim') { line('Props/Pool', 'tile', 0.35, 0.45); }
-          else if (pr.type === 'graves') {
-            const k = Math.max(1, Math.floor(L / 1.5));
-            for (let i = 0; i <= k; i++) {
-              const q = lerp(a, b, k ? i / k : 0.5);
-              M('cube', `${nm}_Stone${i}`, 'Props/Graveyard', [q[0], q[1], z + 0.45], [0.7, 0.18, 0.9], yaw, 'stone');
-              const m2 = add(q, mul(perp(norm(sub(b, a))), 0.95));
-              M('cube', `${nm}_Mound${i}`, 'Props/Graveyard', [m2[0], m2[1], z + 0.08], [0.8, 1.7, 0.16], yaw, 'dirt');
-            }
-            propColliders.push({ a, b, r: 0.2 });
-          }
-          return;
-        }
-        const [x, y] = pr.world ? pr.at : W(pr.at), z = zAt([x, y]), yaw = pr.abs ? pr.rot : (pr.rot || 0) + ry;
-        const Cc = r => propColliders.push({ a: [x, y], b: [x, y], r });
-        switch (pr.type) {
-          case 'tree_giant':
-            M('cylinder', `${nm}_Trunk`, 'Props/Trees', [x, y, z + 3.6], [2.2, 2.2, 7.2], 0, 'bark');
-            M('sphere', `${nm}_Canopy`, 'Props/Trees', [x, y, z + 7.6], [10, 10, 4.4], 0, 'leaf');
-            M('sphere', `${nm}_Canopy2`, 'Props/Trees', [x + 2.4, y - 1.2, z + 6.6], [5.5, 5.5, 3], 0, 'leaf');
-            M('sphere', `${nm}_Canopy3`, 'Props/Trees', [x - 2.6, y + 1.5, z + 6.8], [5, 5, 2.8], 0, 'leaf');
-            Cc(1.2); break;
-          case 'tree': {
-            const s = pr.s || 1;
-            M('cylinder', `${nm}_Trunk`, 'Props/Trees', [x, y, z + 1.8 * s], [0.5, 0.5, 3.6 * s], 0, 'bark');
-            M('sphere', `${nm}_Canopy`, 'Props/Trees', [x, y, z + 4.6 * s], [4.4 * s, 4.4 * s, 3.4 * s], 0, 'leaf');
-            Cc(0.3); break;
-          }
-          case 'table_round':
-            M('cylinder', nm, 'Props/Hollow', [x, y, z + 0.42], [3.2, 3.2, 0.84], 0, 'console');
-            M('cylinder', `${nm}_Button`, 'Props/Hollow', [x, y, z + 0.92], [0.5, 0.5, 0.16], 0, 'alarm');
-            Cc(1.6); break;
-          case 'console':
-            M('cube', nm, 'Props/Consoles', [x, y, z + 0.5], [1.8, 0.8, 1.0], yaw, 'console');
-            M('cube', `${nm}_Screen`, 'Props/Consoles', [x, y, z + 1.05], [1.6, 0.1, 0.5], yaw, 'screen');
-            Cc(0.7); break;
-          case 'holo_table':
-            M('cylinder', nm, 'Props/Overwatch', [x, y, z + 0.48], [2.2, 2.2, 0.95], 0, 'console');
-            M('cone', `${nm}_Holo`, 'Props/Overwatch', [x, y, z + 1.75], [1.8, 1.8, 1.6], 0, 'holo');
-            Cc(1.1); break;
-          case 'tank':
-            M('cylinder', nm, 'Props/Tanks', [x, y, z + 1.3], [1.6, 1.6, 2.6], 0, 'tank');
-            M('cylinder', `${nm}_Base`, 'Props/Tanks', [x, y, z + 0.1], [1.9, 1.9, 0.2], 0, 'metal');
-            M('cylinder', `${nm}_Cap`, 'Props/Tanks', [x, y, z + 2.65], [1.9, 1.9, 0.2], 0, 'metal');
-            Cc(0.9); break;
-          case 'cage':
-            [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([a, b], k) => M('cube', `${nm}_Bar${k}`, 'Props/Overwatch', [x + a, y + b, z + 1], [0.08, 0.08, 2], 0, 'cage'));
-            M('cube', `${nm}_Top`, 'Props/Overwatch', [x, y, z + 2], [2.08, 2.08, 0.08], 0, 'cage');
-            M('cube', `${nm}_Robot`, 'Props/Overwatch', [x, y, z + 0.45], [1.0, 0.5, 0.6], 30, 'robot');
-            Cc(1.1); break;
-          case 'reactor':
-            M('cylinder', nm, 'Props/Furnace', [x, y, z + 3.3], [5.2, 5.2, 6.6], 0, 'reactor');
-            [1.2, 2.9, 4.6, 6.3].forEach((h, k) => M('cylinder', `${nm}_Ring${k}`, 'Props/Furnace', [x, y, z + h], [6.4, 6.4, 0.35], 0, 'metal'));
-            Cc(3.2); break;
-          case 'bed': M('cube', nm, 'Props/MendWard', [x, y, z + 0.35], [1.0, 2.1, 0.7], yaw, 'bed'); Cc(1.0); break;
-          case 'scanner':
-            M('cylinder', nm, 'Props/MendWard', [x, y, z + 0.12], [2.2, 2.2, 0.24], 0, 'holo');
-            M('cylinder', `${nm}_Ring`, 'Props/MendWard', [x, y, z + 2.6], [2.4, 2.4, 0.2], 0, 'metal');
-            break;
-          case 'pod': M('cylinder', nm, 'Props/Vault', [x, y, z + 1.15], [1.3, 1.3, 2.3], 0, 'pod'); Cc(0.65); break;
-          case 'pillar': M('cylinder', nm, 'Props/MainHall', [x, y, z + (curRoom.top - z) / 2], [1.1, 1.1, curRoom.top - z], 0, 'pillar'); Cc(0.6); break;
-          case 'curvedscreen': {
-            // 21:9 screen bent toward the audience; built from flat panels along an arc
-            const Wd = pr.w, Hd = Wd * 9 / 21, bow = pr.bow || 1, N = 14, ux = dir(yaw), aud = perp(ux).map(v => -v);
-            const at = t => add(add([x, y], mul(ux, t)), mul(aud, bow * (2 * t / Wd) ** 2));
-            for (let i = 0; i < N; i++) {
-              const a = at(-Wd / 2 + Wd * i / N), b = at(-Wd / 2 + Wd * (i + 1) / N), c = lerp(a, b, 0.5);
-              M('cube', `${nm}_Panel${i}`, 'Props/Cinema', [c[0], c[1], z + 1.0 + Hd / 2], [len(sub(b, a)) + 0.02, 0.12, Hd], yawOf(a, b), 'bigscreen');
-              const back = add(c, mul(aud, -0.15));
-              M('cube', `${nm}_Back${i}`, 'Props/Cinema', [back[0], back[1], z + 0.85 + Hd / 2 + 0.15], [len(sub(b, a)) + 0.05, 0.12, Hd + 0.6], yawOf(a, b), 'console');
-            }
-            break;
-          }
-          case 'gold':
-            M('cube', nm, 'Props/Vault', [x, y, z + 0.3], [1.2, 0.8, 0.6], yaw, 'gold');
-            M('cube', `${nm}_Top`, 'Props/Vault', [x, y, z + 0.75], [0.8, 0.5, 0.3], yaw + 20, 'gold'); Cc(0.7); break;
-          case 'deadtree': {
-            const s2 = pr.s || 1;
-            M('cylinder', `${nm}_Trunk`, 'Props/Graveyard', [x, y, z + 2.2 * s2], [0.45, 0.45, 4.4 * s2], 0, 'bark');
-            M('cube', `${nm}_Branch`, 'Props/Graveyard', [x + 0.6, y, z + 3.4 * s2], [1.8 * s2, 0.18, 0.18], 35, 'bark');
-            M('cube', `${nm}_Branch2`, 'Props/Graveyard', [x - 0.4, y + 0.3, z + 2.8 * s2], [1.4 * s2, 0.16, 0.16], -50, 'bark');
-            Cc(0.3); break;
-          }
-          case 'grave':
-            M('cube', `${nm}_Stone`, 'Props/Graveyard', [x, y, z + 0.45], [0.7, 0.18, 0.9], yaw, 'stone');
-            M('cube', `${nm}_Mound`, 'Props/Graveyard', [x, y + 0.95, z + 0.08], [0.8, 1.7, 0.16], yaw, 'dirt');
-            Cc(0.45); break;
-          case 'crypt':
-            M('cube', nm, 'Props/Graveyard', [x, y, z + 1.4], [3.2, 2.4, 2.8], yaw, 'stone');
-            M('cube', `${nm}_Roof`, 'Props/Graveyard', [x, y, z + 3.0], [3.6, 2.8, 0.4], yaw, 'stone'); Cc(1.9); break;
-        }
-      });
-      propColliders.slice(before).forEach(c => { c.z0 = floorAt(room, lerp(c.a, c.b, 0.5)); c.z1 = c.z0 + 2.4; });
-    });
-
-
-    // 5. slabs: floors, ceilings
+    // 5. slabs: floors, ceilings, cinema tiers, pool water
     const slabs = [];
     sp.forEach(s => {
-      if (s.kind === 'stairs' && s.path) slabs.push({ id: s.id, part: 'Ceiling', poly: s.poly, z0: s.top, z1: s.top + 0.1, mat: 'ceiling', level: 0 });
-      if (s.kind === 'air' || s.kind === 'stairs') return;
-      slabs.push({ id: s.id, part: 'Floor', poly: s.poly, z0: s.floor - 0.2, z1: s.floor, level: s.levels[0],
-        mat: s.kind === 'room' ? 'floor_' + s.id : s.kind === 'lobby' ? 'balcony' : 'corridor' });
-      if (!s.open) slabs.push({ id: s.id, part: 'Ceiling', poly: s.ceil || s.poly, z0: s.top, z1: s.top + 0.1, mat: 'ceiling', level: s.levels[0] });
+      if (s.kind === 'stairs') return;
+      const lv = s.levels[0];
+      slabs.push({ id: s.id, part: 'Floor', poly: s.poly, holes: s.holes, z0: s.floor - 0.2, z1: s.floor, level: lv,
+        mat: s.kind === 'room' ? 'floor_' + s.id : s.id === 'UH' ? 'gallery' : s.id === 'TER' ? 'terrace' : s.id === 'BALC' ? 'balcony' : 'lobby' });
+      if (!s.open && s.ceil !== 'none') slabs.push({ id: s.id, part: 'Ceiling', poly: s.ceilPoly || s.poly, holes: s.ceilHoles, z0: s.top, z1: s.top + 0.1, mat: s.ceilMat || 'ceiling', level: s.levels[s.levels.length - 1], ceiling: true });
     });
-    // stadium tiers for sloped rooms: curved bands that follow the screen, then the top platform
     const clipConvex = (poly, clip) => {
       const c = centroid(clip);
       edges(clip).forEach(([a, b]) => { let n = perp(norm(sub(b, a))); if (dot(sub(c, a), n) > 0) n = mul(n, -1); poly = poly.length ? clipHalf(poly, n, dot(a, n)) : poly; });
@@ -812,99 +908,160 @@
       for (let k = 0; k <= steps; k++) {
         const top = k < steps ? h0 + (h1 - h0) * (k + 0.5) / steps : h1;
         const far = k < steps ? arc(L * (k + 1) / steps) : arc(L + 30);
+        // the cinema is a rounded rectangle, so it is convex: clip each tier to it
         const poly = clipConvex(arc(L * k / steps).concat(far.reverse()), s.poly).map(rp);
-        if (poly.length > 2 && area(poly) > 0.2) extraSlabs.push({ id: s.id, part: k < steps ? `Tier${k}` : 'Platform', poly, z0: 0, z1: round(top), mat: 'carpet', level: 0 });
+        if (poly.length > 2 && area(poly) > 0.2) slabs.push({ id: s.id, part: k < steps ? `Tier${k}` : 'Platform', poly, z0: Math.min(h0, h1, 0) - 0.2, z1: round(top), mat: 'velvet', level: s.levels[0] });
       }
     });
-    slabs.push(...extraSlabs);
-    slabs.forEach(s => { s.strips = strips(s.poly, 0.5); });
-
-    // 6. lights
-    const lights = sp.filter(s => walkable(s) && s.kind !== 'stairs' && !s.open).map(s => {
-      const c = s.path ? s.path[Math.floor(s.path.length / 2)] : centroid(s.poly), a = area(s.poly);
-      return { id: s.id, x: round(c[0]), y: round(c[1]), z: round(s.top - 0.4), lumens: Math.round(Math.min(30000, Math.max(1500, a * 70))), radius: round(Math.sqrt(a) * 1.6 + 4),
-        color: s.id === 'R3' ? '#ffb070' : s.id === 'R2' ? '#ff8f8f' : '#fff4e0' };
+    slabs.push({ id: 'POOL', part: 'Water', poly: poolWater, z0: 5.02, z1: 5.1, mat: 'water', level: 1 });
+    // strips (rectangles) cover a slab minus its holes: used by Unreal when Geometry Script is off
+    slabs.forEach(sl => {
+      if (!sl.holes || !sl.holes.length) { sl.strips = strips(sl.poly, 0.5); return; }
+      const ys = sl.poly.map(p => p[1]), y0 = Math.min(...ys), y1 = Math.max(...ys), out = [];
+      for (let y = y0; y < y1 - 1e-6; y += 0.5) {
+        const yb = Math.min(y + 0.5, y1), ym = (y + yb) / 2, cuts = sl.holes.flatMap(h => scan(h, ym)).sort((a, b) => a[0] - b[0]);
+        scan(sl.poly, ym).forEach(([a, b]) => { let x = a; cuts.forEach(([c0, c1]) => { if (c1 <= x || c0 >= b) return; if (c0 > x + 0.01) out.push([round(x), round(y), round(c0), round(yb)]); x = Math.max(x, c1); }); if (b > x + 0.01) out.push([round(x), round(y), round(b), round(yb)]); });
+      }
+      sl.strips = out;
     });
-    sp.filter(s => s.kind === 'room' && !s.open).forEach(s => M('cube', `${s.id}_Lamp`, 'Lamps', [s.c[0], s.c[1], s.top - 0.03], [1.6, 0.6, 0.06], 0, 'lamp'));
+
+    // 6. lights (rooms start dark in the game; these are for the draft view)
+    const lights = sp.filter(s => walkable(s) && s.kind !== 'stairs' && !s.open).map(s => {
+      const c = s.c || centroid(s.poly), a = area(s.poly);
+      return { id: s.id, x: round(c[0]), y: round(c[1]), z: round(s.top - 0.5), level: s.levels[0], lumens: Math.round(Math.min(20000, Math.max(1200, a * 45))), radius: round(Math.sqrt(a) * 1.4 + 4), color: s.id === 'REACT' ? '#9fe3ff' : '#ffd9a0' };
+    });
+    lights.push({ id: 'FIRE', x: SITE.campfire[0], y: SITE.campfire[1], z: 1.5, level: 0, lumens: 6000, radius: 16, color: '#ff9a4a' });
+
+    // stairs that start on a room floor join that room; outdoor stairs that reach the ground join the yard
+    sp.filter(s => s.inRoom && Math.min(Math.abs(s.h0 - s.room.floor), Math.abs(s.h1 - s.room.floor)) < 0.05).forEach(s => link(s.id, s.inRoom));
+    sp.filter(s => s.outdoor && Math.min(Math.abs(s.h0), Math.abs(s.h1)) < 0.05).forEach(s => link(s.id, 'OUT'));
 
     // 7. checks
-    if ((doorCount.R1 || 0) !== 2) errors.push(`Main Hall must have exactly 2 doors, has ${doorCount.R1 || 0}`);
-    sp.filter(s => s.path && s.open !== 'rail').forEach(s => edges(s.path).slice(0, -1).forEach(([a, b]) => {
-      if (len(sub(b, a)) > 12.01) errors.push(`${s.name} runs straight for ${len(sub(b, a)).toFixed(1)} m (max 12)`);
-    }));
     sp.filter(s => s.kind === 'stairs').forEach(s => { if (Math.abs(s.h1 - s.h0) / s.L > 0.51) errors.push(`${s.name} is too steep`); });
-    const seen = new Set(['R1']), q = ['R1'];
+    const seen = new Set(['ENTRY']), q = ['ENTRY'];
     while (q.length) adj[q.shift()].forEach(n => { if (!seen.has(n)) { seen.add(n); q.push(n); } });
-    sp.filter(walkable).forEach(s => { if (!seen.has(s.id)) errors.push(`${s.name} cannot be reached from the Main Hall`); });
+    sp.filter(walkable).forEach(s => { if (!seen.has(s.id)) errors.push(`${s.name} cannot be reached from the entry passage`); });
+    if (!seen.has('OUT')) errors.push('the outside cannot be reached');
+    sp.filter(s => s.kind === 'room').forEach(s => { if (!doorCount[s.id]) errors.push(`${s.name} has no door`); });
+    // machines: one per room that has one (10 incl. outside), none on the terrace, each inside its room
+    const mRooms = (def.machines || []).map(m => m.room);
+    const needM = sp.filter(s => s.kind === 'room' && s.machine !== false).map(s => s.id).concat(['OUT']);
+    sp.filter(s => s.machine === false).forEach(s => { if (mRooms.includes(s.id)) errors.push(`${s.name} is marked as having no machine but has one`); });
+    needM.forEach(id => { const n = mRooms.filter(r => r === id).length; if (n !== 1) errors.push(`${id} must have exactly 1 machine, has ${n}`); });
+    if (mRooms.length !== 10) errors.push(`there must be 10 machines, found ${mRooms.length}`);
+    if (mRooms.includes('TER')) errors.push('the terrace must have no machine');
+    (def.machines || []).forEach(m => { if (m.room !== 'OUT' && !inside(byId[m.room], m.at)) errors.push(`machine for ${m.room} is outside its room`); if (m.room === 'OUT' && !yardOk(m.at)) errors.push('outside machine is not in the open'); });
+    // terrace: exactly 2 stairs up, far apart
+    const up = sp.filter(s => s.kind === 'stairs' && adj.TER && adj.TER.has(s.id));
+    if (up.length !== 2) errors.push(`terrace needs 2 separate entrances, has ${up.length}`);
+    else if (len(sub(up[0].from, up[1].from)) < 15) errors.push('the two terrace entrances are too close');
+    // cinema: no door on the screen wall (east, x = 22); one door at ground level and one at basement level
+    (doorsOf.CIN || []).forEach(o => { if (Math.abs(o.at[0] - 22) < 0.05) errors.push('cinema door on the screen wall'); });
+    if (!(doorsOf.CIN || []).some(o => o.level === 0) || !(doorsOf.CIN || []).some(o => o.level === -1)) errors.push('cinema needs one door at ground level and one at basement level');
+    // nothing floats: every upper floor point has something solid below, a wall nearby, or a column nearby
+    const supportPts = columns.map(c => c.at);
+    sp.filter(s => !s.inRoom && s.kind !== 'stairs' && s.levels[0] >= 1).forEach(s => {
+      const xs = s.poly.map(p => p[0]), ys = s.poly.map(p => p[1]);
+      for (let y = Math.min(...ys) + 1; y < Math.max(...ys); y += 2) for (let x = Math.min(...xs) + 1; x < Math.max(...xs); x += 2) {
+        const p = [x, y]; if (!inPoly(p, s.poly)) continue;
+        const below = sp.some(b => b !== s && !b.inRoom && b.levels.some(l => l < s.levels[0]) && b.kind !== 'stairs' && inPoly(p, b.poly));
+        const nearCol = supportPts.some(c => len(sub(c, p)) < 5);
+        const nearWall = pieces.some(w => w.type === 'wall' && w.z1 >= s.floor - 0.3 && w.z0 <= s.floor && segD(p, w.p0, w.p1) < 4);
+        if (!below && !nearCol && !nearWall) { errors.push(`${s.name} floats at (${x}, ${y})`); return; }
+      }
+    });
 
     const allX = sp.flatMap(s => s.poly.map(p => p[0])), allY = sp.flatMap(s => s.poly.map(p => p[1]));
     const bounds = { x0: Math.floor(Math.min(...allX)) - 1, y0: Math.floor(Math.min(...allY)) - 1, x1: Math.ceil(Math.max(...allX)) + 1, y1: Math.ceil(Math.max(...allY)) + 1 };
-    return { spaces: sp, rooms, pieces, plan, frames, meshes, slabs, lights, voids: [], vents: [], groundRect,
-      colliders: colliders.concat(propColliders), errors, doorCount, adj, spaceAt, floorAt, pathFrame, materials: MATERIALS, bounds, splitHeight: SPLIT, upper: UP, roof: ROOF, footprint: FOOT };
+    return { spaces: sp, byId, pieces, plan, frames, meshes, slabs, lights, columns, switches, poolWater, pathStrips, colliders, errors, warnings, doorCount, doorsOf, adj, spaceAt, floorAt, yardOk, materials: MATERIALS, bounds, levels: LEVELS, site: SITE };
   }
 
+  // ============================================================
+  //  TERRAIN: flat valley floor, snowy mountains around (same idea as v7)
+  // ============================================================
+  const TERRAIN = { center: SITE.mountains.c, valley: [SITE.mountains.rx, SITE.mountains.ry], size: 4000, floor: -0.03, foothills: 6, seed: 11 };
+  const hash2 = (ix, iy, sd) => { let h = (ix * 374761393 + iy * 668265263 + sd * 2147483647) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  const smooth = t => t * t * (3 - 2 * t);
+  const vnoise = (x, y, sd) => {
+    const ix = Math.floor(x), iy = Math.floor(y), fx = smooth(x - ix), fy = smooth(y - iy);
+    const a = hash2(ix, iy, sd), b = hash2(ix + 1, iy, sd), c = hash2(ix, iy + 1, sd), d = hash2(ix + 1, iy + 1, sd);
+    return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
+  };
+  const sstep = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  // ridged noise: sharp ridges and peaks (0 .. about 1.1)
+  const ridged = (x, y, sd) => { let v = 0, amp = 0.55, f = 1; for (let o = 0; o < 5; o++) { const n = 1 - Math.abs(vnoise(x * f, y * f, sd + o) * 2 - 1); v += amp * n * n; amp *= 0.5; f *= 2.03; } return v; };
+  // how tall the mountains get at a distance beyond the valley edge: small close by, big far away
+  const mountainAmp = out => 12 + 390 * sstep(120, 1500, out);
+  // height at a world point: flat valley floor (not deep), low foothills, then the ring of peaks
+  function terrainHeight(x, y) {
+    const Tt = TERRAIN, dx = (x - Tt.center[0]) / Tt.valley[0], dy = (y - Tt.center[1]) / Tt.valley[1], d = Math.hypot(dx, dy);
+    // gentle rolling ground outside the flat grounds (0 at the grounds' edge, up to about 7 m further out)
+    const f = SITE.flat, gx = Math.max(f.x0 - x, 0, x - f.x1), gy = Math.max(f.y0 - y, 0, y - f.y1), roll = vnoise(x / 55, y / 55, Tt.seed + 7) * 7 * sstep(0, 45, Math.hypot(gx, gy));
+    if (d <= 1) return Tt.floor + roll;
+    const out = (d - 1) * (Tt.valley[0] + Tt.valley[1]) / 2;
+    let h = Tt.floor + roll + sstep(0, 80, out) * Tt.foothills + vnoise(x / 60, y / 60, Tt.seed) * 8 * sstep(0, 60, out);
+    // peaks blend by their highest value plus a little of the rest, so ridges join without piling up
+    let top = 0, rest = 0;
+    SITE.peaks.forEach(p => { const r2 = (x - p.at[0]) ** 2 + (y - p.at[1]) ** 2, v = p.h * Math.exp(-r2 / (2 * p.r * p.r)); rest += v; top = Math.max(top, v); });
+    h += (top + (rest - top) * 0.2 + top * 0.35 * (ridged(x / 38, y / 38, Tt.seed + 9) - 0.45)) * sstep(0, 90, out);   // rocky detail on the near peaks
+    // mountains all across the land beyond the valley: ridged ranges, bigger the further out
+    const sc = 160 + out * 0.12;
+    h += ridged(x / sc, y / sc, Tt.seed + 20) * mountainAmp(out) * sstep(20, 160, out);
+    return h + (vnoise(x / 22, y / 22, Tt.seed + 3) - 0.5) * 8 * sstep(40, 160, out);
+  }
+  // how icy the ground is at a point (0 rock .. 1 ice): from the nearest peak's ice and the height
+  function iceAt(x, y, h) {
+    const Tt = TERRAIN, d = Math.hypot((x - Tt.center[0]) / Tt.valley[0], (y - Tt.center[1]) / Tt.valley[1]);
+    const out = Math.max(0, (d - 1) * (Tt.valley[0] + Tt.valley[1]) / 2), amp = mountainAmp(out);
+    // high parts of the big far ranges are icy; mid ranges get patchy snow; the low near ones stay mostly rock
+    let best = amp > 120 ? sstep(amp * 0.55, amp * 0.85, h) : amp > 70 ? 0.5 * sstep(amp * 0.6, amp * 0.9, h) : 0;
+    SITE.peaks.forEach(p => { const r = Math.hypot(x - p.at[0], y - p.at[1]); if (r < p.r * 1.4) best = Math.max(best, p.ice * sstep(p.h * 0.45, p.h * 0.75, h)); });
+    return best;
+  }
+
+  // the railway tunnel: the first point along the track (from the far end) where the ground is low enough to come out
+  function tunnelPortal() {
+    const tr = SITE.railway;
+    for (let i = 0; i < tr.length - 1; i++) {
+      const a = tr[i], b = tr[i + 1], L = len(sub(b, a)), u = mul(sub(b, a), 1 / L);
+      for (let t = 0; t <= L; t += 1) {
+        const p = add(a, mul(u, t));
+        const z = terrainHeight(p[0], p[1]);
+        if (z < 2.5) return { at: rp(p), u, yaw: Math.atan2(u[1], u[0]) * 180 / Math.PI, seg: i, t, z };
+      }
+    }
+    return null;
+  }
+
+  // square height grid around the valley (cell metres)
+  function terrainGrid(cell) {
+    const Tt = TERRAIN, n = Math.round(Tt.size / cell), x0 = Tt.center[0] - Tt.size / 2, y0 = Tt.center[1] - Tt.size / 2;
+    const h = new Float32Array((n + 1) * (n + 1));
+    for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) h[j * (n + 1) + i] = terrainHeight(x0 + i * cell, y0 + j * cell);
+    return { x0, y0, n, cell, h };
+  }
+
+  // everything Unreal needs, in the same format as map/ue5/layout.json (read by ue5/build_mansion.py)
   function exportForUnreal(def) {
     def = def || MAP;
     const g = build(def);
+    const t = terrainGrid(20);
     return {
       name: def.name, units: 'metres (script converts to cm)', axes: 'x east -> UE +X, y south -> UE +Y, z up -> UE +Z, yaw degrees',
-      materials: MATERIALS,
+      materials: { ...MATERIALS, terrain: { color: '#cfd5da' } },
       roomColors: Object.fromEntries(g.spaces.filter(s => s.kind === 'room').map(s => ['floor_' + s.id, s.color])),
-      rooms: g.spaces.filter(s => s.kind === 'room').map(s => ({ id: s.id, name: s.name, note: s.note, floor: s.floor, height: s.height, poly: s.poly })),
-      slabs: g.slabs, meshes: g.meshes, lights: g.lights,
-      playerStart: { x: def.playerStart.at[0], y: def.playerStart.at[1], z: 0, yaw: def.playerStart.yaw },
-      bounds: { ...g.bounds, z0: -4, z1: 16 },
-      terrain: (() => { const t = terrainGrid(g, 8); return { x0: t.x0, y0: t.y0, n: t.n, cell: t.cell, h: Array.from(t.h, v => Math.round(v * 100) / 100) }; })(),
+      rooms: g.spaces.filter(s => s.kind === 'room' || s.kind === 'lobby').map(s => ({ id: s.id, name: s.name, note: s.note || '', level: s.levels[0], floor: s.floor, height: s.height, poly: s.poly })),
+      slabs: g.slabs.map(({ clipTo, ...s }) => s), meshes: g.meshes, lights: g.lights,
+      machines: def.machines.map(m => ({ ...m, z: m.room === 'OUT' ? 0 : g.floorAt(g.byId[m.room], m.at) })),
+      vents: def.vents, switches: g.switches,
+      playerStart: { x: def.lobbyStart.at[0], y: def.lobbyStart.at[1], z: 0, yaw: -90 },
+      bounds: { ...g.bounds, z0: -6, z1: 16 },
+      terrain: { x0: t.x0, y0: t.y0, n: t.n, cell: t.cell, h: Array.from(t.h, v => Math.round(v * 100) / 100) },
       errors: g.errors,
     };
   }
 
-
-  // ============================================================
-  //  TERRAIN: the station sits on a flat valley floor, ringed by mountains
-  // ============================================================
-  const TERRAIN = {
-    center: [30, 38],     // valley centre (world metres)
-    valley: [78, 68],     // flat valley floor radii (x, y)
-    size: 900,            // terrain square side (metres)
-    floor: -0.3,          // valley floor height (just under the ground tiles)
-    foothills: 8,         // height reached by the first slopes (shallow bowl around the station)
-    peak: 210,            // extra mountain height from noise (tall peaks further out)
-    seed: 7,
-  };
-  const hash2 = (ix, iy, seed) => { let h = (ix * 374761393 + iy * 668265263 + seed * 2147483647) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
-  const smooth = t => t * t * (3 - 2 * t);
-  const vnoise = (x, y, seed) => {
-    const ix = Math.floor(x), iy = Math.floor(y), fx = smooth(x - ix), fy = smooth(y - iy);
-    const a = hash2(ix, iy, seed), b = hash2(ix + 1, iy, seed), c = hash2(ix, iy + 1, seed), d = hash2(ix + 1, iy + 1, seed);
-    return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
-  };
-  const ridged = (x, y, seed) => { let s = 0, amp = 0.55, f = 1; for (let o = 0; o < 5; o++) { s += amp * (1 - Math.abs(vnoise(x * f, y * f, seed + o) * 2 - 1)); amp *= 0.5; f *= 2.03; } return s; };
-  const sstep = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-  // height at a world point; inside `hide` (the station's ground tiles) the terrain drops out of sight
-  function terrainHeight(x, y, hide) {
-    const T = TERRAIN;
-    if (hide && x > hide.x0 + 3 && x < hide.x1 - 3 && y > hide.y0 + 3 && y < hide.y1 - 3) return -6;
-    const dx = (x - T.center[0]) / T.valley[0], dy = (y - T.center[1]) / T.valley[1];
-    const d = Math.hypot(dx, dy);
-    if (d <= 1) return T.floor;
-    const out = (d - 1) * (T.valley[0] + T.valley[1]) / 2; // metres beyond the valley edge
-    const slope = sstep(0, 70, out) * T.foothills + Math.max(0, out - 90) * 0.12;
-    const peaks = ridged(x / 140, y / 140, T.seed) * T.peak * sstep(70, 230, out);
-    return T.floor + slope + peaks;
-  }
-  // square height grid around the valley (cell metres)
-  function terrainGrid(G, cell) {
-    const T = TERRAIN, n = Math.round(T.size / cell), x0 = T.center[0] - T.size / 2, y0 = T.center[1] - T.size / 2;
-    const h = new Float32Array((n + 1) * (n + 1));
-    for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) h[j * (n + 1) + i] = terrainHeight(x0 + i * cell, y0 + j * cell, G && G.groundRect);
-    return { x0, y0, n, cell, h };
-  }
-
-  const roomArea = s => Math.round(area(s.poly));
-  const labelPoint = s => s.c || centroid(s.poly);
-
-  const api = { MAP, MATERIALS, TERRAIN, build, exportForUnreal, terrainHeight, terrainGrid, roomArea, labelPoint, centroid, area, inPoly };
+  const api = { MAP, SITE, LEVELS, MATERIALS, TERRAIN, build, exportForUnreal, terrainHeight, terrainGrid, iceAt, tunnelPortal, centroid, area, inPoly, inside, roundPoly, rrect, clean };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.MapData = api;
 })(this);

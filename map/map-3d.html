@@ -3,33 +3,33 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Game map 3D walk</title>
-<meta name="claude:search" content="First-person 3D greybox of an indoor research station game level: walk with WASD and mouse look through nine rooms on three levels, up stairs to a raised security room and down into a reactor pit, past placeholder trees, cabinets and consoles. Like an FPS level blockout preview with minimap, top view and .glb export for Unreal Engine.">
+<title>NotMe mansion 3D</title>
+<meta name="claude:search" content="A 3D model of a draft gothic mansion level for a multiplayer horror survival game, in a snowy valley of rolling ground ringed by tall mountains, one big icy peak, and a railway coming out of a tunnel. Orbit around it, cut away floors to see the basement, hall and gallery, or walk through it in third person with the camera behind the player. Like a game level blockout viewer.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#0f1216;--panel:rgba(18,22,28,.88);--line:#2a323c;--ink:#e8ebee;--muted:#9aa4b0;--accent:#ff7a59}
+:root{color-scheme:dark;--bg:#0d0a0c;--panel:rgba(26,16,20,.9);--line:#3a2830;--ink:#efe6d8;--muted:#b9a99a;--accent:#8fd0e8}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif}
 canvas#view{display:block;width:100vw;height:100vh;touch-action:none}
 .bar{position:fixed;top:12px;left:12px;right:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;pointer-events:none}
 .bar>*{pointer-events:auto}
-#where{font:700 24px/1 "Chakra Petch",sans-serif;background:var(--panel);border:1px solid var(--line);padding:10px 14px;border-radius:8px;margin-right:auto}
+#where{font:700 20px/1.1 Cinzel,Georgia,serif;background:var(--panel);border:1px solid var(--line);padding:10px 14px;border-radius:8px;margin-right:auto}
 #where small{display:block;font:400 13px Inter,sans-serif;color:var(--muted);margin-top:4px}
-a.btn,button{font:600 14px Inter,sans-serif;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
+a.btn,button,select{font:600 14px Inter,sans-serif;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
+select{font-size:16px}
 button.on{border-color:var(--accent);color:var(--accent)}
-a.btn:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-#mini{position:fixed;right:12px;bottom:12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);width:min(280px,42vw)}
+a.btn:focus-visible,button:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 #cross{position:fixed;left:50%;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;pointer-events:none;opacity:.8}
 #cross::before,#cross::after{content:"";position:absolute;background:#fff}
 #cross::before{left:6px;top:0;width:2px;height:14px}#cross::after{top:6px;left:0;height:2px;width:14px}
-#start{position:fixed;inset:0;display:grid;place-items:center;background:rgba(10,12,15,.55);cursor:pointer}
-#start .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:24px 28px;max-width:460px;margin:16px}
-#start h1{font:700 34px/1.05 "Chakra Petch",sans-serif;margin:0 0 6px}
+#start{position:fixed;inset:0;display:grid;place-items:center;background:rgba(8,6,8,.55)}
+#start .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:24px 28px;max-width:480px;margin:16px}
+#start h1{font:700 34px/1.05 Cinzel,Georgia,serif;margin:0 0 6px}
 #start p{margin:0 0 14px;color:var(--muted)}
-#start dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0}
+#start dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0 0 16px}
 #start dt{font-weight:600;color:var(--accent)}#start dd{margin:0}
-#start .go{margin-top:18px;font:700 18px "Chakra Petch",sans-serif}
+#start .row{display:flex;flex-wrap:wrap;gap:8px}
 #load{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);color:var(--muted)}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);padding:10px 16px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
 #toast.on{opacity:1}
@@ -39,38 +39,41 @@ a.btn:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
-  "fflate": "https://cdn.jsdelivr.net/npm/fflate@0.8.2/esm/browser.js"
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
 </head>
 <body>
-<div id="load">Loading the 3D view…</div>
+<div id="load">Loading the 3D model…</div>
 <canvas id="view"></canvas>
-<div id="cross"></div>
+<div id="cross" class="hidden"></div>
 <div class="bar">
-  <div id="where">Main Hall<small>R1 · ground · ceiling 12 m</small></div>
-  <a class="btn" href="map-2d.html">2D map</a>
-  <button id="topBtn" type="button">Top view (T)</button>
-  <button id="ceilBtn" type="button">Ceilings (C)</button>
-  <button id="upBtn" type="button">Upper floor (U)</button>
-  <button id="glbBtn" type="button">Export .glb</button>
+  <div id="where">NotMe mansion<small>Orbit view · drag to turn, scroll to zoom</small></div>
+  <a class="btn" href="map-2d.html">Plans</a>
+  <select id="cut" aria-label="Show levels">
+    <option value="2">All levels</option>
+    <option value="1">Up to upper floor</option>
+    <option value="0">Up to ground floor</option>
+    <option value="-1">Basement only</option>
+  </select>
+  <button id="nightBtn" type="button" class="on">Night (N)</button>
+  <button id="topBtn" type="button" class="on">Orbit (T)</button>
+  <button id="walkBtn" type="button">Walk</button>
 </div>
-<canvas id="mini" width="560" height="410"></canvas>
 <div id="start">
   <div class="card">
-    <h1>Walk the station</h1>
-    <p>First-person greybox at real scale. Props are placeholders for real Unreal assets.</p>
+    <h1>NotMe mansion</h1>
+    <p>A blockout at real scale, in third person: the camera follows behind your avatar. Shapes and colours are placeholders. Speeds match the game: walk 4.5 m/s, sprint 6.5 m/s.</p>
     <dl>
-      <dt>Mouse</dt><dd>Look around</dd>
+      <dt>Mouse</dt><dd>Turn the camera (orbit view: drag)</dd>
       <dt>W A S D</dt><dd>Move</dd>
       <dt>Shift</dt><dd>Sprint</dd>
-      <dt>T</dt><dd>Top view of the whole map</dd>
-      <dt>C</dt><dd>Show or hide ceilings</dd>
-      <dt>U</dt><dd>Show or hide the upper floor</dd>
+      <dt>Space</dt><dd>Jump (drops over 4 m cost health)</dd>
+      <dt>T</dt><dd>Switch orbit and walk</dd>
+      <dt>N</dt><dd>Night or day</dd>
       <dt>Esc</dt><dd>Free the mouse</dd>
     </dl>
-    <div class="go">Click to start</div>
+    <div class="row"><button id="goWalk" type="button" class="on">Walk from the porch</button><button id="goOrbit" type="button">Look from above</button></div>
   </div>
 </div>
 <div id="toast" role="status"></div>
@@ -78,163 +81,214 @@ a.btn:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
-
-const { MAP, MATERIALS, build, labelPoint } = window.MapData;
-const G = build();
-const EYE = 1.7, RADIUS = 0.3, WALK = 4.5, SPRINT = 7.5, STEP = 0.45;
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+{
+const D = window.MapData, G = D.build(), MATS = G.materials, SITE = D.SITE;
 const $ = id => document.getElementById(id);
-const lvl = f => f > 0 ? `+${f} m` : f < 0 ? `−${-f} m` : 'ground';
+const EYE = 1.6, CAM_DIST = 4.2, RADIUS = 0.3, WALK = 4.5, SPRINT = 6.5, STEP = 0.45, GRAV = 9.8;
+const LV = { '-1': 'basement', 0: 'ground', 1: 'upper floor', 2: 'terrace' };
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-// ---------- renderer ----------
 const canvas = $('view');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 0.9;
 const scene = new THREE.Scene();
-scene.background = new THREE.Color('#9db7d1');
-const fog = new THREE.Fog('#9db7d1', 280, 2400);
+const fog = new THREE.Fog('#0b0d12', 40, 420);
 scene.fog = fog;
-const fpCam = new THREE.PerspectiveCamera(75, 1, 0.05, 2000);
-const topCam = new THREE.PerspectiveCamera(50, 1, 1, 4000);
-const MID = [(G.bounds.x0 + G.bounds.x1) / 2, (G.bounds.y0 + G.bounds.y1) / 2];
-topCam.position.set(MID[0], 62, MID[1] + 36);
+const fpCam = new THREE.PerspectiveCamera(75, 1, 0.05, 9000);
+const topCam = new THREE.PerspectiveCamera(50, 1, 0.5, 9000);
+topCam.position.set(-45, 42, 150);
 const orbit = new OrbitControls(topCam, canvas);
-orbit.target.set(MID[0], 0, MID[1]); orbit.enabled = false; orbit.update();
+orbit.target.set(36, 12, 12); orbit.enableDamping = true; orbit.maxPolarAngle = Math.PI * 0.49; orbit.update();
 
-scene.add(new THREE.HemisphereLight(0xf4f6ff, 0x8a909a, 1.3));
-const sun = new THREE.DirectionalLight(0xfff2dd, 0.9);
-sun.position.set(30, 60, -10);
-scene.add(sun);
+// ---------- lights ----------
+const hemi = new THREE.HemisphereLight('#bcd3ff', '#2a2420', 0.25); scene.add(hemi);
+const sun = new THREE.DirectionalLight('#9fb4ff', 0.35); sun.position.set(-120, 160, -80); scene.add(sun);
+const roomLights = G.lights.map(l => {
+  const p = new THREE.PointLight(l.color, l.id === 'FIRE' ? 40 : 18, l.radius * 1.3, 1.8);
+  p.position.set(l.x, l.z, l.y); p.userData = l; scene.add(p); return p;
+});
 
 // ---------- materials ----------
-function gridTexture() {
-  const c = document.createElement('canvas'); c.width = c.height = 128;
-  const g = c.getContext('2d');
-  g.fillStyle = '#fff'; g.fillRect(0, 0, 128, 128);
-  g.strokeStyle = 'rgba(0,0,0,.22)'; g.lineWidth = 3; g.strokeRect(0, 0, 128, 128);
-  const t = new THREE.CanvasTexture(c);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
-  return t;
-}
-const grid = gridTexture();
-const mats = {};
-const mat = (name, spec, map) => {
-  const m = new THREE.MeshStandardMaterial({ color: spec.color, map: map || null, side: THREE.DoubleSide, roughness: 0.85, metalness: 0 });
-  if (spec.glow) { m.emissive = new THREE.Color(spec.color); m.emissiveIntensity = spec.glow * 0.35; }
+const matCache = {};
+const roomColor = Object.fromEntries(G.spaces.filter(s => s.kind === 'room').map(s => ['floor_' + s.id, s.color]));
+function mat(name) {
+  if (matCache[name]) return matCache[name];
+  const spec = MATS[name] || { color: roomColor[name] || '#888888' };
+  const m = new THREE.MeshLambertMaterial({ color: spec.color, side: THREE.DoubleSide });
+  if (spec.glow) { m.emissive = new THREE.Color(spec.color); m.userData.glow = spec.glow; }
   if (spec.opacity) { m.transparent = true; m.opacity = spec.opacity; m.depthWrite = false; }
-  m.name = name; mats[name] = m; return m;
-};
-Object.entries(MATERIALS).forEach(([k, v]) => mat(k, v, k === 'corridor' || k === 'balcony' || k === 'junction' ? grid : null));
-G.spaces.filter(s => s.kind === 'room').forEach(s => mat('floor_' + s.id, { color: new THREE.Color(s.color).multiplyScalar(1.15).getStyle() }, grid));
+  return (matCache[name] = m);
+}
 
-// ---------- level ----------
-const level = new THREE.Group(); level.name = 'StationLayout';
-const overhead = new THREE.Group(); overhead.name = 'Ceilings';
-const folders = {};
-const folder = name => {
-  if (!folders[name]) {
-    folders[name] = new THREE.Group(); folders[name].name = name.replace(/\//g, '_');
-    (name === 'Roof' || name === 'Lamps' ? overhead : level).add(folders[name]);
-  }
-  return folders[name];
-};
-const upper = new THREE.Group(); upper.name = 'UpperFloor';
-level.add(overhead, upper);
-scene.add(level);
-const upFolders = {};
-const upFolder = name => { if (!upFolders[name]) { upFolders[name] = new THREE.Group(); upFolders[name].name = 'Upper_' + name.replace(/\//g, '_'); upper.add(upFolders[name]); } return upFolders[name]; };
-
+// ---------- geometry: every mesh merged by level and material ----------
+const groups = {}; // key -> { level, ceiling, geos: [], mat }
+const add = (key, level, ceiling, geo, m) => { (groups[key] = groups[key] || { level, ceiling, geos: [], mat: m }).geos.push(geo); };
+const base = { cube: new THREE.BoxGeometry(1, 1, 1), cylinder: new THREE.CylinderGeometry(0.5, 0.5, 1, 18), sphere: new THREE.SphereGeometry(0.5, 14, 10), cone: new THREE.ConeGeometry(0.5, 1, 14) };
+const tmp = new THREE.Object3D();
+G.meshes.forEach(m => {
+  const g = base[m.shape].clone();
+  tmp.position.set(m.pos[0], m.pos[2], m.pos[1]);
+  tmp.rotation.set(0, -m.yaw * Math.PI / 180, 0);
+  tmp.scale.set(m.size[0], m.size[2], m.size[1]);
+  tmp.updateMatrix(); g.applyMatrix4(tmp.matrix);
+  const lv = m.level ?? 0;
+  add(`m|${lv}|${m.mat}`, lv, false, g, m.mat);
+});
 G.slabs.forEach(s => {
   const shape = new THREE.Shape(s.poly.map(p => new THREE.Vector2(p[0], p[1])));
-  const geo = new THREE.ExtrudeGeometry(shape, { depth: s.z1 - s.z0, bevelEnabled: false });
-  geo.rotateX(Math.PI / 2);            // shape (x, y) -> world (x, ., y), extrusion goes down
-  geo.translate(0, s.z1, 0);
-  const m = new THREE.Mesh(geo, mats[s.mat]); m.name = `${s.id}_${s.part}`;
-  if (s.part === 'Ceiling') overhead.add(m);
-  else if (s.level === 1 || s.part === 'Water') upFolder('Floors').add(m);
-  else folder('Floors').add(m);
+  (s.holes || []).forEach(h => shape.holes.push(new THREE.Path(h.map(p => new THREE.Vector2(p[0], p[1])))));
+  const g = new THREE.ExtrudeGeometry(shape, { depth: Math.max(0.02, s.z1 - s.z0), bevelEnabled: false, curveSegments: 1 });
+  g.rotateX(Math.PI / 2); g.translate(0, s.z1, 0);
+  add(`s|${s.level}|${s.mat}|${!!s.ceiling}`, s.level, !!s.ceiling, g.index ? g.toNonIndexed() : g, s.mat);
+});
+const built = Object.values(groups).map(gr => {
+  const mesh = new THREE.Mesh(mergeGeometries(gr.geos, false), mat(gr.mat));
+  mesh.userData = { level: gr.level, ceiling: gr.ceiling }; scene.add(mesh); return mesh;
 });
 
-const GEO = {
-  cube: new THREE.BoxGeometry(1, 1, 1),
-  cylinder: new THREE.CylinderGeometry(0.5, 0.5, 1, 24),
-  sphere: new THREE.IcosahedronGeometry(0.5, 2),
-  cone: new THREE.ConeGeometry(0.5, 1, 24),
-};
-G.meshes.forEach(d => {
-  const m = new THREE.Mesh(GEO[d.shape], mats[d.mat]);
-  m.name = d.name;
-  m.position.set(d.pos[0], d.pos[2], d.pos[1]);
-  m.scale.set(d.size[0], d.size[2], d.size[1]);
-  m.rotation.y = -d.yaw * Math.PI / 180;
-  (d.folder.startsWith('Upper/') ? upFolder(d.folder.slice(6)) : d.pos[2] >= G.splitHeight && !/Walls|Railings/.test(d.folder) ? upFolder(d.folder) : folder(d.folder)).add(m);
-});
-
-// mountains around the valley (same height grid as build.js and Unreal)
+// ---------- ground around the mansion (holes over the sunken stairs) and the valley ----------
+const R = SITE.flat; // the flat grounds; lines up with the 12.5 m terrain grid
+// holes in the ground sheet: stairs going down, and rooms that reach from the basement up to the ground (the Cinema)
+const sunken = G.spaces.filter(s => s.levels.includes(-1) && (s.kind === 'stairs' || s.levels.includes(0)));
 {
-  const t = window.MapData.terrainGrid(G, 4), n = t.n, W = n + 1;
-  const pos = new Float32Array(W * W * 3), col = new Float32Array(W * W * 3), idx = [];
-  const H = (i, j) => t.h[Math.min(n, Math.max(0, j)) * W + Math.min(n, Math.max(0, i))];
+  const pos = [], step = 1;
+  // stairs: cut any cell they touch; rooms (the Cinema): cut cells whose middle is inside, so the cut follows the walls
+  const hole = (x, y) => sunken.some(s => s.kind === 'stairs' ? [[x, y], [x + step, y], [x, y + step], [x + step, y + step], [x + 0.5, y + 0.5]].some(q => D.inPoly(q, s.poly)) : D.inPoly([x + 0.5, y + 0.5], s.poly));
+  for (let y = R.y0; y < R.y1; y += step) {
+    let start = null;
+    for (let x = R.x0; x <= R.x1; x += step) {
+      const solid = x < R.x1 && !hole(x, y);
+      if (solid && start === null) start = x;
+      if (!solid && start !== null) { pos.push(start, -0.03, y, x, -0.03, y, x, -0.03, y + step, start, -0.03, y, x, -0.03, y + step, start, -0.03, y + step); start = null; }
+    }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: '#ccd4db', side: THREE.DoubleSide }));
+  m.userData = { level: 0, ground: true }; scene.add(m); built.push(m);
+  // dark earth under the grounds, so no sky shows through the edges of the cut-outs
+  const earth = new THREE.Mesh(new THREE.PlaneGeometry(R.x1 - R.x0, R.y1 - R.y0), new THREE.MeshLambertMaterial({ color: '#2a241f' }));
+  earth.rotation.x = -Math.PI / 2; earth.position.set((R.x0 + R.x1) / 2, -4.4, (R.y0 + R.y1) / 2); earth.userData = { level: 0, ground: true }; scene.add(earth); built.push(earth);
+}
+{
+  const T = D.TERRAIN, cell = 12.5, n = Math.round(T.size / cell), x0 = T.center[0] - T.size / 2, y0 = T.center[1] - T.size / 2, W = n + 1;
+  const pos = new Float32Array(W * W * 3), col = new Float32Array(W * W * 3), uv = new Float32Array(W * W * 2), idx = [];
+  const H = new Float32Array(W * W);
+  for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) H[j * W + i] = D.terrainHeight(x0 + i * cell, y0 + j * cell);
+  const h = (i, j) => H[Math.min(n, Math.max(0, j)) * W + Math.min(n, Math.max(0, i))];
   for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) {
-    const k = (j * W + i) * 3, z = H(i, j);
-    pos[k] = t.x0 + i * t.cell; pos[k + 1] = z; pos[k + 2] = t.y0 + j * t.cell;
-    const steep = Math.hypot(H(i + 1, j) - H(i - 1, j), H(i, j + 1) - H(i, j - 1)) / (2 * t.cell);
-    const c = z > 140 ? [0.92, 0.93, 0.95] : steep > 0.6 ? [0.45, 0.42, 0.39] : z > 8 ? [0.38, 0.45, 0.28] : [0.40, 0.35, 0.26];
-    col.set(c, k);
+    const k = (j * W + i) * 3, z = h(i, j), x = x0 + i * cell, y = y0 + j * cell;
+    pos[k] = x; pos[k + 1] = z; pos[k + 2] = y; uv[(j * W + i) * 2] = x / 9; uv[(j * W + i) * 2 + 1] = y / 9;
+    const steep = Math.hypot(h(i + 1, j) - h(i - 1, j), h(i, j + 1) - h(i, j - 1)) / (2 * cell);
+    const ice = D.iceAt(x, y, z), patch = Math.sin(x * 0.021 + Math.cos(y * 0.017) * 2) * Math.cos(y * 0.019 + Math.sin(x * 0.013) * 2);
+    // icy peaks white, patchy snow mixed, bare rock grey-brown, low ground snowy with dark pine patches
+    const c = ice > 0.45 && steep < 1.4 ? [0.93, 0.95, 0.97] : ice > 0.15 && patch > -0.2 ? [0.78, 0.8, 0.82] : z > 70 || steep > 0.7 ? [0.42, 0.39, 0.36] : z > 40 && patch > 0 ? [0.55, 0.52, 0.5] : z > 3 && patch > 0.25 ? [0.24, 0.31, 0.25] : [0.82, 0.85, 0.88];
+    const grain = 0.88 + 0.24 * (0.5 + 0.5 * Math.sin(x * 0.9 + Math.sin(y * 0.7) * 3) * Math.cos(y * 0.8 + Math.cos(x * 0.5) * 2));   // break up flat colour
+    col[k] = c[0] * grain; col[k + 1] = c[1] * grain; col[k + 2] = c[2] * grain;
   }
-  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * W + i; idx.push(a, a + W, a + 1, a + 1, a + W, a + W + 1); }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  geo.setIndex(idx); geo.computeVertexNormals();
-  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 }));
-  m.name = 'Terrain_Mountains'; folder('Terrain').add(m);
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const x = x0 + i * cell, y = y0 + j * cell;
+    if (x >= R.x0 && x + cell <= R.x1 && y >= R.y0 && y + cell <= R.y1) continue; // the local ground covers this
+    const a = j * W + i; idx.push(a, a + W, a + 1, a + 1, a + W, a + W + 1);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+  // a small procedural rock-and-snow grain texture, repeated, so slopes are not plain
+  const tc = document.createElement('canvas'); tc.width = tc.height = 256; const tx = tc.getContext('2d'), img = tx.createImageData(256, 256);
+  let sd = 9; const rr = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  for (let i2 = 0; i2 < 256 * 256; i2++) { const v = 170 + rr() * 70 - (rr() < 0.04 ? 70 : 0); img.data[i2 * 4] = img.data[i2 * 4 + 1] = img.data[i2 * 4 + 2] = v; img.data[i2 * 4 + 3] = 255; }
+  tx.putImageData(img, 0, 0);
+  for (let k2 = 0; k2 < 90; k2++) { tx.strokeStyle = `rgba(60,55,50,${0.15 + rr() * 0.25})`; tx.lineWidth = 1 + rr() * 2; tx.beginPath(); const x0 = rr() * 256, y0 = rr() * 256; tx.moveTo(x0, y0); tx.lineTo(x0 + (rr() - 0.5) * 60, y0 + rr() * 40); tx.stroke(); }
+  const tex = new THREE.CanvasTexture(tc); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.colorSpace = THREE.SRGBColorSpace;
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, map: tex }));
+  m.userData = { level: 0, ground: true }; scene.add(m); built.push(m);
 }
-
-// room names on the floor
-await Promise.race([document.fonts.load('700 120px "Chakra Petch"').catch(() => {}), new Promise(r => setTimeout(r, 1500))]);
-G.spaces.filter(s => s.kind === 'room').forEach(s => {
-  const c = document.createElement('canvas'); c.width = 1024; c.height = 256;
-  const g = c.getContext('2d');
-  g.fillStyle = 'rgba(255,255,255,.8)'; g.textAlign = 'center';
-  g.font = '700 120px "Chakra Petch", sans-serif'; g.fillText(s.name, 512, 140);
-  g.font = '500 52px Inter, sans-serif'; g.fillText(`${s.id} · ${lvl(s.floor)}`, 512, 220);
+// railway: two rails and sleepers along the track, at ground height; rusty wagons near the end
+{
+  const rails = [], sleepers = [], wagons = [], tr = SITE.railway;
+  const segs = tr.slice(0, -1).map((a, i) => ({ a, b: tr[i + 1], L: Math.hypot(tr[i + 1][0] - a[0], tr[i + 1][1] - a[1]) }));
+  const total = segs.reduce((s, q) => s + q.L, 0);
+  // the track starts just inside the tunnel portal
+  const tp = D.tunnelPortal(), startD = tp ? segs.slice(0, tp.seg).reduce((s, q) => s + q.L, 0) + tp.t - 2 : 0;
+  const at = d => { for (const q of segs) { if (d <= q.L) { const t = d / q.L; return { p: [q.a[0] + (q.b[0] - q.a[0]) * t, q.a[1] + (q.b[1] - q.a[1]) * t], u: [(q.b[0] - q.a[0]) / q.L, (q.b[1] - q.a[1]) / q.L] }; } d -= q.L; } const q = segs[segs.length - 1]; return { p: q.b, u: [(q.b[0] - q.a[0]) / q.L, (q.b[1] - q.a[1]) / q.L] }; };
+  const box = (arr, p, z, sx, sy, sz, u) => { const g = base.cube.clone(); tmp.position.set(p[0], z + sz / 2, p[1]); tmp.rotation.set(0, -Math.atan2(u[1], u[0]), 0); tmp.scale.set(sx, sz, sy); tmp.updateMatrix(); g.applyMatrix4(tmp.matrix); arr.push(g); };
+  for (let d = Math.max(0, startD); d < total; d += 1.2) {
+    const { p, u } = at(d), n = [-u[1], u[0]];
+    const z = tp && d < startD + 2 ? tp.z : Math.max(-0.05, D.terrainHeight(p[0], p[1]));   // level inside the tunnel
+    box(sleepers, p, z, 0.3, 2.6, 0.15, u);
+    [-0.72, 0.72].forEach(o => box(rails, [p[0] + n[0] * o, p[1] + n[1] * o], z + 0.15, 1.25, 0.08, 0.12, u));
+  }
+  SITE.wagons.forEach(f => { const { p, u } = at(total * f); box(wagons, p, 0.5, 8, 2.8, 2.6, u); });
+  [[rails, 'railsteel'], [sleepers, 'sleeper'], [wagons, 'wagon']].forEach(([arr, mname]) => { const m = new THREE.Mesh(mergeGeometries(arr), mat(mname)); m.userData = { level: 0 }; scene.add(m); built.push(m); });
+}
+// knee-high grass
+const grass = (() => {
+  const blade = new THREE.PlaneGeometry(0.09, 0.55); blade.translate(0, 0.275, 0);
+  const count = SITE.grass.reduce((s, g) => s + Math.round(g.r * g.r * 9), 0);
+  const im = new THREE.InstancedMesh(blade, new THREE.MeshLambertMaterial({ color: MATS.grass.color, side: THREE.DoubleSide }), count);
+  let k = 0, sd = 7; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  SITE.grass.forEach(g => { for (let i = 0; i < Math.round(g.r * g.r * 9); i++) {
+    const a = r() * Math.PI * 2, d = Math.sqrt(r()) * g.r;
+    tmp.position.set(g.c[0] + Math.cos(a) * d, 0, g.c[1] + Math.sin(a) * d); tmp.rotation.set((r() - 0.5) * 0.4, r() * Math.PI, 0); tmp.scale.set(1, 0.7 + r() * 0.6, 1); tmp.updateMatrix(); im.setMatrixAt(k++, tmp.matrix);
+  } });
+  im.userData = { level: 0 }; scene.add(im); built.push(im); return im;
+})();
+// falling leaves around the trees
+const leaves = (() => {
+  const N = 500, pos = new Float32Array(N * 3); let sd = 3; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < N; i++) { const t = SITE.trees[i % SITE.trees.length]; pos[i * 3] = t[0] + (r() - 0.5) * 12; pos[i * 3 + 1] = r() * 11; pos[i * 3 + 2] = t[1] + (r() - 0.5) * 12; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const p = new THREE.Points(g, new THREE.PointsMaterial({ color: '#b07a3a', size: 0.25 }));
+  p.userData = { level: 0 }; scene.add(p); built.push(p); return p;
+})();
+// room names (orbit view)
+const labels = G.spaces.filter(s => s.kind === 'room' || ['ENTRY', 'UH', 'TER', 'WP', 'EP', 'UWP', 'UEP'].includes(s.id)).map(s => {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 96;
+  const x = c.getContext('2d'); x.font = '700 44px Inter, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.lineWidth = 10; x.strokeStyle = 'rgba(10,6,8,.85)'; const name = s.name.replace(' (lobby)', ''); x.strokeText(name, 256, 48); x.fillStyle = '#efe6d8'; x.fillText(name, 256, 48);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-  const w = s.size === 'small' ? 5 : 7;
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w / 4), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }));
-  m.rotation.x = -Math.PI / 2;
-  const [x, y] = labelPoint(s);
-  m.position.set(x, s.floor + 0.02, y + 0.6); m.name = s.id + '_Label';
-  (s.floor >= G.upper ? upFolder('Labels') : folder('Labels')).add(m);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true }));
+  const p = s.c || D.centroid(s.poly), lv = s.levels[s.levels.length - 1];
+  sp.position.set(p[0], (s.open ? s.floor + 2.5 : s.top + 1.2), p[1]); sp.scale.set(12, 2.25, 1); sp.renderOrder = 10;
+  sp.userData = { level: lv, label: true }; scene.add(sp); return sp;
 });
 
-// room lights (no shadows, kept light for the browser)
-G.lights.filter(l => l.id[0] === 'R').forEach(l => {
-  const p = new THREE.PointLight(l.color, l.lumens / (4 * Math.PI) * 0.06, l.radius * 1.2, 1.6);
-  p.position.set(l.x, l.z, l.y); scene.add(p);
-});
-
-// ---------- first-person movement ----------
-const PS = MAP.playerStart.at;
-const player = { x: PS[0], z: PS[1], feet: 0, yaw: -Math.PI / 2, pitch: -0.05 };
-const keys = {};
-let mode = 'fp', locked = false, dragging = false, started = false, ceilOn = true;
-
-function segDist(px, pz, a, b) {
-  const dx = b[0] - a[0], dz = b[1] - a[1], L2 = dx * dx + dz * dz;
-  const t = L2 ? Math.max(0, Math.min(1, ((px - a[0]) * dx + (pz - a[1]) * dz) / L2)) : 0;
-  return Math.hypot(px - a[0] - dx * t, pz - a[1] - dz * t);
+// ---------- level cutaway, night ----------
+let cut = 2, night = true, mode = 'top';
+function applyCut() {
+  built.forEach(m => {
+    const l = m.userData.level;
+    m.visible = l <= cut && !(m.userData.ceiling && l === cut && cut < 2) && !(m.userData.ground && cut < 0);
+  });
+  labels.forEach(s => { const l = s.userData.level; s.visible = mode === 'top' && (l === cut || (cut === 2 && l === 1)); });
+  roomLights.forEach(p => { p.visible = night && p.userData.level <= cut; });
 }
+function applyNight() {
+  hemi.intensity = night ? 0.4 : 0.75; hemi.color.set(night ? '#8fa6d8' : '#dfe8ff');
+  sun.intensity = night ? 0.45 : 1.25; sun.color.set(night ? '#9fb4ff' : '#fff1dc');
+  scene.background = new THREE.Color(night ? '#0a0d14' : '#b9c7d6');
+  fog.color.set(night ? '#0a0d14' : '#b9c7d6'); fog.near = night ? 400 : 900; fog.far = night ? 4500 : 9000;
+  Object.values(matCache).forEach(m => { if (m.userData.glow) m.emissiveIntensity = night ? Math.min(1, m.userData.glow * 0.35) : 0.15; });
+  $('nightBtn').classList.toggle('on', night); $('nightBtn').textContent = night ? 'Night (N)' : 'Day (N)';
+  applyCut();
+}
+$('cut').addEventListener('change', e => { cut = +e.target.value; applyCut(); });
+$('nightBtn').addEventListener('click', () => { night = !night; applyNight(); });
+
+// ---------- walking (same rules as check.js) ----------
+const S0 = G.byId.ENTRY ? D.MAP.lobbyStart.at : [33, 48];
+const player = { x: S0[0], z: S0[1], feet: 0, vy: 0, yaw: 0, pitch: -0.25, fallFrom: null };
+const keys = {};
+let locked = false, dragging = false;
+const segDist = (px, pz, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], L2 = dx * dx + dz * dz; const t = L2 ? Math.max(0, Math.min(1, ((px - a[0]) * dx + (pz - a[1]) * dz) / L2)) : 0; return Math.hypot(px - a[0] - dx * t, pz - a[1] - dz * t); };
 function blocked(x, z, feet) {
-  for (const c of G.colliders) {
-    if (c.z1 !== undefined && (c.z1 < feet + 0.3 || c.z0 > feet + 1.8)) continue; // not at body height
-    if (segDist(x, z, c.a, c.b) < c.r + RADIUS) return true;
-  }
+  for (const c of G.colliders) { if (c.z1 < feet + 0.3 || c.z0 > feet + 1.8) continue; if (segDist(x, z, c.a, c.b) < c.r + RADIUS) return true; }
   const s = G.spaceAt([x, z], feet);
   if (!s) return true;
-  return Math.abs(G.floorAt(s, [x, z]) - feet) > STEP;
+  return G.floorAt(s, [x, z]) - feet > STEP; // too high to step up; lower is fine (you drop)
 }
+let toastT = 0;
+const toast = msg => { $('toast').textContent = msg; $('toast').classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => $('toast').classList.remove('on'), 2400); };
 function move(dt) {
   const f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
   const r = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
@@ -246,18 +300,27 @@ function move(dt) {
     for (let i = 0; i < n; i++) {
       if (!blocked(player.x + dx / n, player.z, player.feet)) player.x += dx / n;
       if (!blocked(player.x, player.z + dz / n, player.feet)) player.z += dz / n;
-      const s = G.spaceAt([player.x, player.z], player.feet);
-      if (s) player.feet = G.floorAt(s, [player.x, player.z]);
     }
   }
+  const s = G.spaceAt([player.x, player.z], player.feet), floor = s ? G.floorAt(s, [player.x, player.z]) : player.feet;
+  if (player.vy > 0 || player.feet > floor + 0.5) {
+    if (player.fallFrom === null) player.fallFrom = player.feet;
+    player.vy -= GRAV * dt; player.feet += player.vy * dt;
+    if (player.feet <= floor) {
+      const drop = player.fallFrom - floor; player.feet = floor; player.vy = 0; player.fallFrom = null;
+      if (drop > 4) toast(`Dropped ${drop.toFixed(1)} m: −${Math.round((drop - 4) * 10)} HP`);
+    }
+  } else { player.feet = floor; player.fallFrom = null; }
+  const here = G.spaceAt([player.x, player.z], player.feet);
+  if (here) $('where').innerHTML = `${esc(here.name)}<small>${LV[here.levels ? here.levels[0] : 0]} · floor ${player.feet.toFixed(1)} m</small>`;
 }
-const look = (mx, my, k) => { player.yaw -= mx * k; player.pitch = Math.max(-1.5, Math.min(1.5, player.pitch - my * k)); };
-
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const look = (mx, my, k) => { player.yaw -= mx * k; player.pitch = Math.max(-1.1, Math.min(0.6, player.pitch - my * k)); };
 addEventListener('keydown', e => {
   keys[e.code] = true;
   if (e.code === 'KeyT' && !e.repeat) setMode(mode === 'fp' ? 'top' : 'fp');
-  if (e.code === 'KeyC' && !e.repeat) toggleCeilings();
-  if (e.code === 'KeyU' && !e.repeat) toggleUpper();
+  if (e.code === 'KeyN' && !e.repeat) { night = !night; applyNight(); }
+  if (e.code === 'Space' && mode === 'fp' && player.vy === 0 && player.fallFrom === null) { player.vy = 4.2; player.fallFrom = player.feet; }
   if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
@@ -265,140 +328,81 @@ addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === canvas; });
 document.addEventListener('mousemove', e => { if (mode === 'fp' && (locked || dragging)) look(e.movementX, e.movementY, locked ? 0.0022 : 0.005); });
 let lastTouch = null;
-canvas.addEventListener('pointerdown', e => {
-  if (mode !== 'fp') return;
-  if (e.pointerType === 'mouse' && !locked) requestLock();
-  dragging = true; canvas.setPointerCapture(e.pointerId);
-});
-canvas.addEventListener('pointermove', e => {
-  if (e.pointerType === 'mouse' || mode !== 'fp' || !dragging) return;
-  if (lastTouch) look(e.clientX - lastTouch[0], e.clientY - lastTouch[1], 0.006);
-  lastTouch = [e.clientX, e.clientY];
-});
+canvas.addEventListener('pointerdown', e => { if (mode !== 'fp') return; if (e.pointerType === 'mouse' && !locked) requestLock(); dragging = true; });
+canvas.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' || mode !== 'fp' || !dragging) return; if (lastTouch) look(e.clientX - lastTouch[0], e.clientY - lastTouch[1], 0.006); lastTouch = [e.clientX, e.clientY]; });
 canvas.addEventListener('pointerup', () => { dragging = false; lastTouch = null; });
-function requestLock() { try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (_) { /* drag to look */ } }
-$('start').addEventListener('click', () => { $('start').classList.add('hidden'); started = true; requestLock(); });
-
-// ---------- modes ----------
-const marker = new THREE.Group();
-const bodyMat = new THREE.MeshStandardMaterial({ color: '#ff7a59', roughness: 0.8 });
-const body = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 1.8, 16), bodyMat); body.position.y = 0.9;
-const nose = new THREE.Mesh(new THREE.ConeGeometry(0.35, 0.9, 12), bodyMat); nose.rotation.x = -Math.PI / 2; nose.position.set(0, 1.5, -0.6);
-marker.add(body, nose); marker.visible = false; scene.add(marker);
+function requestLock() { try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (_) { /* drag to look instead */ } }
 
 function setMode(m) {
   mode = m;
   orbit.enabled = m === 'top';
-  $('topBtn').classList.toggle('on', m === 'top');
-  $('cross').classList.toggle('hidden', m === 'top');
-  marker.visible = m === 'top';
-  scene.fog = m === 'top' ? null : fog;
-  if (m === 'top') { if (document.pointerLockElement) document.exitPointerLock(); overhead.visible = false; }
-  else { overhead.visible = ceilOn; if (started) requestLock(); }
-  $('ceilBtn').classList.toggle('on', overhead.visible);
+  $('topBtn').classList.toggle('on', m === 'top'); $('walkBtn').classList.toggle('on', m === 'fp');
+  $('cross').classList.add('hidden'); avatar.visible = m === 'fp';
+  if (m === 'top') { if (document.pointerLockElement) document.exitPointerLock(); $('where').innerHTML = 'NotMe mansion<small>Orbit view · drag to turn, scroll to zoom</small>'; }
+  else { requestLock(); }
+  applyCut();
 }
-function toggleCeilings() {
-  if (mode === 'fp') { ceilOn = !ceilOn; overhead.visible = ceilOn; } else overhead.visible = !overhead.visible;
-  $('ceilBtn').classList.toggle('on', overhead.visible);
-}
-$('topBtn').addEventListener('click', () => setMode(mode === 'fp' ? 'top' : 'fp'));
-$('ceilBtn').addEventListener('click', toggleCeilings);
-function toggleUpper() { upper.visible = !upper.visible; $('upBtn').classList.toggle('on', upper.visible); }
-$('upBtn').addEventListener('click', toggleUpper);
-$('upBtn').classList.add('on');
-$('ceilBtn').classList.add('on');
+$('topBtn').addEventListener('click', () => setMode('top'));
+$('walkBtn').addEventListener('click', () => { $('start').classList.add('hidden'); setMode('fp'); });
+$('goWalk').addEventListener('click', () => { $('start').classList.add('hidden'); setMode('fp'); });
+$('goOrbit').addEventListener('click', () => { $('start').classList.add('hidden'); setMode('top'); });
 
-// ---------- minimap ----------
-const mini = $('mini'), mg = mini.getContext('2d');
-const BW = G.bounds.x1 - G.bounds.x0, BH = G.bounds.y1 - G.bounds.y0;
-const PX = Math.min(mini.width / BW, mini.height / BH);
-const bases = [0, 1].map(L => {
-  const base = document.createElement('canvas'); base.width = mini.width; base.height = mini.height;
-  const b = base.getContext('2d');
-  b.fillStyle = '#0f1216'; b.fillRect(0, 0, base.width, base.height);
-  b.scale(PX, PX); b.translate(-G.bounds.x0, -G.bounds.y0);
-  G.spaces.filter(s => s.levels.includes(L)).forEach(s => {
-    b.fillStyle = s.kind === 'air' ? '#16222b' : s.kind === 'room' ? s.color : s.kind === 'corridor' ? '#2b313b' : '#3a414c';
-    b.beginPath(); s.poly.forEach((p, i) => i ? b.lineTo(p[0], p[1]) : b.moveTo(p[0], p[1])); b.closePath(); b.fill();
-  });
-  const stroke = (type, col, w) => { b.strokeStyle = col; b.lineWidth = w; b.beginPath(); G.plan.filter(l => l.type === type && l.level === L).forEach(l => { b.moveTo(...l.p0); b.lineTo(...l.p1); }); b.stroke(); };
-  stroke('wall', '#e8ebee', 0.45); stroke('rail', '#9aa4b0', 0.3); stroke('door', '#ff7a59', 0.8); stroke('window', '#7fd0ff', 0.6);
-  b.fillStyle = '#fff'; b.font = '700 1.7px sans-serif'; b.textAlign = 'center'; b.textBaseline = 'middle';
-  G.spaces.filter(s => s.kind === 'room' && s.levels.includes(L)).forEach(s => { const [x, y] = labelPoint(s); b.fillText(s.name, x, y); });
-  b.setTransform(1, 0, 0, 1, 0, 0); b.font = '700 22px sans-serif'; b.textAlign = 'left'; b.fillStyle = '#c9d1da';
-  b.fillText(L ? 'Upper floor' : 'Ground floor', 12, 28);
-  return base;
-});
-function drawMini() {
-  mg.drawImage(bases[player.feet > 3 ? 1 : 0], 0, 0);
-  const x = (player.x - G.bounds.x0) * PX, y = (player.z - G.bounds.y0) * PX;
-  mg.save(); mg.translate(x, y); mg.rotate(-player.yaw);
-  mg.fillStyle = 'rgba(255,122,89,.3)';
-  mg.beginPath(); mg.moveTo(0, 0); mg.arc(0, 0, 10 * PX, -Math.PI / 2 - 0.65, -Math.PI / 2 + 0.65); mg.fill();
-  mg.restore();
-  mg.fillStyle = '#ff7a59'; mg.beginPath(); mg.arc(x, y, 0.8 * PX + 2, 0, Math.PI * 2); mg.fill();
-  mg.strokeStyle = '#fff'; mg.lineWidth = 2; mg.stroke();
+// ---------- third-person avatar and camera ----------
+const avatar = new THREE.Group();
+{
+  const skin = new THREE.MeshLambertMaterial({ color: '#e0c2a2' }), coat = new THREE.MeshLambertMaterial({ color: '#8a2f3a' }), dark = new THREE.MeshLambertMaterial({ color: '#2b2f36' });
+  const part = (geo, m, y) => { const o = new THREE.Mesh(geo, m); o.position.y = y; avatar.add(o); return o; };
+  part(new THREE.CylinderGeometry(0.24, 0.2, 0.85, 12), dark, 0.43);
+  part(new THREE.CylinderGeometry(0.3, 0.32, 0.75, 14), coat, 1.2);
+  part(new THREE.SphereGeometry(0.2, 14, 10), skin, 1.75);
+  const lantern = new THREE.PointLight('#ffd9a0', 5, 8, 2); lantern.position.set(0.35, 1.3, -0.3); avatar.add(lantern);
 }
-let lastWhere = '';
-function updateWhere() {
-  const s = G.spaceAt([player.x, player.z], player.feet);
-  if (!s || s.id === lastWhere) return;
-  lastWhere = s.id;
-  $('where').firstChild.textContent = s.name || 'Corridor';
-  $('where').lastChild.textContent = s.kind === 'stairs' ? `${lvl(s.h0)} ↔ ${lvl(s.h1)}` :
-    `${s.kind === 'room' ? s.id + ' · ' : ''}${lvl(s.floor)} · ${s.open ? 'open sky' : 'ceiling ' + s.height + ' m'}`;
+avatar.visible = false; scene.add(avatar);
+let facing = 0;
+// is the camera point inside a wall, rail, prop or slab edge? (walls are colliders with a height range)
+const camBlocked = (x, y, z) => G.colliders.some(c => y >= c.z0 - 0.15 && y <= c.z1 + 0.15 && segDist(x, z, c.a, c.b) < c.r + 0.25);
+function placeCamera() {
+  const head = [player.x, player.feet + EYE, player.z], cp = Math.cos(player.pitch), sp = Math.sin(player.pitch);
+  const dir = [-Math.sin(player.yaw) * cp, sp, -Math.cos(player.yaw) * cp], right = [Math.cos(player.yaw), 0, -Math.sin(player.yaw)];
+  const off = [-dir[0] * CAM_DIST + right[0] * 0.55, -dir[1] * CAM_DIST + 0.35, -dir[2] * CAM_DIST + right[2] * 0.55];
+  let t = 1;
+  for (let k = 1; k <= 24; k++) { const f = k / 24; if (camBlocked(head[0] + off[0] * f, head[1] + off[1] * f, head[2] + off[2] * f)) { t = Math.max(0.12, (k - 1.5) / 24); break; } }
+  // keep the camera under the ceiling of the space the player is in
+  const here = G.spaceAt([player.x, player.z], player.feet), ceil = here && here.top ? here.top - 0.25 : 99;
+  fpCam.position.set(head[0] + off[0] * t, Math.min(ceil, Math.max(player.feet + 0.4, head[1] + off[1] * t)), head[2] + off[2] * t);
+  fpCam.lookAt(head[0] + dir[0] * 6, head[1] + dir[1] * 6, head[2] + dir[2] * 6);
 }
 
-// ---------- export .glb ----------
-const toast = msg => { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 3600); };
-$('glbBtn').addEventListener('click', async () => {
-  try {
-    const was = overhead.visible; overhead.visible = true;
-    const buf = await new GLTFExporter().parseAsync(level, { binary: true });
-    overhead.visible = was;
-    if (window.claude && window.claude.use) {
-      const dl = await window.claude.use('downloads');
-      if (!dl) throw new Error('Saving files is not available in this view');
-      const { zipSync } = await import('fflate');
-      await dl.save({ filename: 'station-layout-glb.zip', data: zipSync({ 'station-layout.glb': new Uint8Array(buf) }) });
-      toast('Saved station-layout-glb.zip (unzip for station-layout.glb)');
-    } else {
-      const url = URL.createObjectURL(new Blob([buf], { type: 'model/gltf-binary' }));
-      const a = document.createElement('a'); a.href = url; a.download = 'station-layout.glb'; a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 2000);
-      toast('Saved station-layout.glb (metres, Y-up)');
-    }
-  } catch (e) {
-    toast(e && e.code === 'declined' ? 'Save cancelled' : 'Could not export: ' + (e && e.message || e));
-  }
-});
-
-// ---------- loop ----------
-function resize() {
-  renderer.setSize(innerWidth, innerHeight, false);
-  fpCam.aspect = topCam.aspect = innerWidth / innerHeight;
-  fpCam.updateProjectionMatrix(); topCam.updateProjectionMatrix();
-}
+// ---------- render ----------
+function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); [fpCam, topCam].forEach(c => { c.aspect = w / h; c.updateProjectionMatrix(); }); }
 addEventListener('resize', resize); resize();
 const clock = new THREE.Clock();
-let camY = EYE;
+const fire = roomLights.find(p => p.userData.id === 'FIRE');
+const lp = leaves.geometry.attributes.position;
 function frame() {
-  const dt = Math.min(clock.getDelta(), 0.05);
-  if (mode === 'fp' && started) move(dt);
-  camY += (player.feet + EYE - camY) * Math.min(1, dt * 14);
-  fpCam.position.set(player.x, camY, player.z);
-  fpCam.rotation.set(player.pitch, player.yaw, 0, 'YXZ');
-  marker.position.set(player.x, player.feet, player.z); marker.rotation.y = player.yaw;
-  if (mode === 'top') orbit.update();
+  const dt = Math.min(0.05, clock.getDelta()), t = clock.elapsedTime;
+  if (mode === 'fp') {
+    move(dt);
+    const moving = keys.KeyW || keys.KeyA || keys.KeyS || keys.KeyD || keys.ArrowUp || keys.ArrowDown || keys.ArrowLeft || keys.ArrowRight;
+    if (moving) { const f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0), r = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0); facing = player.yaw + Math.atan2(-r, f); }
+    avatar.position.set(player.x, player.feet, player.z); avatar.rotation.y = facing;
+    placeCamera();
+  } else orbit.update();
+  if (!reduce) {
+    if (fire) fire.intensity = 34 + Math.sin(t * 13) * 4 + Math.sin(t * 7.3) * 3;
+    for (let i = 0; i < lp.count; i++) { let y = lp.getY(i) - dt * 0.8; if (y < 0) y = 11; lp.setY(i, y); lp.setX(i, lp.getX(i) + Math.sin(t + i) * dt * 0.3); }
+    lp.needsUpdate = true;
+  }
   renderer.render(scene, mode === 'fp' ? fpCam : topCam);
-  updateWhere(); drawMini();
   requestAnimationFrame(frame);
 }
-$('load').remove();
-if (G.errors.length) toast('Layout problems: ' + G.errors.join('; '));
+applyNight();
+const camHash = location.hash.match(/cam=([-\d.,]+)/);
+if (camHash) { const v = camHash[1].split(',').map(Number); topCam.position.set(v[0], v[2], v[1]); orbit.target.set(v[3], v[5], v[4]); orbit.update(); }
+if (/^#(orbit|walk|day|cut)/.test(location.hash)) { $('start').classList.add('hidden'); if (location.hash.includes('day')) { night = false; applyNight(); } if (location.hash.includes('cut')) { cut = 0; $('cut').value = '0'; applyCut(); } setMode(location.hash.startsWith('#walk') ? 'fp' : 'top'); }
+$('load').classList.add('hidden');
 frame();
-// test hook: lets an automated check place the player
-window.__walk = { player, setMode, G };
+}
 </script>
 </body>
 </html>

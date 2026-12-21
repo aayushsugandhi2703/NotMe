@@ -1,10 +1,9 @@
-// Rebuilds every output from map-data.js. Run after ANY change:   node build.js
+// Rebuilds every output from map-data.js. Run after ANY change:   node map/build.js
 //
-//   out/station-layout.glb       whole map + mountains (for viewing / importing)
-//   ue5/layout.json              data for ue5/build_station.py
-//   ue5/terrain.glb              mountains only
+//   out/mansion-layout.glb       whole mansion + valley (view it, or import it into Unreal as a static reference)
+//   ue5/layout.json              data for ue5/build_mansion.py (builds the greybox inside Unreal)
 //   ue5/terrain_heightmap.png    16-bit heightmap for an Unreal Landscape (+ ue5/terrain_heightmap.json)
-//   out/map.png, map.svg         floor plans (needs Google Chrome; skipped if missing)
+//   out/plan-*.png               floor plan pictures (needs Google Chrome; skipped if missing)
 const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
@@ -19,7 +18,7 @@ if (g.errors.length) { console.error('Layout has problems, nothing written:\n- '
 // ---------- 1. Unreal data ----------
 const layout = M.exportForUnreal();
 fs.writeFileSync(path.join(UE, 'layout.json'), JSON.stringify(layout));
-console.log(`ue5/layout.json: ${layout.slabs.length} slabs, ${layout.meshes.length} meshes, terrain ${layout.terrain.n + 1}² points`);
+console.log(`ue5/layout.json: ${layout.slabs.length} slabs, ${layout.meshes.length} meshes, ${layout.lights.length} lights, terrain ${layout.terrain.n + 1}² points`);
 
 // ---------- 2. geometry -> GLB ----------
 // map coords: x east, y south, z up. glTF: X = x, Y = z, Z = y (same as the 3D page export)
@@ -108,7 +107,7 @@ function addTerrain(P, t) {
     const dzx = H(Math.min(n, i + 1), j) - H(Math.max(0, i - 1), j), dzy = H(i, Math.min(n, j + 1)) - H(i, Math.max(0, j - 1));
     const nm = norm3([-dzx, -dzy, 4 * t.cell]);
     p.pos.push(x, z, y); p.nor.push(nm[0], nm[2], nm[1]);
-    const steep = 1 - nm[2], c = z > 140 ? [0.92, 0.93, 0.95] : steep > 0.15 ? [0.45, 0.42, 0.39] : z > 8 ? [0.38, 0.45, 0.28] : [0.40, 0.35, 0.26];
+    const ice = M.iceAt(x, y, z), steep = 1 - nm[2], c = ice > 0.45 ? [0.93, 0.95, 0.97] : z > 40 || steep > 0.15 ? [0.42, 0.39, 0.36] : [0.80, 0.83, 0.86];
     p.col.push(...c);
   }
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
@@ -148,7 +147,7 @@ function writeGLB(P, file) {
     materials.push(mat);
   });
   const bin = Buffer.concat(chunks);
-  const json = { asset: { version: '2.0', generator: 'map-design build.js' }, scene: 0, scenes: [{ nodes: [0] }],
+  const json = { asset: { version: '2.0', generator: 'notme mansion build.js' }, scene: 0, scenes: [{ nodes: [0] }],
     nodes: [{ name: path.basename(file, '.glb'), mesh: 0 }], meshes: [{ primitives: prims }], materials, accessors, bufferViews, buffers: [{ byteLength: bin.length }] };
   let js = Buffer.from(JSON.stringify(json)); js = Buffer.concat([js, Buffer.alloc((4 - (js.length % 4)) % 4, 0x20)]);
   const header = Buffer.alloc(12); header.writeUInt32LE(0x46546c67, 0); header.writeUInt32LE(2, 4); header.writeUInt32LE(12 + 8 + js.length + 8 + bin.length, 8);
@@ -157,19 +156,17 @@ function writeGLB(P, file) {
   return fs.statSync(file).size;
 }
 
-const terrain = M.terrainGrid(g, 4);
-const station = new Prims();
-g.slabs.forEach(s => addSlab(station, s));
-g.meshes.forEach(m => addMesh(station, m));
-addTerrain(station, terrain);
+const terrain = M.terrainGrid(20);
+const mansion = new Prims();
+g.slabs.forEach(s => addSlab(mansion, s));
+g.meshes.forEach(m => addMesh(mansion, m));
+addTerrain(mansion, terrain);
 const kb = n => (n / 1024).toFixed(0) + ' KB';
-console.log('out/station-layout.glb:', kb(writeGLB(station, path.join(GAME, 'station-layout.glb'))));
-const mountains = new Prims(); addTerrain(mountains, terrain);
-console.log('ue5/terrain.glb:', kb(writeGLB(mountains, path.join(UE, 'terrain.glb'))));
+console.log('out/mansion-layout.glb:', kb(writeGLB(mansion, path.join(GAME, 'mansion-layout.glb'))));
 
 // ---------- 3. 16-bit heightmap for an Unreal Landscape ----------
 {
-  const SIZE = 505, T = M.TERRAIN, step = T.size / (SIZE - 1), ZSCALE = 128; // landscape Z scale 128 -> +-327 m
+  const SIZE = 2017, T = M.TERRAIN, step = T.size / (SIZE - 1), ZSCALE = 256; // landscape Z scale 256 -> +-655 m
   const x0 = T.center[0] - T.size / 2, y0 = T.center[1] - T.size / 2, raw = Buffer.alloc(SIZE * (1 + SIZE * 2));
   for (let j = 0; j < SIZE; j++) {
     raw[j * (1 + SIZE * 2)] = 0;
@@ -185,35 +182,20 @@ console.log('ue5/terrain.glb:', kb(writeGLB(mountains, path.join(UE, 'terrain.gl
   fs.writeFileSync(path.join(UE, 'terrain_heightmap.json'), JSON.stringify({
     resolution: SIZE, size_m: T.size, landscape_scale_cm: { x: +(step * 100).toFixed(2), y: +(step * 100).toFixed(2), z: ZSCALE },
     landscape_location_cm: { x: x0 * 100, y: y0 * 100, z: 0 },
-    note: 'Landscape mode > Import from file. Use these scale and location values. Valley floor = 0 m; the station sits in the middle.' }, null, 1));
+    note: 'Landscape mode > Import from file. Use these scale and location values. Valley floor = 0 m; the mansion sits in the middle.' }, null, 1));
   console.log(`ue5/terrain_heightmap.png: ${SIZE}x${SIZE}, 16-bit`);
 }
 
-// ---------- 4. floor plan images (optional, needs Chrome) ----------
-const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-if (fs.existsSync(CHROME) && !process.argv.includes('--no-images')) {
-  const { spawn } = require('child_process');
-  (async () => {
-    const port = 9400 + Math.floor(Math.random() * 400);
-    const prof = fs.mkdtempSync(path.join(require('os').tmpdir(), 'mapimg-'));
-    const chrome = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${prof}`, '--no-first-run', 'about:blank'], { stdio: 'ignore' });
-    const sleep = ms => new Promise(r => setTimeout(r, ms));
-    try {
-      let t; for (let i = 0; i < 50 && !t; i++) { await sleep(200); try { t = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(x => x.type === 'page'); } catch {} }
-      const ws = new WebSocket(t.webSocketDebuggerUrl); await new Promise(r => { ws.onopen = r; });
-      let id = 0; const pend = new Map(); ws.onmessage = e => { const m = JSON.parse(e.data); if (m.id && pend.has(m.id)) { pend.get(m.id)(m); pend.delete(m.id); } };
-      const send = (method, params = {}) => new Promise(r => { const i = ++id; pend.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
-      await send('Page.enable');
-      await send('Emulation.setDeviceMetricsOverride', { width: 2200, height: 1400, deviceScaleFactor: 1, mobile: false });
-      await send('Page.navigate', { url: 'file://' + path.join(HERE, 'map-2d.html') }); await sleep(3000);
-      const ev = async e => (await send('Runtime.evaluate', { expression: e, returnByValue: true })).result.result.value;
-      fs.writeFileSync(path.join(GAME, 'map.svg'), await ev('document.getElementById("map").outerHTML'));
-      const b = JSON.parse(await ev('JSON.stringify(document.getElementById("map").getBoundingClientRect())'));
-      const shot = await send('Page.captureScreenshot', { format: 'png', clip: { x: b.x, y: b.y, width: b.width, height: b.height, scale: 1 } });
-      fs.writeFileSync(path.join(GAME, 'map.png'), Buffer.from(shot.result.data, 'base64'));
-      console.log('out/map.png + map.svg: updated');
-      ws.close();
-    } catch (e) { console.warn('map images skipped:', e.message); }
-    chrome.kill();
-  })();
-} else console.log('map images skipped (no Chrome)');
+
+// ---------- 4. floor plan pictures (optional, needs Chrome) ----------
+{
+  const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+  if (fs.existsSync(CHROME) && !process.argv.includes('--no-images')) {
+    const { spawnSync } = require('child_process');
+    ['basement', 'ground', 'upper', 'terrace', 'grounds', 'valley'].forEach(v => {
+      const file = path.join(GAME, `plan-${v}.png`);
+      spawnSync(CHROME, ['--headless=new', '--disable-gpu', '--allow-file-access-from-files', '--window-size=1400,1000', '--virtual-time-budget=4000', `--screenshot=${file}`, 'file://' + path.join(HERE, 'map-2d.html') + '#' + v], { stdio: 'ignore', timeout: 60000 });
+    });
+    console.log('out/plan-*.png: updated');
+  } else console.log('plan pictures skipped (no Chrome)');
+}

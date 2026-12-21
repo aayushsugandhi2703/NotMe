@@ -28,7 +28,7 @@ Checked on this Mac on 2026-12-21: Apple M4, macOS 27.3.
 
 | Plugin | For |
 |--------|-----|
-| Python Editor Script Plugin | Runs `map/ue5/build_station.py` |
+| Python Editor Script Plugin | Runs `map/ue5/build_mansion.py` |
 | Geometry Script | Exact floor shapes and the mountain mesh in the build script |
 | Fab | Browse and add Fab and Megascans assets inside the editor |
 | Water | Pool water and swimming volumes |

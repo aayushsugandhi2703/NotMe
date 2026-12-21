@@ -1,14 +1,14 @@
 """
-Build the station greybox in Unreal Engine 5 from layout.json (made by export-ue5.js).
+Build the mansion greybox in Unreal Engine 5 from layout.json (made by map/build.js).
 
 Before the first run (once per project):
   1. Edit > Plugins: enable "Python Editor Script Plugin" and "Geometry Script". Restart the editor.
-  2. File > New Level > Basic (or Empty Level). Save it, e.g. /Game/Maps/Station.
+  2. File > New Level > Basic (or Empty Level). Save it, e.g. /Game/Maps/Mansion.
 
 Run:
   Tools > Execute Python Script... > pick this file (layout.json must sit next to it).
 
-What it makes (all in the Outliner folder "StationBlockout", tagged "StationBlockout"):
+What it makes (all in the Outliner folder "MansionBlockout", tagged "MansionBlockout"):
   floors, ceilings and glass roofs (Geometry Script, or box strips if that plugin is off),
   walls, door frames, windows, railings, stairs, placeholder props, vents, room lights,
   player start, post process volume, and sky/sun if the level has none.
@@ -23,9 +23,9 @@ import unreal
 
 HERE = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else ""
 LAYOUT_PATH = os.path.join(HERE, "layout.json")  # change this if you moved layout.json
-ASSET_DIR = "/Game/StationBlockout"
-OUTLINER = "StationBlockout"
-TAG = "StationBlockout"
+ASSET_DIR = "/Game/MansionBlockout"
+OUTLINER = "MansionBlockout"
+TAG = "MansionBlockout"
 CM = 100.0
 USE_GEOMETRY_SCRIPT = True  # False = floors/ceilings as box strips only
 ADD_SKY = True              # sun + sky light so the glass roofs get daylight
@@ -44,11 +44,11 @@ MEL = unreal.MaterialEditingLibrary
 
 
 def log(msg):
-    unreal.log("[Station] " + msg)
+    unreal.log("[Mansion] " + msg)
 
 
 def warn(msg):
-    unreal.log_warning("[Station] " + msg)
+    unreal.log_warning("[Mansion] " + msg)
 
 
 # ---------- colours ----------
@@ -312,12 +312,12 @@ def ensure_environment(bounds):
             finish(a, name, "Environment")
     ppv = eas.spawn_actor_from_class(unreal.PostProcessVolume, centre)
     ppv.set_editor_property("unbound", True)
-    finish(ppv, "PostProcess_Station", "Environment")
+    finish(ppv, "PostProcess_Mansion", "Environment")
 
 
 def main():
     if not os.path.isfile(LAYOUT_PATH):
-        unreal.log_error("[Station] layout.json not found at {}. Run 'node export-ue5.js' and keep it next to this script.".format(LAYOUT_PATH))
+        unreal.log_error("[Mansion] layout.json not found at {}. Run 'node map/build.js' and keep it next to this script.".format(LAYOUT_PATH))
         return
     with open(LAYOUT_PATH, "r") as f:
         data = json.load(f)
