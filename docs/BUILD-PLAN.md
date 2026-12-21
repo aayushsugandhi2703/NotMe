@@ -114,11 +114,16 @@ Builds the final mansion map (`map/README.md`, steps under "Building it in Unrea
 - [ ] **8.6** Laundry chute: hatch on the balcony, one-way drop to the Boiler room (positions in `map/map-data.js` → `chutes`). Read: GD §3, §13.
 - [ ] **8.7** Chain spots: place 9 `BP_ChainSpot` actors (positions in `map/map-data.js` → `chainSpots`). Read: GD §3, §8.
 - [ ] **8.8** Doors: a `BP_DoubleDoor` that rotates the `Hinge_` points made by `build_mansion.py` (or snaps into the `doorways` list in `layout.json`); same for vent hatches and light switches. Read: GD §6, `map/README.md`.
+- [x] **8.1c** Mansion v5.1 detail pass (2026-12-21): winter exterior (snow, icicles, buttresses, gargoyles, bars, shutters, gatehouse), alcoves under the up flights, stair runners, sconces, cables, rose window, fireplace and room props, the railway and train in the model, `pitch` on meshes, `decals` in `layout.json`. Read: GD §3, §11, §16, §17.
+- [ ] **8.10** Sconces: one small Point Light per `layout.json` light with `kind: "sconce"`, inside its room's `BP_RoomLights`, so it switches with the room. No shadows (cheap on the M4 Air). Read: GD §11.
+- [ ] **8.11** Rose window: a light function or projected light so moonlight throws the stained-glass colours onto the balcony; check the cost on the M4 Air. Read: GD §3.
 - [ ] **8.9** Furniture dressing: swap the placeholders for free assets (Fab free listings incl. Megascans, Poly Haven, ambientCG; commercial licence only), keep the `MorphableProp` tag on small items, log each in `docs/ASSETS.md`. Read: GD §4, §19.
 
 **Done when:** every route in `map/tests/walk.js` can be walked in Unreal, and all engine tests pass.
 
 ## Phase 9: World and sky
+- [ ] **9.0** Mansion master material, 2 layers: snow and frost on outdoor faces whose normal Z is over 0.7; damp moss and grime below 1 m world Z. Translucent materials for steam, the projector beam and the stained glass. Read: GD §17.
+- [ ] **9.0b** Decals: free CC0 decals (ambientCG, Poly Haven) at the `layout.json` → `decals` spots: drag marks, scorch, puddles, snowy footprints. Log each in `docs/ASSETS.md`. Read: GD §17, §19.
 - [ ] **9.1** Landscape material: rock, with snow and ice by height and slope plus random noise (Megascans). Read: GD §16.
 - [ ] **9.2** Sky: Sky Atmosphere, Volumetric Clouds, Exponential Height Fog, Sky Light; sun and moon lights, only one casting shadows at a time. Read: GD §16.
 - [ ] **9.3** Day–night controller: opposite sun and moon arcs, day length, clear or cloudy blends; matches start at dusk or night. Read: GD §16.

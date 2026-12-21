@@ -11,6 +11,8 @@
 - stairs are 3.5–4 m wide (down stairs 3.6 m, up flights 4 m), at most 31°, risers 0.18–0.20 m;
 - passages are 5 m wide and keep 3.9 m clear (no pillars in them).
 
+**v5.1 (2026-12-21):** snow caps and icicles, buttresses, gargoyles, window bars and shutters, an entrance gatehouse, walk-in alcoves under the up flights, stair runners, sconces, cables to follow, a rose window, fireplace and room props, and the whole railway (track, locomotive, tender, wagons, canopy, signals) now in the model. Meshes can tilt (`pitch`).
+
 **v5 (2026-12-21):** the ground floor stands on a 1.5 m plinth above the yard (porch +0.9 with steps), a square balcony looks down into the Grand Hall, the pool is 1.7 m deep with steps and a glass lantern, the terrace stairs are in solid towers, the path is an organic curve with a fountain plaza, every part has raised detail and box UVs, doors / vents / switches are hinged parts, and every room has furniture placeholders.
 
 ## Files
@@ -20,7 +22,7 @@
 | `map-data.js` | **The source.** Every room, stair, door, machine, vent, roof and outside item, in metres |
 | `tests/walk.js`, `tests/sightlines.js`, `tests/export.js` | Tests: layout rules, walk routes, balcony, passages, stairs; sightlines; the GLB export (UVs, hinges, valley apart). Run after every change |
 | `build.js` | Writes the Unreal files and plan pictures below |
-| `ue5/layout.json` | Everything Unreal needs: slabs (with holes), meshes (movable parts carry `movable` + `hinge`, small props `morph: true`), `doorways`, lights, machines, vents, switches, spawn, terrain |
+| `ue5/layout.json` | Everything Unreal needs: slabs (with holes), meshes (`yaw` and `pitch` in degrees; movable parts carry `movable` + `hinge`, small props `morph: true`), `doorways`, lights (sconces have `kind: "sconce"` and their `room`), `decals` (drag marks, scorch, puddles, footprints), `cables`, machines, vents, switches, spawn, terrain |
 | `ue5/build_mansion.py` | Unreal Python script: builds the whole greybox from `layout.json` |
 | `ue5/terrain_heightmap.png` + `.json` | 16-bit heightmap of the valley and the mountain ranges (Landscape), 4 km square, 2017 × 2017 |
 | `out/mansion.glb` | The mansion and grounds: one node per folder, box UVs (TEXCOORD_0, 1 unit per metre) on every face; each door leaf, vent hatch and switch is its own node with its origin at the hinge |
@@ -28,6 +30,8 @@
 | `out/mansion-valley.stl` | The mansion with the valley and mountains (2.4 km square) as STL, so GitHub shows it in 3D |
 | `out/plan-*.png` | Plan pictures of every floor, the grounds and the valley |
 | `map-2d.html` (also `index.html` in the artifact), `map-3d.html` | Plans and the 3D view, with a third-person walk |
+
+**Alcoves:** under the high part of each up flight the steps are a 0.4 m slab on arched posts; walk in from the hall (spots in `build().alcoves`, tested by `walk.js`).
 
 **After any change:** `node map/build.js && node map/tests/walk.js && node map/tests/sightlines.js && node map/tests/export.js`.
 
@@ -100,7 +104,8 @@ Sizes are W × D in metres. "M" is the machine number on the plans.
   - South: a short drive from the porch steps (hedges, two lamps) to a round stone plaza (r 12) with a tiered fountain, then the gate.
   - Campfire to the west; graves in a fenced plot to the south-east; a garden shed to the west.
   - 70 snowy pines, patches of tall grass, and an irregular curved stone path (3 m wide, a Catmull-Rom curve) round the mansion, with lamps every 20 m, benches and statues.
-- **Railway:** comes out of a stone tunnel portal in a mountain to the north-east, crosses the rolling ground into the grounds, and ends at a platform just east of the mansion, with 3 wagons.
+- **Railway** (in the model since v5.1): comes out of a stone tunnel portal in a mountain to the north-east and crosses the rolling ground on a gravel ballast bed (sleepers every 0.8 m, rails, spikes near the platform) to a buffer stop just east of the mansion. A steam locomotive with a glowing firebox, a tender and 3 wagons stand there; the platform has a snowy canopy with icicles, crates and milk cans; 2 semaphore signals stand by the line.
+- **Gatehouse:** two stone piers (lanterns, stone lions) with open iron gates where the gate road meets the plaza.
 - **Valley and mountains:**
   - The grounds are flat. Beyond them, the snowy valley floor rolls gently. The valley is about 340 m across.
   - Low hills close by (8–30 m), snowy with dark forest patches, so the terrace sees over them.
@@ -113,7 +118,7 @@ Sizes are W × D in metres. "M" is the machine number on the plans.
 - Lit windows on both floors with stone surrounds: jambs, sill, stepped arched head, keystone, mullion and transom.
 - Slate roofs with framed dormers over the south of the wings; chimneys on the terrace; a balustrade parapet round it.
 - Four corner towers with bands, top windows, spires and finials; a central pavilion with an attic, a steep mansard, cresting and three spires; a pillared portal with an arched lintel and a pediment over the porch steps. These are decoration only, not walkable.
-- Snow on roofs and ledges. Warm window light against the dark night.
+- Snow caps on roofs, sills, ledges, cornices and tower bands; icicles under the porch eaves, the canopy, the gargoyles and the tower cornices. Stepped buttresses between the ground-floor windows; 8 gargoyle spouts; iron bars on the basement windows; half-open shutters on the side windows; a stained-glass rose window in the north wall of the balcony. Warm window light against the dark night.
 
 ## Building it in Unreal (step by step)
 1. Run `node map/build.js`.
@@ -172,6 +177,8 @@ Sizes are W × D in metres. "M" is the machine number on the plans.
 | `BP_ChainSpot` | 9 | `chainSpots` in `map-data.js` (`wall` says which wall the ring is on) |
 | `BP_LaundryChute` | 1 | `chutes` in `map-data.js` (hatch on the balcony, exit in the Boiler room) |
 | `BP_DoubleDoor` | 27 | `doorways` (or the `Hinge_` points the script makes) |
+| Sconce lights | 69 | `lights` with `kind: "sconce"`, inside their room's `BP_RoomLights` |
+| Decals (CC0) | 17 | `decals` |
 | Morphable props | ~120 items | meshes with `morph: true` (tag `MorphableProp`) |
 | Player start (lobby) | 1 | `playerStart` |
 

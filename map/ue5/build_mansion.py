@@ -165,7 +165,7 @@ def spawn_shape(d, mats):
     x, y, z = d["pos"]
     sx, sy, sz = d["size"]
     a = eas.spawn_actor_from_object(shape_asset(d["shape"]), unreal.Vector(x * CM, y * CM, z * CM),
-                                    unreal.Rotator(roll=0.0, pitch=0.0, yaw=float(d["yaw"])))
+                                    unreal.Rotator(roll=0.0, pitch=float(d.get("pitch", 0)), yaw=float(d["yaw"])))  # map axes = Unreal axes
     a.set_actor_scale3d(unreal.Vector(sx, sy, sz))  # basic shapes are 1 m, so scale = size in metres
     a.static_mesh_component.set_material(0, mats[d["mat"]])
     finish(a, d["name"], d["folder"])

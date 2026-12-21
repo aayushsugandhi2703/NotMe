@@ -58,7 +58,10 @@ The living design doc. Each section stands alone, so a task can point to one sec
 - **Routes:**
   - The front porch is the lobby.
   - About 11 m inside the front door, two curved stairs go down (one each side) to the basement hall.
-  - Further in, two curved flights (4 m wide) go up to the balcony.
+  - Further in, two curved flights (4 m wide) go up to the balcony. A red runner with brass rods runs up every indoor stair.
+  - **Under-stair alcoves:** under the high part of each up flight, arched openings lead into walk-in alcoves (chests, wine racks, a clock): places to hide as a prop.
+  - **Cables to follow:** conduits and black cables run along the top of the walls from the Electrical shaft to the reactor, the basement machines and up into the hall to its machines. Players can follow them.
+  - **Rose window:** a round stained-glass window, about 4 m across, in the balcony's north wall (centre about +13 m).
   - Each wing has two rooms with a 5 m wide passage between them. Every room has 2 doors.
   - Terrace stairs 1 and 2 start in the upper passages (Security side, Lounge side), with gates.
   - **Laundry chute:** a one-way drop from a hatch on the balcony down to the basement Boiler room. A risky escape when chased.
@@ -250,6 +253,7 @@ The living design doc. Each section stands alone, so a task can point to one sec
 
 ## 11. Lights and darkness  [todo]
 - **Start:** every light is off.
+- **Sconces:** iron candle sconces on the hall pilasters and every 4.5 m in the passages, the balcony and the gallery. They light and go dark **with their room's switch**; they never stay on by themselves.
 - **Switches:** the Electrical shaft has **one switch per room**.
   - A switch lights its room for **3 min**. Then the room goes dark again.
   - Switch it again to relight.
@@ -345,7 +349,8 @@ Every feature comes with a test script. Tests run before each merge and must pas
 | Prop health | Small 30, medium 60, big 100 HP; hits break the shell first; the player pops out with their own HP |
 | Demon burst | Hit, Death blow or Scream gives +20% speed for 1.5 s |
 | Scream | Heard by players within about 30 m; cooldown 20 s |
-| Lights | Off at start; a switch lights one room for 3 min; a demon can switch it off and curse it |
+| Lights | Off at start; a switch lights one room for 3 min (its sconces too); a demon can switch it off and curse it |
+| Alcoves | A player can walk into the alcoves under both up flights and hide as a prop there |
 | Cold | Outside, a full-health player dies in 2.5 min at most; indoors and the campfire warm them |
 | Vault | Demons cannot harm anyone inside; 30 s limit; 2 s safety after leaving |
 | NM and shops | Points match the table in §10; buying takes the right price; crows refill every 15 s |
@@ -383,6 +388,7 @@ Every feature comes with a test script. Tests run before each merge and must pas
 | Windows | Every window has a room wall behind it |
 | Sightlines | No clear line between the tested room pairs |
 | Export | Every GLB primitive has UVs; doors, vents and switches are their own nodes at the hinge; the valley is in its own file; layout.json lists doorways and morphable props |
+| Detail pass | Tilted parts export the right way (icicles hang tip-down); the track and train are in mansion.glb; layout.json has sconce lights and decal spots; cables cross walls only at openings; alcoves have at least 2.4 m headroom |
 
 - **How to run:**
   - Map tests: `node map/build.js && node map/tests/walk.js && node map/tests/sightlines.js && node map/tests/export.js`.
@@ -406,11 +412,14 @@ Every feature comes with a test script. Tests run before each merge and must pas
   - The high far ranges are icy, mid ones have patchy snow, and slopes are rock and snow.
   - One big icy peak about 1 km to the north-east.
   - The terrace sees over the near hills to the ranges.
-- **Railway:** comes out of a stone tunnel in a hill to the north-east, crosses the valley into the grounds, and ends at a platform beside the mansion, with three rusty wagons.
+- **Railway:** comes out of a stone tunnel in a hill to the north-east, crosses the valley into the grounds on a gravel ballast bed with sleepers, and ends at a buffer by a platform beside the mansion. A stopped steam locomotive (glowing firebox) and tender head three rusty wagons. The platform has a snowy canopy, crates and milk cans; two semaphore signals stand by the line.
+- **Entrance gatehouse:** two tall stone piers with lanterns and stone lions, and open iron gates, where the gate road meets the fountain plaza.
 
 ## 17. Look and style  [todo]
 - **Theme:** a dark, grand gothic mansion (see `map/reference/0-exterior.png`).
   - Outside: a rusticated stone plinth, string courses and a dentil cornice, pilasters, arched window surrounds, quoins, a balustrade parapet, chimneys, slate roofs with dormers, four corner towers with spires, a central pavilion with three spires, and a pillared portal with a pediment over the porch steps.
+  - Winter: snow caps on roofs, sills, ledges, cornices and tower bands; icicles under the porch eaves, the station canopy, the gargoyles and the tower cornices; stepped buttresses between the ground-floor windows; 8 gargoyle spouts; iron bars on the basement windows; half-open shutters on the side windows.
+  - In Unreal: a master material adds snow and frost on upward faces outdoors and damp moss and grime near the ground; free CC0 decals add drag marks to the chains, scorch marks, pool puddles and snowy footprints (spots in `layout.json` → `decals`).
   - Materials: marble, gold, stone and dark wood.
   - Props: rugs, chandeliers, lamps, curtains, pots and urns, vases, buckets, flasks, grand furniture. Many props must be ones players can turn into (§6).
 - **Mood:** dark and scary. Most light comes from room lights (when on), flashlights and the campfire.
@@ -441,6 +450,7 @@ Every feature comes with a test script. Tests run before each merge and must pas
 - Every **[tune]** number, after playtests.
 
 ## Change log
+- 2026-12-21: Mansion v5.1 detail pass: snow caps and icicles, buttresses, gargoyles, window bars and shutters, entrance gatehouse; walk-in alcoves under the up flights, stair runners, sconces (lit with their room), cables to follow, a rose window, fireplace details; cinema, security, comms, kitchen and pool props; the railway with a steam locomotive, canopy and signals is now in the model; decal spots and material notes for Unreal. Meshes can now tilt (pitch).
 - 2026-12-21: Mansion v5: ground floor raised to +1.5 on a plinth (yard 0, porch +0.9 with steps), ground rooms 7 m, upper +9, terrace +15.5, basement −4. Wider, gentler stairs (≤31°, 0.18–0.20 m risers). Square balcony with 8 pillars over the Grand Hall (jumpable, 35 HP drop). Pool 1.7 m deep with steps and a glass lantern; swimming 3 m/s. Terrace stairs in solid towers. Curved path and fountain plaza. Raised detail and box UVs on every part; doors, vents and switches hinged; mountains in their own file. Furniture in every room (clusters of 3–5, MorphableProp). Camera 80° FOV, 3.4 m arm.
 - 2026-12-21: Prop disguise: props can move anywhere and double jump; no time limit, but after 15 s the prop makes a noise and shows its position to demons, repeating every 10 s (§6).
 - 2026-12-21: Prop disguise has no cooldown: players can switch from one prop to another instantly. Switching, or a noise alert, restarts the 15 s noise timer.

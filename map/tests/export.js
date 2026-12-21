@@ -37,7 +37,7 @@ const man = readGLB(mansionFile), val = readGLB(valleyFile);
     const [x, z, y] = n.translation;   // glTF X = x, Y = z, Z = y
     if (Math.hypot(x - m.hinge[0], y - m.hinge[1], z - m.hinge[2]) > 1e-3) bad++;
   });
-  const doors = M.MAP.openings.filter(o => o.type !== 'gap' && o.type !== 'shutter').length;
+  const doors = M.MAP.openings.filter(o => o.type !== 'gap' && o.type !== 'shutter' && o.type !== 'rose').length;
   if (bad) fail(`${bad} hinged parts are missing or not pivoted at their hinge`);
   else if ((kinds.door || 0) !== doors * 2) fail(`expected ${doors * 2} door leaves, found ${kinds.door || 0}`);
   else console.log(`Hinged parts: OK (${kinds.door} door leaves, ${kinds.vent || 0} vent hatches, ${kinds.switch || 0} switches, each its own node at its hinge)`);
@@ -68,9 +68,24 @@ const man = readGLB(mansionFile), val = readGLB(valleyFile);
 {
   const L = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'ue5', 'layout.json'), 'utf8'));
   const morph = L.meshes.filter(m => m.morph).length, hinged = L.meshes.filter(m => m.hinge).length;
-  if (!L.doorways || L.doorways.length !== M.MAP.openings.filter(o => o.type !== 'gap' && o.type !== 'shutter').length) fail('layout.json doorways list is wrong');
+  if (!L.doorways || L.doorways.length !== M.MAP.openings.filter(o => o.type !== 'gap' && o.type !== 'shutter' && o.type !== 'rose').length) fail('layout.json doorways list is wrong');
   else if (!morph || !hinged) fail('layout.json lacks morphable props or hinged parts');
   else console.log(`layout.json: OK (${L.doorways.length} doorways, ${hinged} hinged parts, ${morph} morphable prop parts)`);
+}
+
+// 6. tilted parts, the railway in the model, decals and sconce lights for Unreal
+{
+  const ice = G.meshes.find(m => m.mat === 'ice' && m.pitch === 180), F = M.meshFrame(ice);
+  if (!ice || F(0, 0, 0.5)[2] >= F(0, 0, -0.5)[2]) fail('icicles do not hang tip-down (pitch not applied)');
+  else console.log(`Tilted parts: OK (${G.meshes.filter(m => m.pitch).length} pitched meshes; icicle tips point down)`);
+  const rail = man.nodes.find(n => n.name === 'Outside/Railway'), parts = ['Loco_Boiler', 'Tender_Body', 'Wagon0_Body', 'Canopy_Roof', 'Signal0_Post'].filter(n => G.meshes.some(m => m.name === n));
+  if (!rail || parts.length < 5 || G.meshes.filter(m => m.name.startsWith('Sleeper_')).length < 100) fail('the railway (track, train, canopy, signals) is not in mansion.glb');
+  else console.log(`Railway: OK (${G.meshes.filter(m => m.name.startsWith('Sleeper_')).length} sleepers, locomotive, tender, 3 wagons, canopy, 2 signals in mansion.glb)`);
+  const L = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'ue5', 'layout.json'), 'utf8'));
+  const sc = L.lights.filter(l => l.kind === 'sconce'), kinds = [...new Set((L.decals || []).map(d => d.kind))];
+  if (!sc.length || sc.some(l => !l.room)) fail('sconce lights missing or without a room');
+  else if (['dragmarks', 'scorch', 'puddle', 'footprints'].some(k => !kinds.includes(k))) fail(`decals missing kinds: ${kinds}`);
+  else console.log(`layout.json: OK (${sc.length} sconce lights tied to rooms, ${L.decals.length} decal spots: ${kinds.join(', ')})`);
 }
 
 console.log(failed ? `\n${failed} problem(s)` : '\nAll checks pass');

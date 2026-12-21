@@ -78,8 +78,7 @@ function addSlab(P, s) {
   }));
 }
 function addMesh(P, m) {
-  const [cx, cy, cz] = m.pos, [sx, sy, sz] = m.size, a = m.yaw * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a);
-  const W = (lx, ly, lz) => [cx + lx * ca - ly * sa, cy + lx * sa + ly * ca, cz + lz];
+  const [sx, sy, sz] = m.size, W = M.meshFrame(m);   // yaw and pitch, shared with the 3D page
   if (m.shape === 'cube') {
     const v = [[-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1], [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]].map(([x, y, z]) => W(x * sx / 2, y * sy / 2, z * sz / 2));
     [[0, 3, 2, 1], [4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]].forEach(f => P.quad(m.mat, v[f[0]], v[f[1]], v[f[2]], v[f[3]]));

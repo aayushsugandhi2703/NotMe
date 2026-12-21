@@ -163,6 +163,7 @@ Numbers marked *(tune)* are starting values; they will change after playtests.
 ## 9. Darkness and cold
 - **Dark start:** all lights are off at first.
   - Each room has a switch in the basement Electrical shaft. A switch lights its room for **3 min**.
+  - Candle sconces on the walls of the hall, passages, balcony and gallery come on and go off with their room's switch.
   - Demons can switch rooms off again.
 - **In the dark:** you can still see, dimly. More light means you see further.
 - **Cold:** outside you lose body heat. After **2.5 min** at most, you die. Go indoors or stand by the campfire to warm up.
@@ -202,6 +203,9 @@ A wide, gothic mansion facing south, about 72 × 36 m, with four levels. The gro
 - **Cinema:** its seats step down from the ground floor to the basement. It has one door on each level.
 - **Roof:** two stairs in walled stair towers, one from each upper passage, each with a gate. That way one demon can't block both.
 - **Shortcut:** the laundry chute, one way from the balcony down to the Boiler room.
+- **Hiding nooks:** arched alcoves under both grand stairs, full of chests, wine racks and a clock.
+- **Follow the cables:** black cables along the tops of the walls lead from the Electrical shaft to the reactor and the machines.
+- **Rose window:** a round stained-glass window high in the balcony's north wall.
 - **Ways out:** the front porch steps, the back door's steps, and the garage stair to the yard. The garage's big shutter is stuck half-closed.
 
 | Room | Level | What's there | Machine |
@@ -235,7 +239,8 @@ A wide, gothic mansion facing south, about 72 × 36 m, with four levels. The gro
   - The far peaks are icy; the middle ones have patchy snow.
   - One big icy peak stands about 1 km away.
   - From the roof you see layers of mountains.
-- **Railway:** comes out of a stone tunnel in a hill, crosses the valley, and stops at a platform beside the mansion, with three rusty wagons.
+- **Railway:** comes out of a stone tunnel in a hill, crosses the valley, and stops at a platform beside the mansion: a steam locomotive with a glowing firebox, its tender and three rusty wagons, under falling snow.
+- **Gatehouse:** two tall stone piers with lanterns and stone lions mark where the gate road meets the fountain plaza.
 
 ---
 
@@ -243,6 +248,7 @@ A wide, gothic mansion facing south, about 72 × 36 m, with four levels. The gro
 - **Outside:**
   - A gothic stone mansion on a stone base, with carved window frames, columns, cornices and slate roofs.
   - Four corner towers with spires, a central pavilion with three spires, and a pillared entrance over the porch steps.
+  - Snow on every ledge, icicles under the eaves, stone buttresses and gargoyles, barred basement windows, half-open shutters.
 - **Inside:** marble, gold, red velvet and dark wood. The basement is concrete and pipes, with a blue-glowing reactor.
 - **Condition:** partly decayed and abandoned. Dust sheets over furniture, cracked marble, vines creeping in. Broken busts and buckets make hiding as a prop feel natural.
 - **Mood:** dark and scary. Most light comes from room lights, flashlights, the campfire and the windows.

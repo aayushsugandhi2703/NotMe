@@ -32,6 +32,7 @@
     s += SITE.lamps.map(p => `<circle class="lamp" cx="${p[0]}" cy="${p[1]}" r="0.6"/>`).join('') + SITE.statues.map(p => `<rect class="post" x="${p[0] - 0.55}" y="${p[1] - 0.55}" width="1.1" height="1.1"/>`).join('');
     s += SITE.hedges.map(h => line(h[0], h[1], 'hedge')).join('') + `<rect class="post" x="${SITE.shed[0] - 2}" y="${SITE.shed[1] - 1.5}" width="4" height="3"/>` + label([SITE.shed[0], SITE.shed[1] + 4.2], 'Shed', 'lbl small dim');
     s += SITE.gate.map(g => `<rect class="post" x="${g[0] - 0.5}" y="${g[1] - 0.5}" width="1" height="1"/>`).join('');
+    { const gy = pz.c[1] + pz.r + 0.9; [32.5, 39.5].forEach(x => { s += `<rect class="post" x="${x - 0.9}" y="${gy - 0.9}" width="1.8" height="1.8"/>`; }); s += label([36, gy + 3.2], 'Gatehouse', 'lbl small dim'); }
     s += SITE.fences.map(fn => pl(fn, 'fence')).join('');
     s += pl(SITE.railway, 'rail2') + pl(SITE.railway, 'sleepers');
     if (SITE.platform) s += line(SITE.platform.a, SITE.platform.b, 'platform') + label([SITE.platform.a[0] - 3.2, 28], 'Platform', 'lbl small dim');

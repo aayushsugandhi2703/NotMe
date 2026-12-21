@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NotMe mansion 3D</title>
-<meta name="claude:search" content="A 3D model of a draft gothic mansion level for a multiplayer horror survival game, in a snowy valley ringed by tall mountains, with a railway tunnel. The ground floor stands on a stone plinth behind a stepped porch; a square balcony with pillars looks down into the grand hall; an indoor pool sits under a glass lantern. Orbit around it, cut away floors, or walk it in third person: jump the balcony rail, swim in the pool, drop down the laundry chute. Like a game level blockout viewer.">
+<meta name="claude:search" content="A 3D model of a draft gothic mansion level for a multiplayer horror survival game, in a snowy valley ringed by tall mountains. The house stands on a stone plinth with buttresses, gargoyles, snowy ledges and icicles, a rose window and a pillared porch; a steam train waits at the station by a railway tunnel. Orbit around it, cut away floors, or walk it in third person: jump the balcony rail, hide in the alcoves under the grand stairs, swim in the pool, drop down the laundry chute. Like a game level blockout viewer.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -105,7 +105,7 @@ orbit.target.set(36, 12, 12); orbit.enableDamping = true; orbit.maxPolarAngle = 
 // ---------- lights ----------
 const hemi = new THREE.HemisphereLight('#bcd3ff', '#2a2420', 0.25); scene.add(hemi);
 const sun = new THREE.DirectionalLight('#9fb4ff', 0.35); sun.position.set(-120, 160, -80); scene.add(sun);
-const roomLights = G.lights.map(l => {
+const roomLights = G.lights.filter(l => l.kind !== 'sconce').map(l => {   // sconces are many small lights: left to Unreal
   const p = new THREE.PointLight(l.color, l.id === 'FIRE' ? 40 : 18, l.radius * 1.3, 1.8);
   p.position.set(l.x, l.z, l.y); p.userData = l; scene.add(p); return p;
 });
@@ -127,12 +127,12 @@ const groups = {}; // key -> { level, ceiling, geos: [], mat }
 const add = (key, level, ceiling, geo, m) => { (groups[key] = groups[key] || { level, ceiling, geos: [], mat: m }).geos.push(geo); };
 const base = { cube: new THREE.BoxGeometry(1, 1, 1), cylinder: new THREE.CylinderGeometry(0.5, 0.5, 1, 18), sphere: new THREE.SphereGeometry(0.5, 14, 10), cone: new THREE.ConeGeometry(0.5, 1, 14) };
 const tmp = new THREE.Object3D();
+const mtx = new THREE.Matrix4(), t3 = v => new THREE.Vector3(v[0], v[2], v[1]);   // map (x, y, z) -> three (x, z, y)
 G.meshes.forEach(m => {
-  const g = base[m.shape].clone();
-  tmp.position.set(m.pos[0], m.pos[2], m.pos[1]);
-  tmp.rotation.set(0, -m.yaw * Math.PI / 180, 0);
-  tmp.scale.set(m.size[0], m.size[2], m.size[1]);
-  tmp.updateMatrix(); g.applyMatrix4(tmp.matrix);
+  const g = base[m.shape].clone(), F = D.meshFrame(m);
+  // three's local X, Y (up), Z are the mesh's local x, z, y; same yaw and pitch as build.js
+  mtx.makeBasis(t3(F.dir(m.size[0], 0, 0)), t3(F.dir(0, 0, m.size[2])), t3(F.dir(0, m.size[1], 0))).setPosition(m.pos[0], m.pos[2], m.pos[1]);
+  g.applyMatrix4(mtx);
   const lv = m.level ?? 0;
   add(`m|${lv}|${m.mat}`, lv, false, g, m.mat);
 });
@@ -204,24 +204,7 @@ const sunken = G.spaces.filter(s => s.levels.includes(-1) && (s.kind === 'stairs
   const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, map: tex }));
   m.userData = { level: 0, ground: true }; scene.add(m); built.push(m);
 }
-// railway: two rails and sleepers along the track, at ground height; rusty wagons near the end
-{
-  const rails = [], sleepers = [], wagons = [], tr = SITE.railway;
-  const segs = tr.slice(0, -1).map((a, i) => ({ a, b: tr[i + 1], L: Math.hypot(tr[i + 1][0] - a[0], tr[i + 1][1] - a[1]) }));
-  const total = segs.reduce((s, q) => s + q.L, 0);
-  // the track starts just inside the tunnel portal
-  const tp = D.tunnelPortal(), startD = tp ? segs.slice(0, tp.seg).reduce((s, q) => s + q.L, 0) + tp.t - 2 : 0;
-  const at = d => { for (const q of segs) { if (d <= q.L) { const t = d / q.L; return { p: [q.a[0] + (q.b[0] - q.a[0]) * t, q.a[1] + (q.b[1] - q.a[1]) * t], u: [(q.b[0] - q.a[0]) / q.L, (q.b[1] - q.a[1]) / q.L] }; } d -= q.L; } const q = segs[segs.length - 1]; return { p: q.b, u: [(q.b[0] - q.a[0]) / q.L, (q.b[1] - q.a[1]) / q.L] }; };
-  const box = (arr, p, z, sx, sy, sz, u) => { const g = base.cube.clone(); tmp.position.set(p[0], z + sz / 2, p[1]); tmp.rotation.set(0, -Math.atan2(u[1], u[0]), 0); tmp.scale.set(sx, sz, sy); tmp.updateMatrix(); g.applyMatrix4(tmp.matrix); arr.push(g); };
-  for (let d = Math.max(0, startD); d < total; d += 1.2) {
-    const { p, u } = at(d), n = [-u[1], u[0]];
-    const z = tp && d < startD + 2 ? tp.z : Math.max(-0.05, D.terrainHeight(p[0], p[1]));   // level inside the tunnel
-    box(sleepers, p, z, 0.3, 2.6, 0.15, u);
-    [-0.72, 0.72].forEach(o => box(rails, [p[0] + n[0] * o, p[1] + n[1] * o], z + 0.15, 1.25, 0.08, 0.12, u));
-  }
-  SITE.wagons.forEach(f => { const { p, u } = at(total * f); box(wagons, p, 0.5, 8, 2.8, 2.6, u); });
-  [[rails, 'railsteel'], [sleepers, 'sleeper'], [wagons, 'wagon']].forEach(([arr, mname]) => { const m = new THREE.Mesh(mergeGeometries(arr), mat(mname)); m.userData = { level: 0 }; scene.add(m); built.push(m); });
-}
+// railway: track, train, canopy and signals are now meshes from map-data.js (so Unreal and the GLB get them too)
 // knee-high grass
 const grass = (() => {
   const blade = new THREE.PlaneGeometry(0.09, 0.55); blade.translate(0, 0.275, 0);

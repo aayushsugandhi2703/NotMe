@@ -60,10 +60,14 @@ walk('round the balcony (all four walkways)', [[24, 10, ZU], [23.8, 26], [29, 27
 walk('pool: down the north-west steps, swim across, up the south-east steps', [[8, 3.2, ZU], [8, 4.5], [8, 7.7], [12, 9], [16, 10.3], [16, 13.5], [16, 15]]);
 walk('courtyard -> fountain plaza -> campfire -> outside machine', [[36, 49.5], [36, 55], [27, 64], [19, 63], [15, 59], [11, 54], [8, 55], [-12, 46], [-17, 41], [-19, 40]]);
 walk('hall -> back door -> back steps -> yard', [[24, 4], [24, 1], [24, -3], [24, -11]]);
+walk('gate road -> through the gatehouse -> fountain plaza', [[36, 86], [36, 79], [36, 72]]);
+walk('yard beside the station: past the platform and the train', [[74.2, 18], [74.2, 36], [70, 44]]);
+// walk-in alcoves under the up flights: from the hall floor through an arch, in under the stair
+['SUW', 'SUE'].forEach(id => { const a = G.alcoves.filter(x => x.stair === id); if (!a.length) { failed++; console.log(`${id}: no alcove`); return; } a.slice(0, 2).forEach((x, k) => walk(`hall -> under-stair alcove ${id} #${k + 1} (headroom ${x.headroom} m)`, [[...x.entry, ZG], x.inside])); });
 
 // 3. double doors: every doorway (not gaps or the shutter) is a double door with 2 leaves that do not block it
 {
-  const doors = M.MAP.openings.filter(o => o.type !== 'gap' && o.type !== 'shutter');
+  const doors = M.MAP.openings.filter(o => o.type !== 'gap' && o.type !== 'shutter' && o.type !== 'rose');
   const notDouble = doors.filter(o => o.type !== 'double');
   const leaves = G.meshes.filter(m => m.name.startsWith('DoorLeaf_')).length;
   if (notDouble.length || leaves !== doors.length * 2) { failed++; console.log(`Double doors: ${notDouble.length} not double, ${leaves} leaves for ${doors.length} doorways`); }
