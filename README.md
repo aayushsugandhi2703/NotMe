@@ -18,7 +18,7 @@ A third-person (TPP) 3D horror survival game for Mac (Unreal Engine 5.9). Player
 | Folder | What goes there |
 |--------|-----------------|
 | `map/` | The mansion map: `map-data.js` (source), plans, 3D view, build and guide (`map/README.md`). Run `node map/build.js` after any change. |
-| `map/out/` | Built files: `mansion-layout.glb` (3D model + valley), `plan-*.png` (plans). `inspiration/` holds the reference images. |
+| `map/out/` | Built files: `mansion-layout.glb` (3D model + valley), `mansion.stl` (mansion only; GitHub shows it in 3D), `plan-*.png` (plans). `inspiration/` holds the reference images. |
 | `map/tests/` | Map tests: `walk.js` (layout rules + walk routes), `sightlines.js`. Run after every map change. |
 | `map/ue5/` | `build_mansion.py` (builds the greybox in Unreal), `layout.json`, and the valley heightmap. |
 | `map/reference/` | The blueprint cut into one picture per floor. |

@@ -164,6 +164,24 @@ addTerrain(mansion, terrain);
 const kb = n => (n / 1024).toFixed(0) + ' KB';
 console.log('out/mansion-layout.glb:', kb(writeGLB(mansion, path.join(GAME, 'mansion-layout.glb'))));
 
+// ---------- 2b. STL of the mansion and grounds (no mountains), so GitHub can show it in 3D ----------
+{
+  const tris = [], P = { tri: (mat, a, b, c) => tris.push([a, b, c]), quad(mat, a, b, c, d) { this.tri(mat, a, b, c); this.tri(mat, a, c, d); } };
+  g.slabs.forEach(s => addSlab(P, s));
+  g.meshes.forEach(m => addMesh(P, m));
+  // STL is z-up; flip y so north points to +Y, and swap two corners to keep the winding right after the flip
+  const buf = Buffer.alloc(84 + tris.length * 50);
+  buf.write('NotMe mansion (map/map-data.js)', 0);
+  buf.writeUInt32LE(tris.length, 80);
+  tris.forEach(([a, c, b], i) => {
+    const v = [a, b, c].map(p => [p[0], -p[1], p[2]]);
+    const n = norm3(cross3(sub3(v[1], v[0]), sub3(v[2], v[0]))), o = 84 + i * 50;
+    [n, ...v].forEach((q, k) => q.forEach((x, j) => buf.writeFloatLE(x, o + k * 12 + j * 4)));
+  });
+  fs.writeFileSync(path.join(GAME, 'mansion.stl'), buf);
+  console.log(`out/mansion.stl: ${tris.length} triangles, ${kb(buf.length)}`);
+}
+
 // ---------- 3. 16-bit heightmap for an Unreal Landscape ----------
 {
   const SIZE = 2017, T = M.TERRAIN, step = T.size / (SIZE - 1), ZSCALE = 256; // landscape Z scale 256 -> +-655 m
