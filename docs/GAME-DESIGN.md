@@ -28,7 +28,7 @@ The living design doc. Each section stands alone, so a task can point to one sec
 
 ## 2. Lobby and host settings  [todo]
 - **Sessions:** the host creates a session and makes it **public** or **private**.
-- **Lobby:** players wait in a hallway passage outside the mansion until enough players have joined (§5).
+- **Lobby:** players wait on the front porch until enough players have joined (§5).
 - **Leaving:** a player who leaves mid-match counts as dead.
 
 | Setting | Set by | Rule |
@@ -54,6 +54,7 @@ The living design doc. Each section stands alone, so a task can point to one sec
   - Further in, with a 5 m gap, two curved flights go up to the upper hall.
   - Each wing has two rooms with a 5 m wide passage between them. Every room has 2 doors.
   - Terrace stairs 1 and 2 start in the upper passages (Security side, Lounge side), with gates.
+  - **Laundry chute:** a one-way drop from a hatch in the upper hall down to the basement Boiler room. A risky escape when chased.
   - Ways out: front porch, back door (north), garage stair to the yard. The garage ramp's shutter is half closed.
 - **Rules:**
   - Planned shapes with rounded corners.
@@ -87,7 +88,7 @@ The living design doc. Each section stands alone, so a task can point to one sec
 - **Hypercar:** a free original model in the P1 style (CC0 or a free Fab asset). No real brand name or logo, because a carmaker's licence costs money.
 
 ## 5. Match flow  [todo]
-1. **Lobby:** players gather in the hallway passage outside the mansion. They wait until enough players have joined.
+1. **Lobby:** players gather on the front porch. They wait until enough players have joined.
 2. **Enter:** the doors open and everyone walks into the mansion. The lights are off (§11).
 3. **Sting:** about **15 s** later, the chosen players are stung by something. They turn into demons.
    - The transform animation goes from their avatar to the demon form.
@@ -100,24 +101,26 @@ The living design doc. Each section stands alone, so a task can point to one sec
 6. **Reactor:** players go to the Electrical shaft and start the nuclear reactor.
 7. **Call:** players go to the Comms room and call the chopper. This opens the doors to the terrace. There are 2 separate entrances, so a demon cannot block both.
 8. **Escape:** a player who boards the chopper on the helipad is safe. Their match is over, and they spectate the others.
-9. **End:** the match ends when every player has escaped or died, or when the timer runs out.
-   - [decide] Does the timer keep running after 6 machines, through reactor → comms → chopper?
+9. **Escape countdown:** once 6 machines are fixed, the main timer **pauses** and a **2-minute** "chopper fuel" countdown starts [tune]. Survivors must start the reactor, call the chopper and board it before it hits 0. Anyone not on board when it ends is lost, so nobody can hold the game hostage.
+10. **End:** the match ends when every player has escaped or died, or when a timer runs out.
 
 ## 6. Player role  [todo]
 - **Goal:** survive. Fix machines, start the reactor, call the chopper and escape.
 - **Health:** max **100 HP**. Armour adds a **+50** shield (§10).
 - **Speed (fixed):** walk **4.5 m/s**, sprint **6.5 m/s** [tune]. Nobody can change it.
 - **View:** third person (§1). Demons also play in third person.
-- **Jump:** from any part of the building, including the 2nd-floor balcony.
+- **Jump:** from anywhere, for example off the roof terrace's edge.
   - A high drop costs health. No damage up to 4 m, then **10 HP per extra metre** [tune].
 - **Prop disguise:**
   - Hover over an object (bucket, vase, flask, machine part…) and press **F** to turn into it. Press **F** again to turn back.
-  - Lasts max **15 s**. Cooldown 10 s [tune].
+  - **Move as the prop:** a prop can move anywhere the player wants, and can **double jump**.
+  - **No time limit, but staying hidden gets risky:** after **15 s** as a prop, the prop makes a noise and demons see its position for 2 s. This repeats every 10 s until the player turns back [tune].
+  - Cooldown 10 s after turning back [tune].
   - Works **inside only**: there are no props outside. A player who is already a prop may walk outside.
 - **Door stun:** shut a door in a demon's face, or as it comes through the door. The demon is stunned for 2 s [tune].
 - **Swim:** swim, dive in and float in the Pool.
 - **Phone camera:** take photos, for example to catch a demon that is shapeshifted. The team keeps the photos.
-  - [decide] Where the photos are shown, for example on the Discussion room projector.
+  - **Show your evidence:** project a photo onto the Discussion room screen or the Cinema's 21:9 screen, so everyone near it sees who looked suspicious.
 - **Classes:** picked in the lobby. More classes come later.
 
 | Class | Perk |
@@ -160,6 +163,10 @@ The living design doc. Each section stands alone, so a task can point to one sec
   - If nobody rescues the player within **20 s**, they die.
   - The body turns dark and stays on the wall for the rest of the match.
   - A dead player spectates the others.
+- **Ghost actions** (dead and escaped players):
+  - **Flicker** a room's lights, or **haunt** a prop to make a small noise. Use them to help survivors, or to prank them.
+  - Once every **20 s** [tune]. Ghosts cannot hurt, block or reveal roles.
+  - Ghosts talk only with other ghosts (§13, Voice).
 
 ## 9. Demon role  [todo]
 - **Goal:** catch and kill players, or run the timer out (§5).
@@ -247,6 +254,14 @@ The living design doc. Each section stands alone, so a task can point to one sec
 - **Vents:**
   - Hidden hatches link a few rooms. Hop in, pick an exit and come out there.
   - Only **demons** and **engineers** can use them, up to the host's limit per match.
+- **Proximity voice chat:**
+  - Voices are spatial: they come from where the speaker stands and fade with distance (silent beyond about 30 m [tune]).
+  - Big rooms echo: the Grand Hall has strong reverb.
+  - A teammate who suddenly turns into a vase or a demon is heard up close, which makes for panic and comedy.
+  - **Kills and chains are heard by everyone**, at any distance: a scream and a chain sound.
+  - Ghosts (dead or escaped) talk only with other ghosts.
+  - Free: Epic Online Services voice, with each player's volume set by distance, plus Unreal reverb in the Grand Hall.
+- **Laundry chute:** a hatch in the upper hall drops you straight to the Boiler room. One way only.
 - **Privacy:**
   - The server runs every game rule.
   - Each client sees only what it is allowed to see.
@@ -291,13 +306,18 @@ Every feature comes with a test script. Tests run before each merge and must pas
 | Space-bar check | A miss makes a sound and highlights the player to demons for 2 s; a hit does neither |
 | Rescue | A chained player dies after 20 s; a 5 s rescue brings them back with 50 HP |
 | Endgame | 6 machines → reactor → comms → both terrace doors open → boarding ends that player's match |
-| Prop disguise | F starts and ends it; max 15 s; blocked outside |
+| Prop disguise | F starts and ends it; blocked outside; the prop can move and double jump; after 15 s it makes a noise and shows its position to demons, then every 10 s |
 | Fall damage | No damage up to 4 m; 10 HP per extra metre |
 | Lights | Off at start; a switch lights one room for 3 min; a demon can switch it off and curse it |
 | Cold | Outside, a full-health player dies in 2.5 min at most; indoors and the campfire warm them |
 | Vault | Demons cannot harm anyone inside; 30 s limit; 2 s safety after leaving |
 | NM and shops | Points match the table in §10; buying takes the right price; crows refill every 15 s |
 | Vents | Only demons and engineers can use them, up to the host's limit |
+| Escape countdown | After 6 machines the main timer pauses and a 2-minute countdown starts; anyone not on the chopper at 0 is lost |
+| Voice | Voices fade with distance and echo in the Grand Hall; kill and chain sounds reach every player; ghosts only hear ghosts |
+| Ghost actions | Dead and escaped players can flicker lights or haunt props once every 20 s; they cannot hurt or block anyone |
+| Photo evidence | A photo projected in the Discussion room or Cinema shows on that screen for every player |
+| Laundry chute | The hatch drops a player from the upper hall to the Boiler room; it cannot be climbed back up |
 
 **Engine tests** (Automation tests and editor Python scripts in `unreal/Tests/`)
 
@@ -343,7 +363,7 @@ Every feature comes with a test script. Tests run before each merge and must pas
   - Materials: marble, gold, stone and dark wood.
   - Props: rugs, chandeliers, lamps, curtains, pots and urns, vases, buckets, flasks, grand furniture. Many props must be ones players can turn into (§6).
 - **Mood:** dark and scary. Most light comes from room lights (when on), flashlights and the campfire.
-- [decide] **Condition:** kept up, or abandoned and decaying?
+- **Condition: partly decayed and abandoned.** Dust sheets over furniture, cracked marble, vines creeping in. Broken busts, buckets and old crates make hiding as a prop feel natural.
 - **Technical rooms:** the Electrical shaft, Security and the Garage stay technical, with mansion touches.
 
 ## 18. Graphics and performance
@@ -365,14 +385,14 @@ Every feature comes with a test script. Tests run before each merge and must pas
 
 ## 20. Open questions
 - How much players can customise their avatar (§2).
-- Does the timer keep running after 6 machines (§5)?
 - What happens after 30 s in the Vault (§10)?
-- Where phone photos are shown (§6).
-- Kept up or decaying mansion (§17).
 - Which videos play in the Cinema, and their rights (§13).
 - Every **[tune]** number, after playtests.
 
 ## Change log
+- 2026-12-21: Prop disguise: props can move anywhere and double jump; no time limit, but after 15 s the prop makes a noise and shows its position to demons, repeating every 10 s (§6).
+- 2026-12-21: Added: proximity voice chat (kills and chains heard by all), photos shown on the Discussion and Cinema screens, ghost actions for dead and escaped players, a decayed look, a one-way laundry chute (map), and a 2-minute escape countdown after 6 machines.
+- 2026-12-21: Added `docs/notme.md`, a short guide to the whole game. Lobby is the front porch; no balcony.
 - 2026-12-21: The mansion map is final (user approved). It replaced the v7 station map in `map/`: four levels (basement to terrace), curved stairs, wide passages, cinema from basement to ground, two-exit garage, valley with ranges, tunnel railway. §3, §4 and §16 rewritten; full guide in `map/README.md`.
 - 2026-12-21: The game is third person (TPP), not first person: camera behind the shoulder (§1, §6). Camera clipping test added (§15).
 - 2026-12-21: Game changed to mansion horror survival (Propnight genre, original design). New sections: lobby and host settings, match flow with timer, player, machines and fixing, caught and rescue, demon, NM and shops, lights, cold, systems. Dropped: meetings, voting, storyboard, graves per death, blood stains, knife and gun escape, camera hacking, old items, the no-jump rule. Map (§3) and Rooms (§4) unchanged for now.

@@ -165,7 +165,6 @@ const kb = n => (n / 1024).toFixed(0) + ' KB';
 console.log('out/mansion-layout.glb:', kb(writeGLB(mansion, path.join(GAME, 'mansion-layout.glb'))));
 
 // ---------- 2b. STL files, so GitHub can show the model in 3D ----------
-//   out/mansion.stl         the mansion and grounds only
 //   out/mansion-valley.stl  the mansion with the valley and mountains around it (2.4 km square)
 {
   const tris = [], P = { tri: (mat, a, b, c) => tris.push([a, b, c]), quad(mat, a, b, c, d) { this.tri(mat, a, b, c); this.tri(mat, a, c, d); } };
@@ -184,7 +183,6 @@ console.log('out/mansion-layout.glb:', kb(writeGLB(mansion, path.join(GAME, 'man
     fs.writeFileSync(path.join(GAME, file), buf);
     console.log(`out/${file}: ${list.length} triangles, ${kb(buf.length)}`);
   };
-  writeSTL('mansion.stl', tris, 'NotMe mansion (map/map-data.js)');
   // valley and mountains: a 20 m grid over 2.4 km around the mansion
   const T = M.TERRAIN, half = 1200, cell = 20, n = 2 * half / cell, x0 = T.center[0] - half, y0 = T.center[1] - half, ter = [];
   const H = (i, j) => [x0 + i * cell, y0 + j * cell, M.terrainHeight(x0 + i * cell, y0 + j * cell) - 0.05];

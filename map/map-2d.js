@@ -113,6 +113,12 @@
       s += `<rect class="screen" x="2.2" y="23" width="0.4" height="9"/>` + `<circle class="vaultdoor" cx="60" cy="9" r="2.4"/>`;
       s += label([36, 35.2], 'Front door', 'lbl tiny') + label([24, -1], 'Back door', 'lbl tiny');
     }
+    (MAP.chutes || []).forEach(c => {
+      const sq = (p, cls) => `<rect class="${cls}" x="${p[0] - 0.8}" y="${p[1] - 0.8}" width="1.6" height="1.6"/>`;
+      if (L === 1) s += sq(c.from.at, 'chute') + label([c.from.at[0] - 2.6, c.from.at[1] + 2.4], 'Laundry chute (one way down)', 'lbl tiny');
+      if (L === 0) s += sq(c.from.at, 'chuteshaft');
+      if (L === -1) s += sq(c.to.at, 'chute') + label([c.to.at[0] - 2.2, c.to.at[1] + 1.6], 'Chute exit', 'lbl tiny');
+    });
     MAP.vents.filter(vt => G.byId[vt.room].levels[0] === L).forEach(vt => { s += `<rect class="vent" x="${vt.at[0] - 0.6}" y="${vt.at[1] - 0.6}" width="1.2" height="1.2"/>` + label([vt.at[0], vt.at[1] - 1.0], 'Vent', 'lbl tiny'); });
     MAP.machines.filter(m => (m.room === 'OUT' ? 0 : G.byId[m.room].levels[0]) === L).forEach(m => {
       s += `<g class="mach"><circle cx="${m.at[0]}" cy="${m.at[1]}" r="1.25"/><text x="${m.at[0]}" y="${m.at[1] + 0.48}">${MACHINE_NO[m.room]}</text></g>`;
