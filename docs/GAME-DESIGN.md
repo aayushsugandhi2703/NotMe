@@ -47,7 +47,9 @@ The living design doc. Each section stands alone, so a task can point to one sec
   - Run after any change: `node map/build.js && node map/tests/walk.js && node map/tests/sightlines.js`.
   - Outputs: plans `map/out/plan-*.png`, model `map/out/mansion-layout.glb`, Unreal data `map/ue5/layout.json`, heightmap `map/ue5/terrain_heightmap.png`.
 - **The mansion:** wide and symmetric, facing south, about 72 × 36 m, from the user's "Mountain Mansion" blueprint (`map/reference/`).
-- **Levels:** basement −4 m, ground 0, upper +5 m, terrace (roof) +10 m.
+- **Levels:** basement −5.5 m, ground 0, upper +6.5 m, terrace (roof) +13 m.
+- **Tall rooms:** ground and upper rooms 6 m high, Grand Hall 6.5 m, basement 5 m. Plenty of room for the third-person camera.
+- **Double doors everywhere:** every doorway is a double door, 3.2 m wide and 4.2 m tall (the garage's yard-stair door is 2.8 m). The two leaves stand open against the wall or swing into the room.
 - **Routes:**
   - The front porch is the lobby.
   - About 11 m inside the front door, two curved stairs go down (one each side) to the basement hall.
@@ -55,6 +57,7 @@ The living design doc. Each section stands alone, so a task can point to one sec
   - Each wing has two rooms with a 5 m wide passage between them. Every room has 2 doors.
   - Terrace stairs 1 and 2 start in the upper passages (Security side, Lounge side), with gates.
   - **Laundry chute:** a one-way drop from a hatch in the upper hall down to the basement Boiler room. A risky escape when chased.
+  - **Chain spots (9):** Grand Hall, west and east passages, basement hall, Garage, upper hall, upper west and east passages, and outside on the graveyard fence. None on the terrace (§8).
   - Ways out: front porch, back door (north), garage stair to the yard. The garage ramp's shutter is half closed.
 - **Rules:**
   - Planned shapes with rounded corners.
@@ -67,7 +70,7 @@ The living design doc. Each section stands alone, so a task can point to one sec
 | Room | Level | What is in it | Machine |
 |------|-------|---------------|---------|
 | Grand Hall | Ground | Front door, curved stairs down and up, chandelier, statues | Yes |
-| Cinema | Basement to ground | Seats step down 4 m to a 21:9 screen; one door on each level | Yes |
+| Cinema | Basement to ground | Seats step down 5.5 m to a 21:9 screen; one door on each level | Yes |
 | Discussion room | Ground | Projector wall (goals, progress), desk (players left and where) | Yes |
 | Vault | Ground | Round vault door, player shop, demon shop; safe room | Yes |
 | Kitchen | Ground | Counters, pots, buckets (props to hide as) | No |
@@ -107,17 +110,20 @@ The living design doc. Each section stands alone, so a task can point to one sec
 ## 6. Player role  [todo]
 - **Goal:** survive. Fix machines, start the reactor, call the chopper and escape.
 - **Health:** max **100 HP**. Armour adds a **+50** shield (§10).
-- **Speed (fixed):** walk **4.5 m/s**, sprint **6.5 m/s** [tune]. Nobody can change it.
+- **Speed (fixed per form):** walk **4.5 m/s**, sprint **6.5 m/s**; as a prop **7.5 m/s**, just faster than a demon [tune]. Nobody can change them.
 - **View:** third person (§1). Demons also play in third person.
 - **Jump:** from anywhere, for example off the roof terrace's edge.
   - A high drop costs health. No damage up to 4 m, then **10 HP per extra metre** [tune].
 - **Prop disguise:**
   - Hover over an object (bucket, vase, flask, machine part…) and press **F** to turn into it. Press **F** again to turn back.
-  - **Move as the prop:** a prop can move anywhere the player wants, and can **double jump**.
+  - **Move as the prop:** a prop can move anywhere the player wants, and can **double jump**. It moves at **7.5 m/s**, faster than a demon (7.0).
+  - **Prop health (a shell):** small props **30 HP**, medium **60**, big **100** (never more than 100) [tune].
+    - Hits damage the prop first.
+    - If the prop breaks, the player pops out with their own HP unchanged.
   - **No time limit, but staying hidden gets risky:** after **15 s** as a prop, the prop makes a noise and demons see its position for 2 s. This repeats every 10 s until the player turns back [tune].
   - Cooldown 10 s after turning back [tune].
   - Works **inside only**: there are no props outside. A player who is already a prop may walk outside.
-- **Door stun:** shut a door in a demon's face, or as it comes through the door. The demon is stunned for 2 s [tune].
+- **Door stun:** slam a double door shut in a demon's face, or as it comes through. The demon is stunned for 2 s [tune].
 - **Swim:** swim, dive in and float in the Pool.
 - **Phone camera:** take photos, for example to catch a demon that is shapeshifted. The team keeps the photos.
   - **Show your evidence:** project a photo onto the Discussion room screen or the Cinema's 21:9 screen, so everyone near it sees who looked suspicious.
@@ -133,11 +139,10 @@ The living design doc. Each section stands alone, so a task can point to one sec
 - **10 machines.** Each room has one machine at a fixed spot. The terrace has none.
   - All 10 are on in every match.
   - Every player sees the same machines and the same progress.
-- **Start:** stand at a machine and press **E**.
+- **Fix:** stand at a machine and **keep E pressed**. Letting go stops fixing; progress stays. **Space** hits the checks.
 - **Fix time:**
-  - One player alone takes at most **60 s**.
-  - Fewer players in the match means a shorter time: **30 s with 4 players**, rising evenly to **60 s with 15** [tune].
-  - More players fixing together means faster: the time is divided by the number of fixers [tune].
+  - Alone: **60 s**.
+  - Up to **3 players** can fix one machine together: 2 players **50 s** [tune], 3 players **40 s**.
 - **Progress bar:**
   - The bar has sub-sections.
   - A player can walk away (for example, when a demon comes) and continue later from the same point.
@@ -150,18 +155,27 @@ The living design doc. Each section stands alone, so a task can point to one sec
   - The machine makes one sound.
 - **Reward:** each player who helped fix a machine gets **10 NM** (§10).
 
-## 8. Caught and rescue  [todo]
-- **Hit:** a demon hit deals **50 HP** [tune]. At 0 HP the player is caught.
-- **Chain:** the demon chains the caught player to a wall.
-  - The animation plays only for the demon and the victim.
-  - Everyone else sees only the chained player.
-- **Rescue:**
-  - Another player holds **E** for 5 s [tune].
-  - The rescued player comes back with 50 HP [tune].
-  - The rescuer gets **20 NM**.
+## 8. Downed, carried and chained  [todo]
+- **Hit:** a demon hit deals **50 HP** [tune]. At 0 HP the player is **downed**.
+- **Downed:**
+  - The player falls but can still **crawl** slowly (about 1.5 m/s [tune]).
+  - **Bleed-out:** with no help, they die after **60 s**.
+  - **Help up:** a teammate holds **E** for 5 s [tune]. The player is back with 50 HP; the helper gets **10 NM**.
+- **Get up alone:** mash **Space 30 times** fast [tune]. The player stands up with 50 HP.
+- **Carried:**
+  - A demon picks up a downed player and carries them to a **chain spot**.
+  - **Break free:** mash **Space 60 times** fast [tune]; slowing down loses progress. The demon drops the player and is **stunned for 2 s**. The player gets up and runs.
+- **Two self-escapes per match:** getting up alone and breaking free both count.
+  - After 2, the next time this player hits 0 HP they **die at once**: no downed state.
+- **Chain spots:** **9 fixed places** in halls, passages, rooms and outside, never on the terrace (§3).
+- **Chained:**
+  - The demon chains the player to the wall at a chain spot. They cannot move.
+  - The animation plays only for the demon and the victim. Everyone else sees only the chained player.
+  - **Rescue:** another player holds **E** for 5 s [tune]. The rescued player comes back with 50 HP, and the rescuer gets **20 NM**.
+  - **One chain only:** a player who was freed from a chain dies at once if chained again.
 - **Death:**
-  - If nobody rescues the player within **20 s**, they die.
-  - The body turns dark and stays on the wall for the rest of the match.
+  - Chained with no rescue within **20 s**, a bleed-out, or a third downing: the player dies.
+  - The body turns dark and stays where it fell or hung for the rest of the match.
   - A dead player spectates the others.
 - **Ghost actions** (dead and escaped players):
   - **Flicker** a room's lights, or **haunt** a prop to make a small noise. Use them to help survivors, or to prank them.
@@ -171,13 +185,17 @@ The living design doc. Each section stands alone, so a task can point to one sec
 ## 9. Demon role  [todo]
 - **Goal:** catch and kill players, or run the timer out (§5).
 - **Transform:** the avatar turns into our own demon design: blades and chains, made by us. No copy of another game's character.
-- **Speed (fixed):** **7.0 m/s** [tune], a little faster than a sprinting player.
+- **Speed (fixed):** **7.0 m/s** [tune], a little faster than a sprinting player, a little slower than a prop.
+- **Speed burst:** after a **Hit**, a **Death blow** or a **Scream**, the demon is **20% faster for 1.5 s** [tune].
 - **Powers:**
 
 | Power | What it does | Limit |
 |-------|--------------|-------|
 | Hit | 50 HP to a player (§8) | |
-| Death blow | Area hit: reveals players hidden as props, pushes them back, deals 25 HP | Cooldown 20 s [tune] |
+| Pick up and carry | Carry a downed player to a chain spot. They can break free (§8) | |
+| Chain | Chain a carried player at a chain spot (§8) | Only at the 9 chain spots |
+| Death blow | Area hit: breaks prop shells (players pop out), pushes them back, deals 25 HP | Cooldown 20 s [tune] |
+| Scream | A loud roar heard nearby. Gives the speed burst | Cooldown 20 s [tune] |
 | Shapeshift | Look like one of the players | Max **20 s**. Attacking ends it at once. Cooldown 40 s [tune] |
 | Curse machine | Slower repair and one sound (§7) | Cooldown 30 s [tune] |
 | Lights off | Switch a room's lights off at its switch (§11) | |
@@ -185,7 +203,7 @@ The living design doc. Each section stands alone, so a task can point to one sec
 | Crows | Thrown at a player: lowers their body heat by 25 (§12) [tune] | Default power, not sold. **1 charge, refills every 15 s** |
 | Vents | Move between vent hatches (§13) | Host's limit per match |
 
-- **Earning NM:** **15** per kill, **5** per player brought down to the rescue stage (§10).
+- **Earning NM:** **15** per kill, **5** per player downed (§10).
 
 ## 10. NM points and shops  [todo]
 - **NM ("NotMe points"):** earned during the match and spent in the shops.
@@ -193,9 +211,10 @@ The living design doc. Each section stands alone, so a task can point to one sec
 | Action | NM |
 |--------|----|
 | Fix a machine (each helper) | 10 |
-| Rescue a player | 20 |
+| Rescue a chained player | 20 |
+| Help a downed player up | 10 |
 | Demon kills a player | 15 |
-| Demon brings a player down to the rescue stage | 5 |
+| Demon downs a player | 5 |
 
 - **The Vault is both shops and a safe room:**
   - Players and demons both shop there.
@@ -259,6 +278,7 @@ The living design doc. Each section stands alone, so a task can point to one sec
   - Big rooms echo: the Grand Hall has strong reverb.
   - A teammate who suddenly turns into a vase or a demon is heard up close, which makes for panic and comedy.
   - **Kills and chains are heard by everyone**, at any distance: a scream and a chain sound.
+  - A demon's **Scream** is heard by everyone nearby (about 30 m) [tune].
   - Ghosts (dead or escaped) talk only with other ghosts.
   - Free: Epic Online Services voice, with each player's volume set by distance, plus Unreal reverb in the Grand Hall.
 - **Laundry chute:** a hatch in the upper hall drops you straight to the Boiler room. One way only.
@@ -302,12 +322,21 @@ Every feature comes with a test script. Tests run before each merge and must pas
 | Test | Checks |
 |------|--------|
 | Timer | Starts at 6:00 when the demons transform; +1:00 per fixed machine; demons win at 0 with under 6 machines fixed |
-| Fixing | Fix time follows the player count and number of fixers; progress stays after walking away |
+| Fixing | Fixing runs only while E is held; 60 / 50 / 40 s for 1 / 2 / 3 fixers; a 4th player cannot join; progress stays after letting go |
 | Space-bar check | A miss makes a sound and highlights the player to demons for 2 s; a hit does neither |
-| Rescue | A chained player dies after 20 s; a 5 s rescue brings them back with 50 HP |
+| Downed | At 0 HP a player crawls; dies after 60 s alone; a 5 s help-up gives 50 HP |
+| Get up alone | 30 fast Space presses stand the player up |
+| Break free | 60 fast Space presses while carried drop the player; the demon is stunned 2 s |
+| Two self-escapes | After 2 get-ups or break-frees, the next 0 HP kills at once |
+| Chain | Only at the 9 chain spots; dies after 20 s; a 5 s rescue gives 50 HP; a second chain kills at once |
 | Endgame | 6 machines → reactor → comms → both terrace doors open → boarding ends that player's match |
 | Prop disguise | F starts and ends it; blocked outside; the prop can move and double jump; after 15 s it makes a noise and shows its position to demons, then every 10 s |
 | Fall damage | No damage up to 4 m; 10 HP per extra metre |
+| Double doors | Every doorway is a double door; the open leaves never block a route |
+| Prop speed | A prop moves at 7.5 m/s, faster than a demon |
+| Prop health | Small 30, medium 60, big 100 HP; hits break the shell first; the player pops out with their own HP |
+| Demon burst | Hit, Death blow or Scream gives +20% speed for 1.5 s |
+| Scream | Heard by players within about 30 m; cooldown 20 s |
 | Lights | Off at start; a switch lights one room for 3 min; a demon can switch it off and curse it |
 | Cold | Outside, a full-health player dies in 2.5 min at most; indoors and the campfire warm them |
 | Vault | Demons cannot harm anyone inside; 30 s limit; 2 s safety after leaving |
@@ -391,6 +420,9 @@ Every feature comes with a test script. Tests run before each merge and must pas
 
 ## Change log
 - 2026-12-21: Prop disguise: props can move anywhere and double jump; no time limit, but after 15 s the prop makes a noise and shows its position to demons, repeating every 10 s (§6).
+- 2026-12-21: All doorways are double doors (3.2 × 4.2 m) with two leaves that stand open against the wall or into the room.
+- 2026-12-21: Taller mansion: floors at −5.5 / 0 / +6.5 / +13 m, rooms 6 m (hall 6.5, basement 5). Props move at 7.5 m/s with a size-based health shell (30/60/100). Demons get +20% speed for 1.5 s after a Hit, Death blow or new Scream.
+- 2026-12-21: New down, carry and chain rules: downed players crawl, get up alone (30 presses) or break free from a carry (60 presses, demon stunned 2 s), 2 self-escapes per match, one chain only, 9 chain spots on the map. Fixing: keep E pressed; 60 / 50 / 40 s for 1 / 2 / 3 fixers.
 - 2026-12-21: Added: proximity voice chat (kills and chains heard by all), photos shown on the Discussion and Cinema screens, ghost actions for dead and escaped players, a decayed look, a one-way laundry chute (map), and a 2-minute escape countdown after 6 machines.
 - 2026-12-21: Added `docs/notme.md`, a short guide to the whole game. Lobby is the front porch; no balcony.
 - 2026-12-21: The mansion map is final (user approved). It replaced the v7 station map in `map/`: four levels (basement to terrace), curved stairs, wide passages, cinema from basement to ground, two-exit garage, valley with ranges, tunnel railway. §3, §4 and §16 rewritten; full guide in `map/README.md`.
