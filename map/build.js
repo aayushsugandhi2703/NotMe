@@ -193,6 +193,57 @@ console.log('out/mansion-layout.glb:', kb(writeGLB(mansion, path.join(GAME, 'man
   writeSTL('mansion-valley.stl', tris.concat(ter), 'NotMe mansion, valley and mountains');
 }
 
+// ---------- 2c. small 3D preview inside README.md (GitHub draws ```stl blocks in place) ----------
+// A low-poly version: room blocks, towers, roofs, plus the valley on a coarse grid (about 2,000 triangles).
+{
+  const T3 = [];
+  const quad = (a, b, c, d) => { T3.push([a, b, c], [a, c, d]); };
+  const box = (x0, y0, z0, x1, y1, z1) => {
+    const p = (x, y, z) => [x, y, z];
+    quad(p(x0, y0, z1), p(x1, y0, z1), p(x1, y1, z1), p(x0, y1, z1));           // top
+    quad(p(x0, y0, z0), p(x0, y0, z1), p(x0, y1, z1), p(x0, y1, z0));           // west
+    quad(p(x1, y0, z0), p(x1, y1, z0), p(x1, y1, z1), p(x1, y0, z1));           // east
+    quad(p(x0, y0, z0), p(x1, y0, z0), p(x1, y0, z1), p(x0, y0, z1));           // north
+    quad(p(x0, y1, z0), p(x0, y1, z1), p(x1, y1, z1), p(x1, y1, z0));           // south
+  };
+  const ring = (x, y, r, z, k, n) => { const a = 2 * Math.PI * k / n; return [x + r * Math.cos(a), y + r * Math.sin(a), z]; };
+  const prism = (x, y, r, z0, z1, n = 8) => { for (let k = 0; k < n; k++) { quad(ring(x, y, r, z0, k, n), ring(x, y, r, z0, k + 1, n), ring(x, y, r, z1, k + 1, n), ring(x, y, r, z1, k, n)); } };
+  const cone = (x, y, r, z0, z1, n = 8) => { for (let k = 0; k < n; k++) T3.push([ring(x, y, r, z0, k, n), ring(x, y, r, z0, k + 1, n), [x, y, z1]]); };
+  // room and hall blocks above ground (bounding boxes of each space)
+  g.spaces.filter(sp => sp.kind !== 'stairs' && sp.levels.some(l => l >= 0) && sp.id !== 'TER').forEach(sp => {
+    const xs = sp.poly.map(q => q[0]), ys = sp.poly.map(q => q[1]);
+    box(Math.min(...xs), Math.min(...ys), Math.max(0, sp.floor), Math.max(...xs), Math.max(...ys), Math.max(sp.top, sp.floor + 0.5));
+  });
+  // towers, spires, roofs and dormers from the exterior dressing
+  g.meshes.filter(m => /^Exterior\/(Towers|Roofs)/.test(m.folder)).forEach(m => {
+    const [x, y, z] = m.pos, [sx, sy, sz] = m.size;
+    if (m.shape === 'cube') box(x - sx / 2, y - sy / 2, z - sz / 2, x + sx / 2, y + sy / 2, z + sz / 2);
+    else if (m.shape === 'cylinder') prism(x, y, sx / 2, z - sz / 2, z + sz / 2);
+    else if (m.shape === 'cone') cone(x, y, sx / 2, z - sz / 2, z + sz / 2);
+  });
+  // the valley and mountains: 50 m grid over 1.5 km
+  const Tt = M.TERRAIN, half = 750, cell = 50, n2 = 2 * half / cell, gx0 = Tt.center[0] - half, gy0 = Tt.center[1] - half;
+  const Hh = (i, j) => [gx0 + i * cell, gy0 + j * cell, M.terrainHeight(gx0 + i * cell, gy0 + j * cell) - 0.1];
+  for (let j = 0; j < n2; j++) for (let i = 0; i < n2; i++) { const a2 = Hh(i, j), b2 = Hh(i + 1, j), c2 = Hh(i, j + 1), d2 = Hh(i + 1, j + 1); T3.push([a2, b2, c2], [b2, d2, c2]); }
+  // write ASCII STL (y flipped so north is +Y; two corners swapped to keep faces outward)
+  const f1 = v => (Math.round(v * 10) / 10).toString();
+  const lines = ['solid notme'];
+  T3.forEach(([a2, c2, b2]) => {
+    const v = [a2, b2, c2].map(q => [q[0], -q[1], q[2]]), nn = norm3(cross3(sub3(v[1], v[0]), sub3(v[2], v[0])));
+    lines.push(`facet normal ${nn.map(f1).join(' ')}`, 'outer loop', ...v.map(q => `vertex ${q.map(f1).join(' ')}`), 'endloop', 'endfacet');
+  });
+  lines.push('endsolid notme');
+  const block = '```stl\n' + lines.join('\n') + '\n```';
+  const readme = path.join(HERE, '..', 'README.md'), START = '<!-- 3D-PREVIEW:START (made by node map/build.js; do not edit by hand) -->', END = '<!-- 3D-PREVIEW:END -->';
+  if (fs.existsSync(readme)) {
+    const r = fs.readFileSync(readme, 'utf8'), i0 = r.indexOf(START), i1 = r.indexOf(END);
+    if (i0 >= 0 && i1 > i0) {
+      fs.writeFileSync(readme, r.slice(0, i0 + START.length) + '\n' + block + '\n' + r.slice(i1));
+      console.log(`README.md 3D preview: ${T3.length} triangles, ${(block.length / 1024).toFixed(0)} KB`);
+    }
+  }
+}
+
 // ---------- 3. 16-bit heightmap for an Unreal Landscape ----------
 {
   const SIZE = 2017, T = M.TERRAIN, step = T.size / (SIZE - 1), ZSCALE = 256; // landscape Z scale 256 -> +-655 m

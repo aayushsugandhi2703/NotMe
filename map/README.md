@@ -6,7 +6,7 @@
 - The user's own description of the stairs, passages and doors.
 
 **View:** the game is **third person (TPP)**. The camera sits behind the shoulder on a spring arm (about 4 m) and pulls in at walls. So:
-- rooms are 4.6 m tall;
+- rooms are 6 m tall (Grand Hall 6.5 m, basement 5 m);
 - doors are 2.8 m tall (double 3.4 m);
 - stairs are 3 m wide;
 - passages are 5 m wide.
@@ -41,10 +41,10 @@
 ## Levels
 | Level | Floor | Room height | Spaces |
 |---|---|---|---|
-| Basement | −4 m | 3.8 m | Basement hall, basement passage, Garage, Electrical shaft, Nuclear reactor hall, Boiler room, the low end of the Cinema |
-| Ground | 0 m | 4.6 m (hall 4.8 m) | Grand Hall, the high end of the Cinema, Discussion room, Vault, Kitchen, 2 passages (5 m wide), front porch |
-| Upper | +5 m | 4.6 m | Upper hall, Gallery room, Pool, Security, Comms, Lounge, 2 passages |
-| Terrace | +10 m | open | Helipad, chopper, Terrace stairs 1 and 2 arrive here |
+| Basement | −5.5 m | 5 m | Basement hall, basement passage, Garage, Electrical shaft, Nuclear reactor hall, Boiler room, the low end of the Cinema |
+| Ground | 0 m | 6 m (hall 6.5 m) | Grand Hall, the high end of the Cinema, Discussion room, Vault, Kitchen, 2 passages (5 m wide), front porch |
+| Upper | +6.5 m | 6 m | Upper hall, Gallery room, Pool, Security, Comms, Lounge, 2 passages |
+| Terrace | +13 m | open | Helipad, chopper, Terrace stairs 1 and 2 arrive here |
 
 ## How you move through it
 1. **Front porch** (lobby): players wait here.
@@ -53,12 +53,13 @@
 4. **Wings:** each has two rooms with a wide (5 m) passage between them. **Every room has 2 doors:** one on its passage, one on the hall. The Cinema is the exception: one door at ground level (passage) and one at basement level.
    - Ground: Cinema / passage / Discussion room (west); Vault / passage / Kitchen (east).
    - Upper: Pool / passage / Security (west); Comms / passage / Lounge (east).
-5. **Terrace stairs:** stair 1 starts in the upper west passage (Security side), stair 2 in the upper east passage (Lounge side). Each has a gate at the bottom and rises 5 m to the roof.
+5. **Terrace stairs:** stair 1 starts in the upper west passage (Security side), stair 2 in the upper east passage (Lounge side). Each has a gate at the bottom and rises 6.5 m to the roof.
 6. **Basement:**
    - Both down stairs land in the basement hall.
    - From there: Reactor hall, Electrical shaft, Boiler room, and the basement passage, which leads to the Garage and the Cinema's lower door.
-7. **Laundry chute:** a hatch in the upper hall drops you one way to the Boiler room (positions in `map-data.js` → `chutes`). In the 3D view, press E on the hatch.
-8. **Ways out:**
+7. **Chain spots (9):** iron rings on walls where demons chain players: Grand Hall, west and east passages, basement hall, Garage, upper hall, upper west and east passages, graveyard fence. None on the terrace (`map-data.js` → `chainSpots`).
+8. **Laundry chute:** a hatch in the upper hall drops you one way to the Boiler room (positions in `map-data.js` → `chutes`). In the 3D view, press E on the hatch.
+9. **Ways out:**
    - Front porch.
    - Back door (north wall of the hall, under the upper hall).
    - Garage stair, from the garage's south wall up to the yard.
@@ -131,8 +132,8 @@ Sizes are W × D in metres. "M" is the machine number on the plans.
 ## Art pass
 - **Structure:** one Level Instance per floor (Basement, Ground, Upper, Terrace), plus one for Outside and one for the Valley.
 - **Modular kit** (Nanite, 50 cm grid):
-  - Walls 4.6 m high (hall 4.8 m), 20 cm thick.
-  - Door frames 1.5 m and 3 m wide.
+  - Walls 6 m high (hall 6.5 m, basement 5 m), 20 cm thick. Stairs are at most 33° steep.
+  - **Every doorway is a double door:** 3.2 m wide, 4.2 m tall (garage yard-stair door 2.8 m). Two leaves (`DoorLeaves` folder) stand open flat against the wall, or at 90° into the room where the wall has no space.
   - Window bays every 3.6 m.
 - **Curved stairs:** make them as spline meshes, following the centre lines in `map-data.js` (`DOWN_W`, `DOWN_E`, `UP_W`, `UP_E`). Use balustrades on the open sides.
 - **Interior look:**
@@ -140,7 +141,7 @@ Sizes are W × D in metres. "M" is the machine number on the plans.
   - Cinema: red velvet.
   - Vault: steel and stone.
   - Basement: concrete, pipes, a blue-glowing reactor.
-- **Third-person readability:** keep ceilings at 4.6 m or more. Keep tall furniture away from doorways, so the camera stays clear.
+- **Third-person readability:** keep ceilings at 6 m or more (5 m in the basement). Keep tall furniture away from doorways, so the camera stays clear.
 - **Foliage:** pines and grass as foliage instances. Snow and falling leaves with Niagara.
 - **Free sources only:** Fab free listings, Megascans, Poly Haven. Log every asset in `docs/ASSETS.md`.
 
@@ -159,6 +160,7 @@ Sizes are W × D in metres. "M" is the machine number on the plans.
 | `BP_ReactorCore` | 1 | reactor hall (36, 6.5, −4) |
 | `BP_ChopperExit` | 1 | helipad (36, 15, 10) |
 | `BP_SafeRoom` | 1 | room `VAULT` |
+| `BP_ChainSpot` | 9 | `chainSpots` in `map-data.js` (`wall` says which wall the ring is on) |
 | `BP_LaundryChute` | 1 | `chutes` in `map-data.js` (hatch in the upper hall, exit in the Boiler room) |
 | Player start (lobby) | 1 | `playerStart` |
 

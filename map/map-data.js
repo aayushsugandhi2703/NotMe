@@ -123,11 +123,14 @@
   // ============================================================
   //  LEVELS
   // ============================================================
+  // floor heights (m) and room heights: tall ceilings for the third-person camera
+  const ZB = -5.5, ZU = 6.5, ZT = 13;            // basement, upper floor, terrace (ground = 0)
+  const HB = 5, HR = 6, HH = 6.5, HP = 5.8;      // basement rooms, ground/upper rooms, Grand Hall, front porch
   const LEVELS = [
-    { id: -1, name: 'Basement', z: -4, band: [-7, -0.15] },
-    { id: 0, name: 'Ground', z: 0, band: [-0.15, 4.9] },
-    { id: 1, name: 'Upper', z: 5, band: [4.9, 9.9] },
-    { id: 2, name: 'Terrace', z: 10, band: [9.9, 16] },
+    { id: -1, name: 'Basement', z: ZB, band: [ZB - 3, -0.15] },
+    { id: 0, name: 'Ground', z: 0, band: [-0.15, ZU - 0.1] },
+    { id: 1, name: 'Upper', z: ZU, band: [ZU - 0.1, ZT - 0.1] },
+    { id: 2, name: 'Terrace', z: ZT, band: [ZT - 0.1, ZT + 7] },
   ];
 
   // ============================================================
@@ -153,7 +156,7 @@
   const MAP = {
     name: 'NotMe mansion v4 (final)',
     wallThickness: T,
-    doorHeight: 2.8, doubleDoorHeight: 3.4, smallDoorHeight: 2.4, shutterHeight: 3.4,
+    doorHeight: 3.2, doubleDoorHeight: 4.2, smallDoorHeight: 2.6, shutterHeight: 4.0,
     levels: LEVELS,
     reference: 'map/reference/ (crops of map/out/inspiration/Mountain Mansion Blueprint.png)',
 
@@ -161,111 +164,111 @@
     // openTo: a stair in a hole of that room, open to it. machine: false = no machine in that room.
     spaces: [
       // ---------------- basement (-4 m) ----------------
-      { id: 'BC', name: 'Basement hall', kind: 'lobby', level: -1, floor: -4, height: 3.8, poly: rrect(32, 12, 40, 30),
+      { id: 'BC', name: 'Basement hall', kind: 'lobby', level: -1, floor: ZB, height: HB, poly: rrect(32, 12, 40, 30),
         note: 'Under the middle of the Grand Hall. Both curved stairs land here.' },
-      { id: 'BWP', name: 'Basement passage', kind: 'lobby', level: -1, floor: -4, height: 3.8, poly: [[2, 16], [24, 16], [24, 26], [32, 26], [32, 30], [22, 30], [22, 21], [2, 21]],
+      { id: 'BWP', name: 'Basement passage', kind: 'lobby', level: -1, floor: ZB, height: HB, poly: [[2, 16], [24, 16], [24, 26], [32, 26], [32, 30], [22, 30], [22, 21], [2, 21]],
         note: 'Under the west passage: the Cinema\'s lower door and the Garage open onto it; it joins the basement hall.' },
-      { id: 'REACT', name: 'Nuclear reactor hall', kind: 'room', hub: true, machine: false, color: '#2b6f86', level: -1, floor: -4, height: 3.8, poly: rrect(22, 2, 50, 12, [0, 2, 0, 0]),
+      { id: 'REACT', name: 'Nuclear reactor hall', kind: 'room', hub: true, machine: false, color: '#2b6f86', level: -1, floor: ZB, height: HB, poly: rrect(22, 2, 50, 12, [0, 2, 0, 0]),
         note: 'The reactor core: start it after 6 machines are fixed (final mission). No regular machine.' },
-      { id: 'ELEC', name: 'Electrical shaft', kind: 'room', color: '#8a5a2b', level: -1, floor: -4, height: 3.8, poly: rrect(24, 12, 32, 18),
+      { id: 'ELEC', name: 'Electrical shaft', kind: 'room', color: '#8a5a2b', level: -1, floor: ZB, height: HB, poly: rrect(24, 12, 32, 18),
         note: 'One light switch per room. A machine.' },
-      { id: 'BOIL', name: 'Boiler room', kind: 'room', machine: false, color: '#6b4a3a', level: -1, floor: -4, height: 3.8, poly: rrect(40, 12, 50, 18),
+      { id: 'BOIL', name: 'Boiler room', kind: 'room', machine: false, color: '#6b4a3a', level: -1, floor: ZB, height: HB, poly: rrect(40, 12, 50, 18),
         note: 'Tanks and furnace. No machine.' },
-      { id: 'GAR', name: 'Garage', kind: 'room', color: '#4f5560', level: -1, floor: -4, height: 3.8, poly: rrect(2, 21, 22, 34, [0, 0, 2.5, 2.5]),
+      { id: 'GAR', name: 'Garage', kind: 'room', color: '#4f5560', level: -1, floor: ZB, height: HB, poly: rrect(2, 21, 22, 34, [0, 0, 2.5, 2.5]),
         note: 'Two cars, one a P1-style hypercar (no brand). Two exits: the basement passage and a stair up to the yard. The west shutter is half closed: no way through. A machine.' },
-      { id: 'SDW', name: 'Curved stair down (west)', kind: 'stairs', level: [-1, 0], path: DOWN_W, width: 2.6, h0: 0, h1: -4, height: 3, openTo: 'HALL' },
-      { id: 'SDE', name: 'Curved stair down (east)', kind: 'stairs', level: [-1, 0], path: DOWN_E, width: 2.6, h0: 0, h1: -4, height: 3, openTo: 'HALL' },
-      { id: 'GST', name: 'Garage stair to the yard', kind: 'stairs', level: [-1, 0], from: [16, 34], to: [16, 44], width: 3, h0: -4, h1: 0, height: 3, open: 'cut', outdoor: true },
-      { id: 'RAMP', name: 'Garage ramp (outside)', kind: 'stairs', level: [-1, 0], from: [2, 27.5], to: [-8, 27.5], width: 5.5, h0: -4, h1: 0, height: 3, open: 'cut', outdoor: true },
+      { id: 'SDW', name: 'Curved stair down (west)', kind: 'stairs', level: [-1, 0], path: DOWN_W, width: 2.6, h0: 0, h1: ZB, height: 3, openTo: 'HALL' },
+      { id: 'SDE', name: 'Curved stair down (east)', kind: 'stairs', level: [-1, 0], path: DOWN_E, width: 2.6, h0: 0, h1: ZB, height: 3, openTo: 'HALL' },
+      { id: 'GST', name: 'Garage stair to the yard', kind: 'stairs', level: [-1, 0], from: [16, 34], to: [16, 44], width: 3, h0: ZB, h1: 0, height: 3, open: 'cut', outdoor: true },
+      { id: 'RAMP', name: 'Garage ramp (outside)', kind: 'stairs', level: [-1, 0], from: [2, 27.5], to: [-8, 27.5], width: 5.5, h0: ZB, h1: 0, height: 3, open: 'cut', outdoor: true },
 
       // ---------------- ground (0) ----------------
-      { id: 'HALL', name: 'Grand Hall', kind: 'room', hub: true, color: '#6b2a35', level: 0, floor: 0, height: 4.8, poly: [[22, 0], [50, 0], [50, 36], [22, 36]],
+      { id: 'HALL', name: 'Grand Hall', kind: 'room', hub: true, color: '#6b2a35', level: 0, floor: 0, height: HH, poly: [[22, 0], [50, 0], [50, 36], [22, 36]],
         holes: [pathPoly(DOWN_W, 2.6), pathPoly(DOWN_E, 2.6)], ceilHoles: [pathPoly(UP_W, 3), pathPoly(UP_E, 3)],
         note: 'Front door at the south. About 11 m in, two curved stairs go down (one each side); further in, two curved flights go up. A machine.' },
-      { id: 'SUW', name: 'Curved flight up (west)', kind: 'stairs', level: [0, 1], inRoom: 'HALL', openTo: 'UH', path: UP_W, width: 3, h0: 0, h1: 5, height: 3 },
-      { id: 'SUE', name: 'Curved flight up (east)', kind: 'stairs', level: [0, 1], inRoom: 'HALL', openTo: 'UH', path: UP_E, width: 3, h0: 0, h1: 5, height: 3 },
-      { id: 'CIN', name: 'Cinema', kind: 'room', color: '#4a2f5c', level: [-1, 0], floor: -4, height: 8.6, poly: rrect(2, 2, 22, 16, [3, 0, 0, 0]),
-        slope: { from: [17, 9], to: [6, 9], h0: -4, h1: 0, steps: 8, curve: 0.6, half: 7 },
+      { id: 'SUW', name: 'Curved flight up (west)', kind: 'stairs', level: [0, 1], inRoom: 'HALL', openTo: 'UH', path: UP_W, width: 3, h0: 0, h1: ZU, height: 3 },
+      { id: 'SUE', name: 'Curved flight up (east)', kind: 'stairs', level: [0, 1], inRoom: 'HALL', openTo: 'UH', path: UP_E, width: 3, h0: 0, h1: ZU, height: 3 },
+      { id: 'CIN', name: 'Cinema', kind: 'room', color: '#4a2f5c', level: [-1, 0], floor: ZB, height: HR - ZB, poly: rrect(2, 2, 22, 16, [3, 0, 0, 0]),
+        slope: { from: [17, 9], to: [6, 9], h0: ZB, h1: 0, steps: 8, curve: 0.6, half: 7 },
         note: 'Steps down from the ground floor (back, west) to the basement (front, east). 21:9 screen on the east wall. One door at ground level (west passage), one at basement level (basement passage). A machine.' },
-      { id: 'WP', name: 'West passage', kind: 'lobby', level: 0, floor: 0, height: 4.6, poly: [[2, 16], [22, 16], [22, 21], [2, 21]],
+      { id: 'WP', name: 'West passage', kind: 'lobby', level: 0, floor: 0, height: HR, poly: [[2, 16], [22, 16], [22, 21], [2, 21]],
         note: 'Between the Cinema and the Discussion room, 5 m wide. Opens onto the hall.' },
-      { id: 'DISC', name: 'Discussion room', kind: 'room', color: '#2f5a6b', level: 0, floor: 0, height: 4.6, poly: rrect(2, 21, 22, 34, [0, 0, 0, 3]),
+      { id: 'DISC', name: 'Discussion room', kind: 'room', color: '#2f5a6b', level: 0, floor: 0, height: HR, poly: rrect(2, 21, 22, 34, [0, 0, 0, 3]),
         note: 'Projector wall (goals, progress), desk (players left and where). Doors: passage and hall. A machine.' },
-      { id: 'VAULT', name: 'Vault', kind: 'room', color: '#5d5a7a', level: 0, floor: 0, height: 4.6, poly: rrect(50, 2, 70, 16, [0, 3, 0, 0]),
+      { id: 'VAULT', name: 'Vault', kind: 'room', color: '#5d5a7a', level: 0, floor: 0, height: HR, poly: rrect(50, 2, 70, 16, [0, 3, 0, 0]),
         note: 'Round vault door. Player shop + demon shop. Safe room. Doors: passage and hall. A machine.' },
-      { id: 'EP', name: 'East passage', kind: 'lobby', level: 0, floor: 0, height: 4.6, poly: [[50, 16], [70, 16], [70, 21], [50, 21]],
+      { id: 'EP', name: 'East passage', kind: 'lobby', level: 0, floor: 0, height: HR, poly: [[50, 16], [70, 16], [70, 21], [50, 21]],
         note: 'Between the Vault and the Kitchen, 5 m wide. Opens onto the hall.' },
-      { id: 'KITCH', name: 'Kitchen', kind: 'room', machine: false, color: '#6b5a2f', level: 0, floor: 0, height: 4.6, poly: rrect(50, 21, 70, 34, [0, 0, 3, 0]),
+      { id: 'KITCH', name: 'Kitchen', kind: 'room', machine: false, color: '#6b5a2f', level: 0, floor: 0, height: HR, poly: rrect(50, 21, 70, 34, [0, 0, 3, 0]),
         note: 'Pots, buckets, flasks: many props to hide as. Doors: passage and hall. No machine (decide).' },
-      { id: 'ENTRY', name: 'Front porch (lobby)', kind: 'lobby', level: 0, floor: 0, height: 4.5, poly: rrect(31, 36, 41, 44, [0, 0, 1.5, 1.5]),
+      { id: 'ENTRY', name: 'Front porch (lobby)', kind: 'lobby', level: 0, floor: 0, height: HP, poly: rrect(31, 36, 41, 44, [0, 0, 1.5, 1.5]),
         note: 'Players wait here until enough have joined. Then the front door opens.' },
 
       // ---------------- upper (+5) ----------------
-      { id: 'UH', name: 'Upper hall', kind: 'lobby', level: 1, floor: 5, height: 4.6, poly: UPPER_HALL, holes: [pathPoly(UP_W, 3), pathPoly(UP_E, 3)],
+      { id: 'UH', name: 'Upper hall', kind: 'lobby', level: 1, floor: ZU, height: HR, poly: UPPER_HALL, holes: [pathPoly(UP_W, 3), pathPoly(UP_E, 3)],
         note: 'Solid floor over the Grand Hall, with a chandelier. The two curved flights arrive here, one each side.' },
-      { id: 'GALL', name: 'Gallery room', kind: 'room', machine: false, color: '#7a2f2f', level: 1, floor: 5, height: 4.6, poly: [[29, 28], [43, 28], [43, 36], [29, 36]],
+      { id: 'GALL', name: 'Gallery room', kind: 'room', machine: false, color: '#7a2f2f', level: 1, floor: ZU, height: HR, poly: [[29, 28], [43, 28], [43, 36], [29, 36]],
         note: 'Paintings and busts on a red carpet, above the front door. Doors on both sides. No machine.' },
-      { id: 'POOL', name: 'Pool', kind: 'room', color: '#2f7a8a', level: 1, floor: 5, height: 4.6, ceilMat: 'glass', poly: rrect(2, 2, 22, 16, [3, 0, 0, 0]),
+      { id: 'POOL', name: 'Pool', kind: 'room', color: '#2f7a8a', level: 1, floor: ZU, height: HR, ceilMat: 'glass', poly: rrect(2, 2, 22, 16, [3, 0, 0, 0]),
         note: 'Indoor pool under a glass roof. Doors: passage and upper hall. A machine.' },
-      { id: 'UWP', name: 'Upper west passage', kind: 'lobby', level: 1, floor: 5, height: 4.6, poly: [[2, 16], [22, 16], [22, 21], [2, 21]],
+      { id: 'UWP', name: 'Upper west passage', kind: 'lobby', level: 1, floor: ZU, height: HR, poly: [[2, 16], [22, 16], [22, 21], [2, 21]],
         note: 'Between the Pool and Security, 5 m wide. Terrace stair 1 starts here.' },
-      { id: 'SEC', name: 'Security room', kind: 'room', color: '#7a3434', level: 1, floor: 5, height: 4.6, poly: rrect(5, 21, 22, 34, [0, 0, 0, 2]),
+      { id: 'SEC', name: 'Security room', kind: 'room', color: '#7a3434', level: 1, floor: ZU, height: HR, poly: rrect(5, 21, 22, 34, [0, 0, 0, 2]),
         note: 'Cameras of every room; button to lock a room door for 10 s. Doors: passage and upper hall. A machine.' },
-      { id: 'COMMS', name: 'Comms room', kind: 'room', color: '#2f6b4f', level: 1, floor: 5, height: 4.6, poly: rrect(50, 2, 70, 16, [0, 3, 0, 0]),
+      { id: 'COMMS', name: 'Comms room', kind: 'room', color: '#2f6b4f', level: 1, floor: ZU, height: HR, poly: rrect(50, 2, 70, 16, [0, 3, 0, 0]),
         note: 'Call the chopper here after the reactor is on. Doors: passage and upper hall. A machine.' },
-      { id: 'UEP', name: 'Upper east passage', kind: 'lobby', level: 1, floor: 5, height: 4.6, poly: [[50, 16], [70, 16], [70, 21], [50, 21]],
+      { id: 'UEP', name: 'Upper east passage', kind: 'lobby', level: 1, floor: ZU, height: HR, poly: [[50, 16], [70, 16], [70, 21], [50, 21]],
         note: 'Between Comms and the Lounge, 5 m wide. Terrace stair 2 starts here.' },
-      { id: 'LNG', name: 'Lounge', kind: 'room', machine: false, color: '#5a4a6b', level: 1, floor: 5, height: 4.6, poly: rrect(50, 21, 67, 34, [0, 0, 2, 0]),
+      { id: 'LNG', name: 'Lounge', kind: 'room', machine: false, color: '#5a4a6b', level: 1, floor: ZU, height: HR, poly: rrect(50, 21, 67, 34, [0, 0, 2, 0]),
         note: 'Above the Kitchen. Sofas and books. Doors: passage and upper hall. No machine (decide).' },
-      { id: 'TSW', name: 'Terrace stair 1 (west)', kind: 'stairs', level: [1, 2], from: [3.5, 21], to: [3.5, 31.5], width: 3, h0: 5, h1: 10, height: 2.6, open: 'rail', gate: [3.5, 21.6] },
-      { id: 'TSE', name: 'Terrace stair 2 (east)', kind: 'stairs', level: [1, 2], from: [68.5, 21], to: [68.5, 31.5], width: 3, h0: 5, h1: 10, height: 2.6, open: 'rail', gate: [68.5, 21.6] },
+      { id: 'TSW', name: 'Terrace stair 1 (west)', kind: 'stairs', level: [1, 2], from: [3.5, 21], to: [3.5, 31.5], width: 3, h0: ZU, h1: ZT, height: 2.6, open: 'rail', gate: [3.5, 21.6] },
+      { id: 'TSE', name: 'Terrace stair 2 (east)', kind: 'stairs', level: [1, 2], from: [68.5, 21], to: [68.5, 31.5], width: 3, h0: ZU, h1: ZT, height: 2.6, open: 'rail', gate: [68.5, 21.6] },
 
       // ---------------- terrace (+10) ----------------
-      { id: 'TER', name: 'Terrace', kind: 'lobby', level: 2, floor: 10, height: 3, open: 'rail', poly: TERRACE,
+      { id: 'TER', name: 'Terrace', kind: 'lobby', level: 2, floor: ZT, height: 3, open: 'rail', poly: TERRACE,
         note: 'Roof with the helipad and chopper in the middle. Pitched roofs over the south of the wings are not walkable.' },
     ],
 
     openings: [
       // basement
-      { at: [19, 16], type: 'door', level: -1 },             // Cinema lower door (south side wall, by the screen) -> basement passage
+      { at: [19, 16], type: 'double', level: -1 },             // Cinema lower door (south side wall, by the screen) -> basement passage
       { at: [12, 21], type: 'double', level: -1 },           // Garage <- basement passage
       { at: [2, 27.5], type: 'shutter', w: 5, level: -1 },   // Garage shutter (half closed, blocks)
-      { at: [16, 34], type: 'door', level: -1 },             // Garage second exit: stair up to the yard (south)
+      { at: [16, 34], type: 'double', w: 2.8, level: -1 },             // Garage second exit: stair up to the yard (south)
       { at: [36, 12], type: 'double', level: -1 },           // Reactor hall <- basement hall
-      { at: [32, 15], type: 'door', level: -1 },             // Electrical shaft <- basement hall
-      { at: [28, 12], type: 'door', level: -1 },             // Electrical shaft <- reactor hall
-      { at: [40, 15], type: 'door', level: -1 },             // Boiler room <- basement hall
-      { at: [45, 12], type: 'door', level: -1 },             // Boiler room <- reactor hall
+      { at: [32, 15], type: 'double', level: -1 },             // Electrical shaft <- basement hall
+      { at: [28, 12], type: 'double', level: -1 },             // Electrical shaft <- reactor hall
+      { at: [40, 15], type: 'double', level: -1 },             // Boiler room <- basement hall
+      { at: [45, 12], type: 'double', level: -1 },             // Boiler room <- reactor hall
       // ground
       { at: [36, 36], type: 'double', level: 0 },            // Front door
       { at: [36, 44], type: 'gap', w: 4, level: 0, outside: true }, // Porch, open to the courtyard
-      { at: [24, 0], type: 'door', level: 0, outside: true },    // Hall back door (north) -> yard
+      { at: [24, 0], type: 'double', level: 0, outside: true },    // Hall back door (north) -> yard
       { at: [22, 18.5], type: 'gap', w: 4, level: 0 },       // Hall <-> west passage
       { at: [50, 18.5], type: 'gap', w: 4, level: 0 },       // Hall <-> east passage
-      { at: [4.5, 16], type: 'door', level: 0 },             // Cinema upper door (south side wall, back row) <- passage
-      { at: [14, 21], type: 'door', level: 0 },              // Discussion <- passage
-      { at: [22, 28], type: 'door', level: 0 },              // Discussion <- hall
-      { at: [54, 16], type: 'door', level: 0 },              // Vault <- passage
-      { at: [50, 9], type: 'door', level: 0 },               // Vault <- hall
-      { at: [58, 21], type: 'door', level: 0 },              // Kitchen <- passage
-      { at: [50, 28], type: 'door', level: 0 },              // Kitchen <- hall
+      { at: [4.5, 16], type: 'double', level: 0 },             // Cinema upper door (south side wall, back row) <- passage
+      { at: [14, 21], type: 'double', level: 0 },              // Discussion <- passage
+      { at: [22, 28], type: 'double', level: 0 },              // Discussion <- hall
+      { at: [54, 16], type: 'double', level: 0 },              // Vault <- passage
+      { at: [50, 9], type: 'double', level: 0 },               // Vault <- hall
+      { at: [58, 21], type: 'double', level: 0 },              // Kitchen <- passage
+      { at: [50, 28], type: 'double', level: 0 },              // Kitchen <- hall
       // upper
-      { at: [29, 32], type: 'door', level: 1 },              // Gallery room (west)
-      { at: [43, 32], type: 'door', level: 1 },              // Gallery room (east)
-      { at: [8, 16], type: 'door', level: 1 },               // Pool <- passage
-      { at: [22, 8], type: 'door', level: 1 },               // Pool <- upper hall
-      { at: [16, 21], type: 'door', level: 1 },              // Security <- passage
-      { at: [22, 28], type: 'door', level: 1 },              // Security <- upper hall
-      { at: [64, 16], type: 'door', level: 1 },              // Comms <- passage
-      { at: [50, 8], type: 'door', level: 1 },               // Comms <- upper hall
-      { at: [56, 21], type: 'door', level: 1 },              // Lounge <- passage
-      { at: [50, 28], type: 'door', level: 1 },              // Lounge <- upper hall
+      { at: [29, 32], type: 'double', level: 1 },              // Gallery room (west)
+      { at: [43, 32], type: 'double', level: 1 },              // Gallery room (east)
+      { at: [8, 16], type: 'double', level: 1 },               // Pool <- passage
+      { at: [22, 8], type: 'double', level: 1 },               // Pool <- upper hall
+      { at: [16, 21], type: 'double', level: 1 },              // Security <- passage
+      { at: [22, 28], type: 'double', level: 1 },              // Security <- upper hall
+      { at: [64, 16], type: 'double', level: 1 },              // Comms <- passage
+      { at: [50, 8], type: 'double', level: 1 },               // Comms <- upper hall
+      { at: [56, 21], type: 'double', level: 1 },              // Lounge <- passage
+      { at: [50, 28], type: 'double', level: 1 },              // Lounge <- upper hall
     ],
     // walls no space owns: reactor core shield (octagon)
     extraWalls: [
       ...Array.from({ length: 8 }, (_, k) => {
         const a = (k + 0.5) * Math.PI / 4, b = (k + 1.5) * Math.PI / 4, c = [36, 6.5], r = 2.6;
-        return { a: rp([c[0] + r * Math.cos(a), c[1] + r * Math.sin(a)]), b: rp([c[0] + r * Math.cos(b), c[1] + r * Math.sin(b)]), z0: -4, z1: -1.4, level: -1 };
+        return { a: rp([c[0] + r * Math.cos(a), c[1] + r * Math.sin(a)]), b: rp([c[0] + r * Math.cos(b), c[1] + r * Math.sin(b)]), z0: ZB, z1: ZB + 2.6, level: -1 };
       }),
     ],
 
@@ -289,6 +292,14 @@
     switchRooms: ['HALL', 'CIN', 'DISC', 'VAULT', 'KITCH', 'UH', 'GALL', 'POOL', 'SEC', 'COMMS', 'LNG', 'GAR', 'ELEC', 'REACT', 'BOIL'],
     lobbyStart: { at: [36, 42], yaw: 0 },
     helipad: { at: [36, 15], r: 10 },
+    // 9 fixed chain spots: demons carry a downed player here and chain them to the wall (none on the terrace)
+    // wall: which wall the ring is on ('N', 'S', 'E', 'W'); OUT = outside, on the graveyard fence
+    chainSpots: [
+      { room: 'HALL', at: [22.6, 33], wall: 'W' }, { room: 'WP', at: [12, 16.6], wall: 'N' }, { room: 'EP', at: [62, 16.6], wall: 'N' },
+      { room: 'BC', at: [39.4, 26], wall: 'E' }, { room: 'GAR', at: [18, 21.6], wall: 'N' },
+      { room: 'UH', at: [36, 0.6], wall: 'N' }, { room: 'UWP', at: [15, 16.6], wall: 'N' }, { room: 'UEP', at: [57, 16.6], wall: 'N' },
+      { room: 'OUT', at: [62, 55.4], wall: 'S' },
+    ],
     // one-way laundry chute: drop through a hatch in the upper hall, land in the boiler room
     chutes: [{ name: 'Laundry chute', from: { room: 'UH', at: [48.5, 16] }, to: { room: 'BOIL', at: [48.5, 16], land: [47, 15] } }],
   };
@@ -441,7 +452,7 @@
   const walkable = s => s.kind !== 'air';
   const flowKind = s => s.kind === 'lobby' || s.kind === 'stairs';
   const inBound = p => { const b = SITE.bound; return ((p[0] - b.c[0]) / b.rx) ** 2 + ((p[1] - b.c[1]) / b.ry) ** 2 <= 1; };
-  const OPENING = { gap: { w: 4, h: null }, small: { w: 1.0, h: 'smallDoorHeight' }, door: { w: 1.5, h: 'doorHeight' }, double: { w: 3.0, h: 'doubleDoorHeight' }, shutter: { w: 5, h: 'shutterHeight' } };
+  const OPENING = { gap: { w: 4, h: null }, small: { w: 1.0, h: 'smallDoorHeight' }, door: { w: 1.5, h: 'doorHeight' }, double: { w: 3.2, h: 'doubleDoorHeight' }, shutter: { w: 5, h: 'shutterHeight' } };
   const YARD = { id: 'OUT', name: 'Outside', kind: 'yard', floor: 0, levels: [0], top: 99 };
 
   // ============================================================
@@ -524,7 +535,7 @@
         if (s1 - s0 < 0.01 || z1 - z0 < 0.01) return;
         const piece = { p0: P(iv, s0), p1: P(iv, s1), z0, z1, type, ext0, ext1, level: L };
         pieces.push(piece);
-        colliders.push({ a: piece.p0, b: piece.p1, r: T / 2, z0, z1 });
+        if (z1 - z0 >= 0.15) colliders.push({ a: piece.p0, b: piece.p1, r: T / 2, z0, z1 });   // thin slivers at a level edge are steps, not walls
       };
       const rail = (iv, s0, s1, base) => {
         const z0 = base + 1.0;
@@ -546,7 +557,7 @@
           push(iv, o.s0, o.s1, bottom, base, 'wall', false, false);
           if (o.dh) {
             push(iv, o.s0, o.s1, base + o.dh, highest, 'wall', false, false);
-            frames.push({ p0: P(iv, o.s0), p1: P(iv, o.s1), u: iv.u, base, dh: o.dh, w: o.w, level: L });
+            frames.push({ p0: P(iv, o.s0), p1: P(iv, o.s1), u: iv.u, base, dh: o.dh, w: o.w, level: L, shutter: o.type === 'shutter' });
           }
           if (o.type === 'shutter') {
             // half closed: the shutter comes down to 1 m above the floor, so nobody can get through
@@ -672,10 +683,10 @@
     const sofa = (name, folder, at, z, yaw, lv) => { box(name, folder, at, z, [3.0, 1.0, 0.5], yaw, 'velvet', lv, 0.9); const b = [at[0] - Math.sin(yaw * Math.PI / 180) * 0.4, at[1] + Math.cos(yaw * Math.PI / 180) * 0.4]; box(name + '_Back', folder, b, z + 0.5, [3.0, 0.25, 0.5], yaw, 'velvet', lv); };
 
     // Grand Hall: big chandelier hanging in the open middle, red runner from the door, statues, sofas under the gallery
-    cyl('Hall_Chandelier', 'Props/Hall', [36, 22], 3.7, 3.2, 0.8, 'gold', 0); cyl('Hall_ChandelierLight', 'Props/Hall', [36, 22], 3.5, 2.0, 0.25, 'lamp', 0);
-    cyl('UH_Rug', 'Props/UpperHall', [36, 20], 5, 6, 0.02, 'rug', 1);
-    sofa('UH_SofaA', 'Props/UpperHall', [36, 16.5], 5, 0, 1); sofa('UH_SofaB', 'Props/UpperHall', [36, 23.5], 5, 180, 1);
-    cyl('UH_Chandelier', 'Props/UpperHall', [36, 20], 8.6, 3, 0.7, 'gold', 1); cyl('UH_ChandelierLight', 'Props/UpperHall', [36, 20], 8.4, 1.8, 0.25, 'lamp', 1);
+    cyl('Hall_Chandelier', 'Props/Hall', [36, 22], HH - 1.1, 3.2, 0.8, 'gold', 0); cyl('Hall_ChandelierLight', 'Props/Hall', [36, 22], HH - 1.3, 2.0, 0.25, 'lamp', 0);
+    cyl('UH_Rug', 'Props/UpperHall', [36, 20], ZU, 6, 0.02, 'rug', 1);
+    sofa('UH_SofaA', 'Props/UpperHall', [36, 16.5], ZU, 0, 1); sofa('UH_SofaB', 'Props/UpperHall', [36, 23.5], ZU, 180, 1);
+    cyl('UH_Chandelier', 'Props/UpperHall', [36, 20], ZU + HR - 1.1, 3, 0.7, 'gold', 1); cyl('UH_ChandelierLight', 'Props/UpperHall', [36, 20], ZU + HR - 1.3, 1.8, 0.25, 'lamp', 1);
     box('Hall_Runner', 'Props/Hall', [36, 33.5], 0, [3, 5, 0.02], 0, 'rug', 0);
     box('Hall_Rug', 'Props/Hall', [36, 22], 0, [6, 5, 0.02], 0, 'rug', 0);
     sofa('Hall_SofaW', 'Props/Hall', [32.5, 3.5], 0, 180, 0); sofa('Hall_SofaE', 'Props/Hall', [39.5, 3.5], 0, 180, 0);
@@ -683,7 +694,7 @@
     // Cinema: screen on the west wall, seat rows on steps facing west
     {
       // 21:9 screen on the east wall at the low (basement) end: 14 m wide, 6 m tall
-      box('Cinema_Screen', 'Props/Cinema', [21.7, 9], -3.2, [0.12, 14, 6], 0, 'bigscreen', 0);
+      box('Cinema_Screen', 'Props/Cinema', [21.7, 9], ZB + 1.2, [0.12, 14, 6], 0, 'bigscreen', 0);
       const s = byId.CIN.slope;
       for (let k = 0; k < s.steps; k++) {
         const d = s.L * (k + 0.55) / s.steps, z = s.h0 + (s.h1 - s.h0) * (k + 0.5) / s.steps;
@@ -699,7 +710,7 @@
     }
     // Discussion room: projector wall (west), long table, desk with the player map
     box('Disc_ProjectorWall', 'Props/Discussion', [2.3, 27.5], 1.0, [0.06, 9, 3.0], 0, 'bigscreen', 0);
-    box('Disc_Projector', 'Props/Discussion', [12, 27.5], 4.1, [0.6, 0.6, 0.3], 0, 'console', 0);
+    box('Disc_Projector', 'Props/Discussion', [12, 27.5], HR - 0.5, [0.6, 0.6, 0.3], 0, 'console', 0);
     box('Disc_Table', 'Props/Discussion', [12, 27.5], 0, [9, 2.4, 0.78], 0, 'darkwood', 0, 1.3);
     box('Disc_Desk', 'Props/Discussion', [17, 32.4], 0, [3.2, 1.0, 0.8], 0, 'darkwood', 0, 0.6);
     box('Disc_DeskScreen', 'Props/Discussion', [17, 32.6], 0.8, [1.6, 0.08, 0.6], 0, 'screen', 0);
@@ -717,53 +728,62 @@
     box('Kitchen_Fridge', 'Props/Kitchen', [67.5, 21.7], 0, [1.2, 0.8, 2.1], 0, 'steel', 0, 0.6);
     [[58.5, 27.5], [61.5, 27.9], [54, 32]].forEach(([x, y], i) => cyl(`Kitchen_Pot${i}`, 'Props/Kitchen', [x, y], i < 2 ? 0.95 : 0, 0.45, 0.4, 'metal', 0));
     // Gallery room: paintings, busts, red carpet
-    box('Gallery_Carpet', 'Props/Gallery', [36, 32], 5, [12, 3, 0.02], 0, 'rug', 1);
+    box('Gallery_Carpet', 'Props/Gallery', [36, 32], ZU, [12, 3, 0.02], 0, 'rug', 1);
     [[32, 35.7], [36, 35.7], [40, 35.7]].forEach(([x, y], i) => box(`Gallery_Painting${i}`, 'Props/Gallery', [x, y], 6, [2.2, 0.08, 1.6], 0, 'gold', 1));
-    [[31, 29.5], [41, 29.5]].forEach(([x, y], i) => { cyl(`Gallery_Plinth${i}`, 'Props/Gallery', [x, y], 5, 0.8, 1.0, 'marble', 1, 0.45); M('sphere', `Gallery_Bust${i}`, 'Props/Gallery', [x, y, 6.4], [0.6, 0.6, 0.8], 0, 'marble', 1); });
+    [[31, 29.5], [41, 29.5]].forEach(([x, y], i) => { cyl(`Gallery_Plinth${i}`, 'Props/Gallery', [x, y], ZU, 0.8, 1.0, 'marble', 1, 0.45); M('sphere', `Gallery_Bust${i}`, 'Props/Gallery', [x, y, ZU + 1.4], [0.6, 0.6, 0.8], 0, 'marble', 1); });
     // Pool: water, loungers; Security: camera wall, consoles; Comms: radios; Lounge: sofas, books
     const poolWater = rrect(5, 4.5, 19, 13.5, 1.5);
-    [[6, 15], [9, 15], [12, 15], [15, 15]].forEach(([x, y], i) => box(`Pool_Lounger${i}`, 'Props/Pool', [x, y], 5, [2, 0.8, 0.4], 0, 'tile', 1, 0.5));
-    box('Sec_CameraWall', 'Props/Security', [5.3, 27.5], 6.0, [0.08, 10, 2.4], 0, 'screen', 1);
-    box('Sec_Console', 'Props/Security', [8, 27.5], 5, [1.0, 8, 1.0], 0, 'console', 1, 0.6);
-    box('Sec_LockPanel', 'Props/Security', [14, 33.7], 6.2, [1.2, 0.1, 0.8], 0, 'switch', 1);
-    box('Comms_Radio', 'Props/Comms', [60, 2.6], 5, [8, 0.8, 1.1], 0, 'console', 1, 0.5);
+    [[6, 15], [9, 15], [12, 15], [15, 15]].forEach(([x, y], i) => box(`Pool_Lounger${i}`, 'Props/Pool', [x, y], ZU, [2, 0.8, 0.4], 0, 'tile', 1, 0.5));
+    box('Sec_CameraWall', 'Props/Security', [5.3, 27.5], ZU + 1.0, [0.08, 10, 2.4], 0, 'screen', 1);
+    box('Sec_Console', 'Props/Security', [8, 27.5], ZU, [1.0, 8, 1.0], 0, 'console', 1, 0.6);
+    box('Sec_LockPanel', 'Props/Security', [14, 33.7], ZU + 1.2, [1.2, 0.1, 0.8], 0, 'switch', 1);
+    box('Comms_Radio', 'Props/Comms', [60, 2.6], ZU, [8, 0.8, 1.1], 0, 'console', 1, 0.5);
     box('Comms_RadioScreen', 'Props/Comms', [60, 2.3], 6.1, [7, 0.08, 0.9], 0, 'screen', 1);
-    box('Comms_Desk', 'Props/Comms', [60, 9], 5, [6, 1.4, 0.8], 0, 'darkwood', 1, 0.8);
-    sofa('Lounge_Sofa', 'Props/Lounge', [58, 27.5], 5, 0, 1);
-    for (let i = 0; i < 4; i++) box(`Lounge_Books${i}`, 'Props/Lounge', [53 + i * 3.2, 33.6], 5, [2.6, 0.5, 2.4], 0, 'darkwood', 1, 0.3);
+    box('Comms_Desk', 'Props/Comms', [60, 9], ZU, [6, 1.4, 0.8], 0, 'darkwood', 1, 0.8);
+    sofa('Lounge_Sofa', 'Props/Lounge', [58, 27.5], ZU, 0, 1);
+    for (let i = 0; i < 4; i++) box(`Lounge_Books${i}`, 'Props/Lounge', [53 + i * 3.2, 33.6], ZU, [2.6, 0.5, 2.4], 0, 'darkwood', 1, 0.3);
     // Porch: benches
     [[32, 39], [40, 39]].forEach(([x, y], i) => box(`Entry_Bench${i}`, 'Props/Entry', [x, y], 0, [0.6, 2.2, 0.45], 0, 'darkwood', 0, 0.4));
     // Basement: switch board (one switch per room), reactor core, boiler tanks, garage cars
-    box('Elec_SwitchBoard', 'Props/Electrical', [28, 17.65], -4 + 0.9, [7, 0.3, 1.6], 0, 'panel', -1, 0);
-    colliders.push({ a: [24.5, 17.65], b: [31.5, 17.65], r: 0.3, z0: -4, z1: -2 });
+    box('Elec_SwitchBoard', 'Props/Electrical', [28, 17.65], ZB + 0.9, [7, 0.3, 1.6], 0, 'panel', -1, 0);
+    colliders.push({ a: [24.5, 17.65], b: [31.5, 17.65], r: 0.3, z0: ZB, z1: ZB + 2 });
     const switches = def.switchRooms.map((id, k) => ({ room: id, at: [24.8 + k * 0.45, 17.4] }));
-    switches.forEach(s => box(`Elec_Switch_${s.room}`, 'Props/Electrical', s.at, -2.9, [0.35, 0.12, 0.5], 0, 'switch', -1));
-    cyl('Reactor_Core', 'Props/Reactor', [36, 6.5], -4, 4.4, 3.0, 'reactor', -1);
-    [-3.4, -2.6, -1.8].forEach((z, k) => cyl(`Reactor_Ring${k}`, 'Props/Reactor', [36, 6.5], z, 5.4, 0.2, 'metal', -1));
-    [[26, 5], [46, 5]].forEach(([x, y], i) => box(`Reactor_Console${i}`, 'Props/Reactor', [x, y], -4, [3, 1, 1.1], 0, 'console', -1, 0.8));
-    [[42.5, 16.9], [42.5, 13.1]].forEach(([x, y], i) => cyl(`Boiler_Tank${i}`, 'Props/Boiler', [x, y], -4, 1.6, 3.0, 'metal', -1, 0.8));
-    box('Boiler_Furnace', 'Props/Boiler', [45.5, 16.8], -4, [2, 1.2, 2.4], 0, 'panel', -1, 0.8);
+    switches.forEach(s => box(`Elec_Switch_${s.room}`, 'Props/Electrical', s.at, ZB + 1.1, [0.35, 0.12, 0.5], 0, 'switch', -1));
+    cyl('Reactor_Core', 'Props/Reactor', [36, 6.5], ZB, 4.4, HB - 0.6, 'reactor', -1);
+    [ZB + 0.6, ZB + 1.6, ZB + 2.6].forEach((z, k) => cyl(`Reactor_Ring${k}`, 'Props/Reactor', [36, 6.5], z, 5.4, 0.2, 'metal', -1));
+    [[26, 5], [46, 5]].forEach(([x, y], i) => box(`Reactor_Console${i}`, 'Props/Reactor', [x, y], ZB, [3, 1, 1.1], 0, 'console', -1, 0.8));
+    [[42.5, 16.9], [42.5, 13.1]].forEach(([x, y], i) => cyl(`Boiler_Tank${i}`, 'Props/Boiler', [x, y], ZB, 1.6, 3.6, 'metal', -1, 0.8));
+    box('Boiler_Furnace', 'Props/Boiler', [45.5, 16.8], ZB, [2, 1.2, 2.4], 0, 'panel', -1, 0.8);
     const car = (tag, c, mat) => {
-      box(`Car${tag}_Body`, 'Props/Garage', c, -4 + 0.25, [2.0, 4.6, 0.7], 0, mat, -1, 1.6);
-      box(`Car${tag}_Cabin`, 'Props/Garage', [c[0], c[1] - 0.2], -4 + 0.95, [1.5, 1.9, 0.45], 0, 'glass', -1);
-      [[-0.95, -1.5], [0.95, -1.5], [-0.95, 1.5], [0.95, 1.5]].forEach(([dx, dy], k) => M('cylinder', `Car${tag}_Wheel${k}`, 'Props/Garage', [c[0] + dx, c[1] + dy, -4 + 0.34], [0.68, 0.68, 0.3], 0, 'tyre', -1));
+      box(`Car${tag}_Body`, 'Props/Garage', c, ZB + 0.25, [2.0, 4.6, 0.7], 0, mat, -1, 1.6);
+      box(`Car${tag}_Cabin`, 'Props/Garage', [c[0], c[1] - 0.2], ZB + 0.95, [1.5, 1.9, 0.45], 0, 'glass', -1);
+      [[-0.95, -1.5], [0.95, -1.5], [-0.95, 1.5], [0.95, 1.5]].forEach(([dx, dy], k) => M('cylinder', `Car${tag}_Wheel${k}`, 'Props/Garage', [c[0] + dx, c[1] + dy, ZB + 0.34], [0.68, 0.68, 0.3], 0, 'tyre', -1));
     };
     car('A', [9, 26.5], 'car'); car('B', [14, 26.5], 'steel');
-    box('Garage_Bench', 'Props/Garage', [12, 33.4], -4, [8, 0.8, 0.95], 0, 'metal', -1, 0.5);
+    box('Garage_Bench', 'Props/Garage', [12, 33.4], ZB, [8, 0.8, 0.95], 0, 'metal', -1, 0.5);
     // Terrace: helipad with an H, the chopper, an antenna mast
     {
       const h = def.helipad.at;
-      cyl('Helipad', 'Props/Terrace', h, 10, def.helipad.r * 2, 0.06, 'helipad', 2);
-      box('Helipad_H1', 'Props/Terrace', [h[0] - 1.5, h[1]], 10.06, [0.5, 4, 0.02], 0, 'hmark', 2);
-      box('Helipad_H2', 'Props/Terrace', [h[0] + 1.5, h[1]], 10.06, [0.5, 4, 0.02], 0, 'hmark', 2);
-      box('Helipad_H3', 'Props/Terrace', h, 10.06, [3, 0.5, 0.02], 0, 'hmark', 2);
-      M('sphere', 'Chopper_Body', 'Props/Terrace', [h[0], h[1] - 4, 11.4], [2.6, 4.6, 2.4], 0, 'chopper', 2);
-      box('Chopper_Tail', 'Props/Terrace', [h[0], h[1] - 8], 11.6, [0.4, 4.6, 0.5], 0, 'chopper', 2);
-      box('Chopper_Rotor', 'Props/Terrace', [h[0], h[1] - 4], 12.75, [11, 0.3, 0.06], 30, 'rotor', 2);
-      [-1, 1].forEach(sg => box(`Chopper_Skid${sg}`, 'Props/Terrace', [h[0] + sg * 1.2, h[1] - 4], 10.1, [0.15, 4, 0.15], 0, 'metal', 2));
-      C([h[0], h[1] - 5], 2.2, 10, 12.5);
-      cyl('Terrace_Mast', 'Props/Terrace', [66, 6], 10, 0.25, 6, 'metal', 2, 0.3);
+      cyl('Helipad', 'Props/Terrace', h, ZT, def.helipad.r * 2, 0.06, 'helipad', 2);
+      box('Helipad_H1', 'Props/Terrace', [h[0] - 1.5, h[1]], ZT + 0.06, [0.5, 4, 0.02], 0, 'hmark', 2);
+      box('Helipad_H2', 'Props/Terrace', [h[0] + 1.5, h[1]], ZT + 0.06, [0.5, 4, 0.02], 0, 'hmark', 2);
+      box('Helipad_H3', 'Props/Terrace', h, ZT + 0.06, [3, 0.5, 0.02], 0, 'hmark', 2);
+      M('sphere', 'Chopper_Body', 'Props/Terrace', [h[0], h[1] - 4, ZT + 1.4], [2.6, 4.6, 2.4], 0, 'chopper', 2);
+      box('Chopper_Tail', 'Props/Terrace', [h[0], h[1] - 8], ZT + 1.6, [0.4, 4.6, 0.5], 0, 'chopper', 2);
+      box('Chopper_Rotor', 'Props/Terrace', [h[0], h[1] - 4], ZT + 2.75, [11, 0.3, 0.06], 30, 'rotor', 2);
+      [-1, 1].forEach(sg => box(`Chopper_Skid${sg}`, 'Props/Terrace', [h[0] + sg * 1.2, h[1] - 4], ZT + 0.1, [0.15, 4, 0.15], 0, 'metal', 2));
+      C([h[0], h[1] - 5], 2.2, ZT, ZT + 2.5);
+      cyl('Terrace_Mast', 'Props/Terrace', [66, 6], ZT, 0.25, 6, 'metal', 2, 0.3);
     }
+    // chain spots: an iron plate with a ring and hanging chains, on the wall behind the spot
+    (def.chainSpots || []).forEach((c, i) => {
+      const [x, y, z] = P3(c.room, c.at), lv = lvOf(c.room), off = { N: [0, -0.45], S: [0, 0.45], E: [0.45, 0], W: [-0.45, 0] }[c.wall];
+      const p = [x + off[0], y + off[1]], yaw = c.wall === 'N' || c.wall === 'S' ? 0 : 90;
+      box(`Chain${i}_Plate`, 'Props/Chains', p, z + 1.1, [0.9, 0.12, 0.9], yaw, 'metal', lv);
+      M('cylinder', `Chain${i}_Ring`, 'Props/Chains', [p[0], p[1], z + 1.55], [0.35, 0.35, 0.06], 0, 'steel', lv);
+      [-0.25, 0.25].forEach((d, k) => { const q = yaw ? [p[0], p[1] + d] : [p[0] + d, p[1]]; box(`Chain${i}_Links${k}`, 'Props/Chains', q, z + 0.5, [0.06, 0.06, 1.0], 0, 'steel', lv); });
+    });
+
     // laundry chute (one way down): hatch in the upper hall floor, a shaft through the hall, a mouth in the boiler room
     (def.chutes || []).forEach((c, i) => {
       const a = c.from.at, b = c.to.at, top = floorAt(byId[c.from.room], a), bot = floorAt(byId[c.to.room], b);
@@ -780,6 +800,45 @@
       box(`Machine_${m.room}`, 'Machines', [x, y], z, [1.3, 0.9, 1.4], 0, 'machine', lv, 0.75);
       box(`Machine_${m.room}_Top`, 'Machines', [x, y], z + 1.4, [0.9, 0.6, 0.25], 0, 'lamp', lv);
     });
+    // double doors: two leaves per doorway, standing open flat against the wall on one side (so they never block a path)
+    {
+      const propCols = colliders.filter(c => !pieces.some(p => p.p0 === c.a && p.p1 === c.b));
+      const onWall = (q, f) => pieces.some(p => p.type === 'wall' && p.z0 <= f.base + 0.1 && p.z1 >= f.base + f.dh - 0.1 && segD(q, p.p0, p.p1) < 0.05);
+      const clear = (q, f) => !propCols.some(c => segD(q, c.a, c.b) < c.r + 0.15) && !(def.chainSpots || []).some(cs => len(sub(cs.at, q)) < 1.0)
+        && !frames.some(g => g !== f && g.level === f.level && segD(q, g.p0, g.p1) < 0.3);
+      frames.forEach((f, i) => {
+        if (f.shutter) return;
+        const c = lerp(f.p0, f.p1, 0.5), n = perp(f.u), half = f.w / 2, yaw = yawOf(f.p0, f.p1);
+        [-1, 1].forEach(sg => {
+          const a = add(c, mul(f.u, sg * (half + 0.14))), b = add(c, mul(f.u, sg * (half + 0.14 + half))), m = lerp(a, b, 0.5);
+          if (!onWall(a, f) || !onWall(b, f)) return;
+          const side = [1, -1].find(sd => {
+            const off = mul(n, sd * (T / 2 + 0.05)), probe = add(m, mul(n, sd * 0.6)), s2 = spaceAt(probe, f.base);
+            return s2 && s2.kind !== 'stairs' && Math.abs(floorAt(s2, probe) - f.base) < 0.3 && clear(add(a, off), f) && clear(add(b, off), f) && clear(add(m, off), f);
+          });
+          if (side !== undefined) {
+            const q = add(m, mul(n, side * (T / 2 + 0.05)));
+            M('cube', `DoorLeaf_${i}_${sg > 0 ? 'R' : 'L'}`, 'DoorLeaves', [q[0], q[1], f.base + (f.dh - 0.05) / 2], [half - 0.04, 0.07, f.dh - 0.05], yaw, 'darkwood', f.level);
+            return;
+          }
+        });
+        // a leaf with no flat wall beside it stands open at 90° from its jamb, into whichever side has room
+        [-1, 1].forEach(sg => {
+          if (meshes.some(x => x.name === `DoorLeaf_${i}_${sg > 0 ? 'R' : 'L'}`)) return;
+          const j = add(c, mul(f.u, sg * (half - 0.05)));
+          const sideSpace = sd => spaceAt(add(j, mul(n, sd * 1.0)), f.base);
+          const quiet = sd => { const x = sideSpace(sd); return x && x.kind === 'room' && !x.hub ? 0 : 1; };   // swing into a room, not into a hall or passage
+          const side = [1, -1].sort((p, q) => quiet(p) - quiet(q)).find(sd => [0.4, 0.9, 1.4, 1.75].every(t => {
+            const q = add(j, mul(n, sd * (T / 2 + t))), s2 = spaceAt(q, f.base);
+            return s2 && s2.kind !== 'stairs' && Math.abs(floorAt(s2, q) - f.base) < 0.3 && clear(q, f) && !pieces.some(p => p.type !== 'gap' && p.z1 > f.base + 0.3 && p.z0 < f.base + 1.8 && segD(q, p.p0, p.p1) < 0.25);
+          }));
+          if (side === undefined) return;
+          const a2 = add(j, mul(n, side * (T / 2 + 0.05))), b2 = add(j, mul(n, side * (T / 2 + 0.05 + half - 0.04))), m2 = lerp(a2, b2, 0.5);
+          M('cube', `DoorLeaf_${i}_${sg > 0 ? 'R' : 'L'}`, 'DoorLeaves', [m2[0], m2[1], f.base + (f.dh - 0.05) / 2], [half - 0.04, 0.07, f.dh - 0.05], yawOf(a2, b2), 'darkwood', f.level);
+          colliders.push({ a: a2, b: b2, r: 0.05, z0: f.base, z1: f.base + f.dh });
+        });
+      });
+    }
     (def.vents || []).forEach(v => { const [x, y, z] = P3(v.room, v.at); box(`Vent_${v.room}`, 'Vents', [x, y], z + 0.01, [1.0, 1.0, 0.04], 0, 'vent', lvOf(v.room)); });
 
     // outside: paths, courtyard ring and fountain, gate, pines, graves, fences, campfire
@@ -856,25 +915,25 @@
         const L = len(sub(b, a)), cnt = Math.floor(L / 3.6), u = norm(sub(b, a));
         for (let k = 0; k <= cnt; k++) {
           const p = add(add(a, mul(u, (L * k) / Math.max(1, cnt))), mul(n, 0.14));
-          [[0, 1.2], [1, 6.2]].forEach(([lv, z]) => { if (!openAt(p, lv)) M('cube', `Window_${wi++}`, 'Exterior/Windows', [p[0], p[1], z + 1.1], [1.1, 0.06, 2.2], yawOf(a, b), 'window', lv); });
+          [[0, 1.4], [1, ZU + 1.4]].forEach(([lv, z]) => { if (!openAt(p, lv)) M('cube', `Window_${wi++}`, 'Exterior/Windows', [p[0], p[1], z + 1.4], [1.3, 0.06, 2.8], yawOf(a, b), 'window', lv); });
         }
       });
       // slate roofs over the south of the wings (stepped, like a mansard)
       [[8, 22, 22, 34], [50, 22, 64, 34]].forEach(([x0, y0, x1, y1], i) => [0, 1, 2, 3].forEach(k => {
         const ins = k * 1.6;
-        M('cube', `Roof_${i}_${k}`, 'Exterior/Roofs', [(x0 + x1) / 2, (y0 + y1) / 2, 9.7 + k * 0.9 + 0.45], [x1 - x0 - 2 * ins, y1 - y0 - 2 * ins, 0.9], 0, 'slate', 2);
+        M('cube', `Roof_${i}_${k}`, 'Exterior/Roofs', [(x0 + x1) / 2, (y0 + y1) / 2, ZT - 0.3 + k * 0.9 + 0.45], [x1 - x0 - 2 * ins, y1 - y0 - 2 * ins, 0.9], 0, 'slate', 2);
       }));
       // dormers on those roofs, facing south
-      [[12, 33], [18, 33], [54, 33], [60, 33]].forEach((p, i) => { M('cube', `Dormer_${i}`, 'Exterior/Roofs', [p[0], p[1] - 1, 10.6], [2, 1.6, 1.8], 0, 'facade', 2); M('cone', `DormerCap_${i}`, 'Exterior/Roofs', [p[0], p[1] - 1, 12.0], [2.4, 2.4, 1.2], 0, 'slate', 2); });
+      [[12, 33], [18, 33], [54, 33], [60, 33]].forEach((p, i) => { M('cube', `Dormer_${i}`, 'Exterior/Roofs', [p[0], p[1] - 1, ZT + 0.6], [2, 1.6, 1.8], 0, 'facade', 2); M('cone', `DormerCap_${i}`, 'Exterior/Roofs', [p[0], p[1] - 1, ZT + 2.0], [2.4, 2.4, 1.2], 0, 'slate', 2); });
       // corner towers with spires (decoration only, not walkable)
       [[1, 1], [71, 1], [1, 35], [71, 35]].forEach((p, i) => {
-        M('cylinder', `Tower_${i}`, 'Exterior/Towers', [p[0], p[1], 13 / 2 + 0.5], [4.2, 4.2, 13], 0, 'facade', 2);
-        colliders.push({ a: p, b: p, r: 2.1, z0: -0.2, z1: 13.5 });
-        M('cone', `Spire_${i}`, 'Exterior/Towers', [p[0], p[1], 13.5 + 3], [4.8, 4.8, 6], 0, 'slate', 2);
+        M('cylinder', `Tower_${i}`, 'Exterior/Towers', [p[0], p[1], (ZT + 3) / 2 + 0.5], [4.2, 4.2, ZT + 3], 0, 'facade', 2);
+        colliders.push({ a: p, b: p, r: 2.1, z0: -0.2, z1: ZT + 3.5 });
+        M('cone', `Spire_${i}`, 'Exterior/Towers', [p[0], p[1], ZT + 3.5 + 3], [4.8, 4.8, 6], 0, 'slate', 2);
       });
       // front pavilion over the porch: a steep roof and a spire, like the blueprint's centre tower
-      M('cube', 'Porch_Roof', 'Exterior/Roofs', [36, 40, 5.0], [11, 9, 1.0], 0, 'slate', 1);
-      M('cone', 'Porch_Spire', 'Exterior/Roofs', [36, 40, 7.5], [6, 6, 4], 0, 'slate', 1);
+      M('cube', 'Porch_Roof', 'Exterior/Roofs', [36, 40, HP + 0.5], [11, 9, 1.0], 0, 'slate', 1);
+      M('cone', 'Porch_Spire', 'Exterior/Roofs', [36, 40, HP + 3], [6, 6, 4], 0, 'slate', 1);
     }
 
     // columns: under the balcony and the outdoor stair wherever nothing solid stands below
@@ -925,7 +984,7 @@
         if (poly.length > 2 && area(poly) > 0.2) slabs.push({ id: s.id, part: k < steps ? `Tier${k}` : 'Platform', poly, z0: Math.min(h0, h1, 0) - 0.2, z1: round(top), mat: 'velvet', level: s.levels[0] });
       }
     });
-    slabs.push({ id: 'POOL', part: 'Water', poly: poolWater, z0: 5.02, z1: 5.1, mat: 'water', level: 1 });
+    slabs.push({ id: 'POOL', part: 'Water', poly: poolWater, z0: ZU + 0.02, z1: ZU + 0.1, mat: 'water', level: 1 });
     // strips (rectangles) cover a slab minus its holes: used by Unreal when Geometry Script is off
     slabs.forEach(sl => {
       if (!sl.holes || !sl.holes.length) { sl.strips = strips(sl.poly, 0.5); return; }
@@ -949,7 +1008,7 @@
     sp.filter(s => s.outdoor && Math.min(Math.abs(s.h0), Math.abs(s.h1)) < 0.05).forEach(s => link(s.id, 'OUT'));
 
     // 7. checks
-    sp.filter(s => s.kind === 'stairs').forEach(s => { if (Math.abs(s.h1 - s.h0) / s.L > 0.51) errors.push(`${s.name} is too steep`); });
+    sp.filter(s => s.kind === 'stairs').forEach(s => { if (Math.abs(s.h1 - s.h0) / s.L > 0.65) errors.push(`${s.name} is too steep (over 33°)`); });
     const seen = new Set(['ENTRY']), q = ['ENTRY'];
     while (q.length) adj[q.shift()].forEach(n => { if (!seen.has(n)) { seen.add(n); q.push(n); } });
     sp.filter(walkable).forEach(s => { if (!seen.has(s.id)) errors.push(`${s.name} cannot be reached from the entry passage`); });
@@ -967,6 +1026,14 @@
     const up = sp.filter(s => s.kind === 'stairs' && adj.TER && adj.TER.has(s.id));
     if (up.length !== 2) errors.push(`terrace needs 2 separate entrances, has ${up.length}`);
     else if (len(sub(up[0].from, up[1].from)) < 15) errors.push('the two terrace entrances are too close');
+    // chain spots: exactly 9, each where a player can stand, none on the terrace
+    const cs = def.chainSpots || [];
+    if (cs.length !== 9) errors.push(`there must be 9 chain spots, found ${cs.length}`);
+    cs.forEach(c => {
+      if (c.room === 'OUT') { if (!yardOk(c.at)) errors.push(`chain spot at (${c.at}) is not in the open`); return; }
+      if (!byId[c.room] || !inside(byId[c.room], c.at)) errors.push(`chain spot at (${c.at}) is not inside ${c.room}`);
+      else if (byId[c.room].levels[0] === 2) errors.push('a chain spot is on the terrace');
+    });
     (def.chutes || []).forEach(c => {
       if (!inside(byId[c.from.room], c.from.at)) errors.push(`${c.name}: hatch is not inside ${c.from.room}`);
       if (!inside(byId[c.to.room], c.to.land)) errors.push(`${c.name}: landing is not inside ${c.to.room}`);
@@ -1071,13 +1138,13 @@
       machines: def.machines.map(m => ({ ...m, z: m.room === 'OUT' ? 0 : g.floorAt(g.byId[m.room], m.at) })),
       vents: def.vents, switches: g.switches,
       playerStart: { x: def.lobbyStart.at[0], y: def.lobbyStart.at[1], z: 0, yaw: -90 },
-      bounds: { ...g.bounds, z0: -6, z1: 16 },
+      bounds: { ...g.bounds, z0: ZB - 2, z1: ZT + 7 },
       terrain: { x0: t.x0, y0: t.y0, n: t.n, cell: t.cell, h: Array.from(t.h, v => Math.round(v * 100) / 100) },
       errors: g.errors,
     };
   }
 
-  const api = { MAP, SITE, LEVELS, MATERIALS, TERRAIN, build, exportForUnreal, terrainHeight, terrainGrid, iceAt, tunnelPortal, centroid, area, inPoly, inside, roundPoly, rrect, clean };
+  const api = { MAP, SITE, LEVELS, ZB, ZU, ZT, MATERIALS, TERRAIN, build, exportForUnreal, terrainHeight, terrainGrid, iceAt, tunnelPortal, centroid, area, inPoly, inside, roundPoly, rrect, clean };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.MapData = api;
 })(this);

@@ -113,6 +113,10 @@
       s += `<rect class="screen" x="2.2" y="23" width="0.4" height="9"/>` + `<circle class="vaultdoor" cx="60" cy="9" r="2.4"/>`;
       s += label([36, 35.2], 'Front door', 'lbl tiny') + label([24, -1], 'Back door', 'lbl tiny');
     }
+    (MAP.chainSpots || []).filter(c => (c.room === 'OUT' ? 0 : G.byId[c.room].levels[0]) === L && (c.room !== 'OUT' || site)).forEach(c => {
+      const left = c.wall === 'E', lx = c.at[0] + (left ? -0.95 : 0.95);
+      s += `<circle class="chainspot" cx="${c.at[0]}" cy="${c.at[1]}" r="0.7"/><text class="lbl tiny red" style="text-anchor:${left ? 'end' : 'start'}" x="${lx.toFixed(2)}" y="${(c.at[1] + 0.3).toFixed(2)}">Chain</text>`;
+    });
     (MAP.chutes || []).forEach(c => {
       const sq = (p, cls) => `<rect class="${cls}" x="${p[0] - 0.8}" y="${p[1] - 0.8}" width="1.6" height="1.6"/>`;
       if (L === 1) s += sq(c.from.at, 'chute') + label([c.from.at[0] - 2.6, c.from.at[1] + 2.4], 'Laundry chute (one way down)', 'lbl tiny');

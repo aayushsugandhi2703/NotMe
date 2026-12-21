@@ -55,10 +55,10 @@ Builds the final mansion map (`map/README.md`, steps under "Building it in Unrea
 ## Phase 3: Core loop
 - [ ] **3.1** Sting: about 15 s after entering, the chosen players become demons, with the transform animation. Read: GD §5, §9.
 - [ ] **3.2** Match timer: 6 min from the transform, +1 min per fixed machine; at 0 with under 6 machines fixed, demons win. After 6 machines: pause it and start a 2-minute escape countdown. Read: GD §5.
-- [ ] **3.3** Machines: 10 fixed spots, press E to fix, shared progress bar with sub-sections, fix time from the player count and number of fixers. Read: GD §7.
+- [ ] **3.3** Machines: 10 fixed spots, keep E pressed to fix (Space hits checks), shared progress bar with sub-sections, 60 / 50 / 40 s for 1 / 2 / 3 fixers, at most 3. Read: GD §7.
 - [ ] **3.4** Space-bar check: a random pop-up; a miss makes a sound and highlights the player to demons for 2 s. Read: GD §7.
-- [ ] **3.5** Demon hit (50 HP), catch at 0 HP, chain to a wall (local animation). Read: GD §8.
-- [ ] **3.6** Rescue: hold E 5 s, back with 50 HP; death after 20 s; the body darkens and stays. Read: GD §8.
+- [ ] **3.5** Demon hit (50 HP); downed at 0 HP: crawl, bleed out after 60 s, help-up (E 5 s), get up alone (30 Space presses). Read: GD §8.
+- [ ] **3.6** Carry and chain: pick up, break free (60 presses, demon stunned 2 s), 2 self-escapes per match, chain only at chain spots (local animation), rescue E 5 s, death after 20 s, one chain only; the body darkens and stays. Read: GD §8.
 - [ ] **3.7** Spectate mode for dead and escaped players. Read: GD §5, §8.
 - [ ] **3.10** Ghost actions: dead and escaped players flicker lights or haunt props (noise), once every 20 s. Read: GD §8.
 - [ ] **3.8** Endgame: 6 machines → start the reactor (Electrical shaft) → call the chopper (Comms) → open both terrace doors → boarding ends that player's match. Read: GD §5.
@@ -68,7 +68,7 @@ Builds the final mansion map (`map/README.md`, steps under "Building it in Unrea
 
 ## Phase 4: Player actions
 - [ ] **4.1** Jump and fall damage: none up to 4 m, then 10 HP per extra metre. Read: GD §6.
-- [ ] **4.2** Prop disguise: F on a hovered prop; move and double jump as the prop; after 15 s a noise plus a 2 s position ping to demons, every 10 s; cooldown 10 s; inside only. Read: GD §6.
+- [ ] **4.2** Prop disguise: F on a hovered prop; move (7.5 m/s) and double jump as the prop; health shell by size (30/60/100), break it and the player pops out; after 15 s a noise plus a 2 s position ping to demons, then the 15 s timer restarts; no cooldown, F on another object switches props at once and restarts the timer; inside only. Read: GD §6.
 - [ ] **4.3** Door stun: a shut door stuns a demon for 2 s. Read: GD §6.
 - [ ] **4.4** Cold: body heat drops outside, then HP drains (2.5 min max); indoors and the campfire warm you. Read: GD §12.
 - [ ] **4.5** Classes: Engineer (vents), Mechanic (+20% fix speed), Scientist (sees cursed machines, +25% medkit). Read: GD §6.
@@ -77,7 +77,8 @@ Builds the final mansion map (`map/README.md`, steps under "Building it in Unrea
 **Done when:** each action works in a 3-player session and has its test.
 
 ## Phase 5: Demon powers
-- [ ] **5.1** Death blow: an area hit that reveals props, pushes them back, deals 25 HP; cooldown 20 s. Read: GD §9.
+- [ ] **5.1** Death blow: an area hit that breaks prop shells, pushes them back, deals 25 HP; cooldown 20 s. Read: GD §9.
+- [ ] **5.1b** Speed burst (+20% for 1.5 s after Hit, Death blow or Scream) and the Scream power (heard within 30 m, cooldown 20 s). Read: GD §9, §13.
 - [ ] **5.2** Shapeshift: look like a player for max 20 s; attacking ends it; cooldown 40 s. Read: GD §9.
 - [ ] **5.3** Curse machine: 50% repair speed until the next sub-section, plus one sound; cooldown 30 s. Read: GD §7, §9.
 - [ ] **5.4** Crows: 1 charge, refills every 15 s, lowers body heat by 25. Read: GD §9, §12.
@@ -104,12 +105,13 @@ Builds the final mansion map (`map/README.md`, steps under "Building it in Unrea
 **Done when:** each system works in a 3-player session and has its test.
 
 ## Phase 8: Mansion map in Unreal
-- [x] **8.1** Mansion layout designed and approved: 2D plans, 3D view, Unreal data (2026-12-21). Read: GD §3, `map/README.md`.
+- [x] **8.1** Mansion layout designed and approved: 2D plans, 3D view, Unreal data (2026-12-21). Made taller the same day: floors −5.5 / 0 / +6.5 / +13 m, rooms 6 m; all doorways double doors (3.2 × 4.2 m). Read: GD §3, `map/README.md`.
 - [ ] **8.2** Curved stairs as spline meshes along the centre lines in `map/map-data.js`, with balustrades. Read: `map/README.md` (Art pass).
 - [ ] **8.3** Place the gameplay actors from `map/ue5/layout.json`: machines, vents, light switches, terrace gates, reactor core, chopper exit, Vault safe room, player start. Read: `map/README.md`.
 - [ ] **8.4** One Level Instance per floor (Basement, Ground, Upper, Terrace), plus Outside and Valley. Read: `map/README.md`.
 - [ ] **8.5** Tunnel portal and railway on the Landscape; the garage stair and ramp cut into it. Read: GD §16.
 - [ ] **8.6** Laundry chute: hatch in the upper hall, one-way drop to the Boiler room (positions in `map/map-data.js` → `chutes`). Read: GD §3, §13.
+- [ ] **8.7** Chain spots: place 9 `BP_ChainSpot` actors (positions in `map/map-data.js` → `chainSpots`). Read: GD §3, §8.
 
 **Done when:** every route in `map/tests/walk.js` can be walked in Unreal, and all engine tests pass.
 

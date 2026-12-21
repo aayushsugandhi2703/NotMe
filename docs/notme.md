@@ -50,7 +50,7 @@ Numbers marked *(tune)* are starting values; they will change after playtests.
   - who becomes a demon (picked by the host, or random);
   - how many times demons and engineers may use vents.
 - **Each player picks:** an avatar (ready-made, or their own) and a class.
-- **Speeds are fixed.** Nobody can change them.
+- **Speeds are fixed** for each form (survivor, prop, demon). Nobody can change them.
 - A player who leaves mid-match counts as dead.
 
 ---
@@ -60,11 +60,12 @@ Numbers marked *(tune)* are starting values; they will change after playtests.
 - **Speed:** walk 4.5 m/s, sprint 6.5 m/s.
 - **Jumping:** allowed anywhere. Falls over 4 m cost 10 HP per extra metre *(tune)*.
 - **Hide as a prop:** look at an object and press **F**.
-  - As a prop you can **move anywhere** and **double jump**.
-  - **Don't stay too long:** after **15 s**, your prop makes a noise and demons see where you are for 2 s. This repeats every 10 s until you turn back *(tune)*.
-  - Then a 10 s wait before you can hide again *(tune)*.
+  - As a prop you can **move anywhere** and **double jump**, and you're **faster than a demon** (7.5 m/s).
+  - **Prop health:** small props have 30 HP, medium 60, big 100. Hits break the prop first; if it breaks, you pop out with your own health.
+  - **Don't stay too long:** after **15 s**, your prop makes a noise and demons see where you are for 2 s. Then the timer starts again, so another noise comes 15 s later *(tune)*.
+  - **No waiting:** hide again right away, or switch **straight from one prop to another** (look at a new object, press F). **Switching restarts the 15 s timer**, whether to a new prop or back to the old one.
   - Inside only: there are no props outside (but you may walk out as one).
-- **Stun a demon:** shut a door in its face. It is stunned for 2 s.
+- **Stun a demon:** slam a double door in its face. It is stunned for 2 s.
 - **Swim** in the indoor Pool.
 - **Phone camera:** take photos, for example to catch a demon in disguise. Project a photo on the Discussion room or Cinema screen as evidence.
 
@@ -77,8 +78,9 @@ Numbers marked *(tune)* are starting values; they will change after playtests.
 | Key | Does |
 |---|---|
 | W A S D, Shift | Move, sprint |
-| E | Fix a machine, rescue a player |
+| E (keep pressed) | Fix a machine; help up or rescue a player |
 | Space | Hit the fixing check; jump (double jump as a prop) |
+| Space (mash) | Get up when downed; break free when carried |
 | E (on the chute hatch) | Drop down the laundry chute |
 | F | Turn into a prop and back |
 
@@ -86,9 +88,8 @@ Numbers marked *(tune)* are starting values; they will change after playtests.
 
 ## 5. Fixing machines
 - **10 machines**, at fixed spots: 9 in rooms and 1 outside. All are on in every match, and everyone sees the same progress.
-- **Hold E** to fix.
-  - Alone, one takes 30 s (4 players in the match) up to 60 s (15 players).
-  - More fixers means faster.
+- **Keep E pressed** to fix. Let go and fixing stops (progress stays). **Space** hits the checks.
+  - Alone: **60 s**. Two players: 50 s. Three players (the most): **40 s**.
 - **Progress stays:** you can run away and come back later.
 - **Space-bar check:** a pop-up appears now and then.
   - Hit it in time: nothing happens.
@@ -97,35 +98,46 @@ Numbers marked *(tune)* are starting values; they will change after playtests.
 
 ---
 
-## 6. Caught and rescued
-- A demon hit takes **50 HP**. At 0 HP you are caught.
-- The demon **chains** you to a wall. Only you and the demon see that animation.
-- A teammate holds **E for 5 s** to free you. You come back with 50 HP, and they get 20 points.
-- No rescue within **20 s**: you die. Your dark body stays on the wall, and you watch the rest of the match.
+## 6. Downed, carried and chained
+- A demon hit takes **50 HP**. At 0 HP you are **downed**: you fall, but you can still crawl.
+  - Nobody comes within **60 s**: you bleed out and die.
+  - A teammate holds **E for 5 s** to help you up (they get 10 points).
+  - Or **mash Space 30 times** to get up yourself.
+- **Carried:** a demon can pick you up and take you to a chain spot.
+  - **Mash Space 60 times** fast to break free. The demon drops you and is stunned for 2 s, so run.
+- **Only 2 self-escapes per match.** Getting up yourself and breaking free both count. After that, the next time you hit 0 HP you die on the spot.
+- **Chained:** demons can only chain you at one of **9 chain spots** (halls, passages, rooms, outside; never the terrace).
+  - A teammate holds **E for 5 s** to free you (they get 20 points). No rescue in **20 s**: you die.
+  - **One chain only:** if you get chained a second time, you die at once.
+- Dead: your dark body stays, and you watch the rest of the match.
 - **As a ghost** (dead or escaped): flicker a room's lights or make a prop rattle, once every 20 s *(tune)*. Help survivors, or prank them. Ghosts can't hurt anyone and only talk to other ghosts.
 
 ---
 
 ## 7. Playing as a demon
 - **Look:** our own demon, with blades and chains.
-- **Speed:** 7.0 m/s, a little faster than survivors.
+- **Speed:** 7.0 m/s, a little faster than survivors but slower than props.
+- **Speed burst:** after a hit, a Death blow or a Scream, you're 20% faster for 1.5 s.
 
 | Power | What it does | Limit |
 |---|---|---|
 | Hit | 50 HP | – |
-| Death blow | Hits everyone nearby, knocks props out of disguise, 25 HP | Every 20 s |
+| Carry | Pick up a downed survivor and take them to a chain spot | They can break free |
+| Chain | Chain a survivor at a chain spot | Only at the 9 spots |
+| Death blow | Hits everyone nearby, breaks props open, 25 HP | Every 20 s |
+| Scream | A loud roar heard nearby; gives the speed burst | Every 20 s |
 | Shapeshift | Look like a survivor | Up to 20 s; attacking ends it |
 | Curse a machine | Slower repair, plus one loud noise | Every 30 s |
 | Lights off | Turn a room dark at its switch, and curse the switch | – |
 | Crows | Lower a survivor's body heat | 1 charge, refills every 15 s |
 | Vents | Travel between hatches | Host's limit |
 
-- **Points:** 15 per kill, 5 per catch.
+- **Points:** 15 per kill, 5 per downed survivor.
 
 ---
 
 ## 8. Points (NM) and shops
-- **Earn:** fix a machine 10, rescue 20; as a demon, kill 15, catch 5.
+- **Earn:** fix a machine 10, help someone up 10, rescue from chains 20; as a demon, kill 15, down someone 5.
 - **Shop and safe room:** both shops are in the **Vault**.
   - Demons cannot hurt anyone inside.
   - You are safe for 30 s per visit, plus 2 s after you leave.
@@ -162,22 +174,23 @@ Numbers marked *(tune)* are starting values; they will change after playtests.
 - **Cinema:** plays videos on a big 21:9 screen.
 - **Vents:** hidden hatches between rooms, for demons and engineers only.
 - **Laundry chute:** a hatch in the upper hall drops you straight to the Boiler room. One way only: a risky escape when chased.
+- **Chain spots:** 9 iron rings with chains on walls: Grand Hall, both passages on the ground and upper floors, upper hall, basement hall, Garage, and the graveyard fence outside.
 - **Proximity voice chat:**
   - You hear people near you, and they fade with distance (silent beyond about 30 m).
   - The Grand Hall echoes.
-  - A scream and chain sound when someone is caught or killed reaches **everyone**, however far away.
+  - A scream and chain sound when someone is chained or killed reaches **everyone**, however far away.
 
 ---
 
 ## 11. The mansion
-A wide, gothic mansion facing south, about 72 × 36 m, with four levels.
+A wide, gothic mansion facing south, about 72 × 36 m, with four levels. Ceilings are tall: 6 m in most rooms, 6.5 m in the Grand Hall, 5 m in the basement. Every doorway is a big **double door** (3.2 m wide, 4.2 m tall).
 
 | Level | Height | Spaces |
 |---|---|---|
-| Basement | −4 m | Basement hall, Garage, Electrical shaft, Reactor hall, Boiler room, the bottom of the Cinema |
+| Basement | −5.5 m | Basement hall, Garage, Electrical shaft, Reactor hall, Boiler room, the bottom of the Cinema |
 | Ground | 0 m | Grand Hall, Cinema, Discussion room, Vault, Kitchen, front porch |
-| Upper | +5 m | Upper hall, Pool, Security, Comms, Lounge, Gallery room |
-| Roof terrace | +10 m | Helipad and chopper |
+| Upper | +6.5 m | Upper hall, Pool, Security, Comms, Lounge, Gallery room |
+| Roof terrace | +13 m | Helipad and chopper |
 
 **Getting around**
 - **Front door:** about 11 m inside, two curved stairs go **down**, one on each side. They meet in the basement hall.

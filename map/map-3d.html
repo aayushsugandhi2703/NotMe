@@ -169,7 +169,7 @@ const sunken = G.spaces.filter(s => s.levels.includes(-1) && (s.kind === 'stairs
   m.userData = { level: 0, ground: true }; scene.add(m); built.push(m);
   // dark earth under the grounds, so no sky shows through the edges of the cut-outs
   const earth = new THREE.Mesh(new THREE.PlaneGeometry(R.x1 - R.x0, R.y1 - R.y0), new THREE.MeshLambertMaterial({ color: '#2a241f' }));
-  earth.rotation.x = -Math.PI / 2; earth.position.set((R.x0 + R.x1) / 2, -4.4, (R.y0 + R.y1) / 2); earth.userData = { level: 0, ground: true }; scene.add(earth); built.push(earth);
+  earth.rotation.x = -Math.PI / 2; earth.position.set((R.x0 + R.x1) / 2, D.ZB - 0.4, (R.y0 + R.y1) / 2); earth.userData = { level: 0, ground: true }; scene.add(earth); built.push(earth);
 }
 {
   const T = D.TERRAIN, cell = 12.5, n = Math.round(T.size / cell), x0 = T.center[0] - T.size / 2, y0 = T.center[1] - T.size / 2, W = n + 1;
@@ -324,7 +324,7 @@ addEventListener('keydown', e => {
   if (e.code === 'Space' && mode === 'fp' && player.vy === 0 && player.fallFrom === null) { player.vy = 4.2; player.fallFrom = player.feet; }
   // laundry chute: press E on the hatch in the upper hall to drop to the boiler room (one way)
   if (e.code === 'KeyE' && mode === 'fp') (D.MAP.chutes || []).forEach(c => {
-    if (Math.hypot(player.x - c.from.at[0], player.z - c.from.at[1]) < 1.4 && Math.abs(player.feet - 5) < 0.6) {
+    if (Math.hypot(player.x - c.from.at[0], player.z - c.from.at[1]) < 1.4 && Math.abs(player.feet - D.ZU) < 0.6) {
       player.x = c.to.land[0]; player.z = c.to.land[1]; player.feet = G.floorAt(G.byId[c.to.room], c.to.land); player.vy = 0; player.fallFrom = null;
       toast('Down the laundry chute: boiler room');
     }
