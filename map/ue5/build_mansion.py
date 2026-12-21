@@ -172,6 +172,8 @@ def spawn_shape(d, mats):
     tags = list(a.get_editor_property("tags"))
     if d.get("morph"):
         tags.append(unreal.Name(MORPH_TAG))  # a small prop a survivor can turn into
+    if d.get("painting"):
+        tags += [unreal.Name("Painting"), unreal.Name(d["painting"])]  # a canvas placeholder: drop the art material on it (UVs fill 0-1)
     if d.get("movable") and d.get("hinge"):
         # doors, vent hatches and switches: a Movable part attached to a hinge point, so a Blueprint can rotate the hinge
         hx, hy, hz = d["hinge"]

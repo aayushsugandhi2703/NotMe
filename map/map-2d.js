@@ -27,6 +27,7 @@
     let s = `<rect class="mountain" x="-300" y="-300" width="700" height="700"/><ellipse class="valley" cx="${mt.c[0]}" cy="${mt.c[1]}" rx="${mt.rx}" ry="${mt.ry}"/><ellipse class="yard" cx="${b.c[0]}" cy="${b.c[1]}" rx="${b.rx}" ry="${b.ry}"/>`;
     s += SITE.grass.map(g => `<circle class="grass" cx="${g.c[0]}" cy="${g.c[1]}" r="${g.r}"/>`).join('');
     s += [SITE.pathLoop.concat([SITE.pathLoop[0]])].concat(SITE.paths).map(p => pl(p, 'path')).join('');
+    s += (SITE.pathFillets || []).map(f => `<polygon class="pathfill" points="${pts(f)}"/>`).join('');   // curved joins where paths meet
     s += `<circle class="plaza" cx="${pz.c[0]}" cy="${pz.c[1]}" r="${pz.r}"/><circle class="fountain" cx="${f.at[0]}" cy="${f.at[1]}" r="${f.r}"/><circle class="fountain" cx="${f.at[0]}" cy="${f.at[1]}" r="${f.r * 0.45}"/>`;
     s += SITE.lamps.map(p => `<circle class="lamp" cx="${p[0]}" cy="${p[1]}" r="0.6"/>`).join('') + SITE.statues.map(p => `<rect class="post" x="${p[0] - 0.55}" y="${p[1] - 0.55}" width="1.1" height="1.1"/>`).join('');
     s += SITE.hedges.map(h => line(h[0], h[1], 'hedge')).join('') + `<rect class="post" x="${SITE.shed[0] - 2}" y="${SITE.shed[1] - 1.5}" width="4" height="3"/>` + label([SITE.shed[0], SITE.shed[1] + 4.2], 'Shed', 'lbl small dim');

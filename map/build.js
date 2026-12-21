@@ -31,15 +31,15 @@ const UV_M = 1;   // one UV unit per metre; set the tiling in the Unreal materia
 class Prims {
   constructor(origin) { this.by = {}; this.o = origin || [0, 0, 0]; }
   get(mat) { return this.by[mat] || (this.by[mat] = { pos: [], nor: [], uv: [], col: null, idx: [] }); }
-  tri(mat, a, b, c) { // a, b, c in map coords (world); stored relative to the node origin
+  tri(mat, a, b, c, uvs) { // a, b, c in map coords (world); stored relative to the node origin; uvs: optional explicit UVs (e.g. a painting's canvas)
     const p = this.get(mat), n = norm3(cross3(sub3(b, a), sub3(c, a))), o = this.o;
     const ax = Math.abs(n[0]), ay = Math.abs(n[1]), az = Math.abs(n[2]);
     const uv = v => az >= ax && az >= ay ? [v[0] / UV_M, v[1] / UV_M] : ax >= ay ? [v[1] / UV_M, -v[2] / UV_M] : [v[0] / UV_M, -v[2] / UV_M];
     const base = p.pos.length / 3;
-    [a, b, c].forEach(v => { p.pos.push(v[0] - o[0], v[2] - o[2], v[1] - o[1]); p.nor.push(n[0], n[2], n[1]); p.uv.push(...uv(v)); });
+    [a, b, c].forEach((v, k) => { p.pos.push(v[0] - o[0], v[2] - o[2], v[1] - o[1]); p.nor.push(n[0], n[2], n[1]); p.uv.push(...(uvs ? uvs[k] : uv(v))); });
     p.idx.push(base, base + 2, base + 1); // axis swap flips handedness, so flip the winding
   }
-  quad(mat, a, b, c, d) { this.tri(mat, a, b, c); this.tri(mat, a, c, d); }
+  quad(mat, a, b, c, d, uvs) { this.tri(mat, a, b, c, uvs && [uvs[0], uvs[1], uvs[2]]); this.tri(mat, a, c, d, uvs && [uvs[0], uvs[2], uvs[3]]); }
 }
 const sub3 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -81,7 +81,13 @@ function addMesh(P, m) {
   const [sx, sy, sz] = m.size, W = M.meshFrame(m);   // yaw and pitch, shared with the 3D page
   if (m.shape === 'cube') {
     const v = [[-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1], [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]].map(([x, y, z]) => W(x * sx / 2, y * sy / 2, z * sz / 2));
-    [[0, 3, 2, 1], [4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]].forEach(f => P.quad(m.mat, v[f[0]], v[f[1]], v[f[2]], v[f[3]]));
+    // uv 'fit' (a painting's canvas): its front face (local +y or -y, m.fit) gets 0-1 UVs read as the viewer sees it, so an image fills it whole
+    const front = m.uv === 'fit' ? (m.fit > 0 ? [2, 3, 7, 6] : [0, 1, 5, 4]) : null, fn = front && W.dir(0, m.fit > 0 ? 1 : -1, 0), right = fn && [fn[1], -fn[0]];
+    const fitUV = q => [0.5 + ((q[0] - m.pos[0]) * right[0] + (q[1] - m.pos[1]) * right[1]) / sx, 0.5 - (q[2] - m.pos[2]) / sz];
+    [[0, 3, 2, 1], [4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]].forEach(f => {
+      const isFront = front && f.every((x, k) => x === front[k]);
+      P.quad(m.mat, v[f[0]], v[f[1]], v[f[2]], v[f[3]], isFront ? f.map(x => fitUV(v[x])) : undefined);
+    });
     return;
   }
   // small round parts (candles, rods, knobs, crystals) need fewer sides; it keeps mansion.glb small
