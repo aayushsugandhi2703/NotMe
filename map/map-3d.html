@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NotMe mansion 3D</title>
-<meta name="claude:search" content="A 3D model of a draft gothic mansion level for a multiplayer horror survival game, in a snowy valley of rolling ground ringed by tall mountains, one big icy peak, and a railway coming out of a tunnel. Orbit around it, cut away floors to see the basement, hall and gallery, or walk through it in third person with the camera behind the player, and drop down the laundry chute. Like a game level blockout viewer.">
+<meta name="claude:search" content="A 3D model of a draft gothic mansion level for a multiplayer horror survival game, in a snowy valley ringed by tall mountains, with a railway tunnel. The ground floor stands on a stone plinth behind a stepped porch; a square balcony with pillars looks down into the grand hall; an indoor pool sits under a glass lantern. Orbit around it, cut away floors, or walk it in third person: jump the balcony rail, swim in the pool, drop down the laundry chute. Like a game level blockout viewer.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -63,7 +63,7 @@ a.btn:focus-visible,button:focus-visible,select:focus-visible{outline:3px solid 
 <div id="start">
   <div class="card">
     <h1>NotMe mansion</h1>
-    <p>A blockout at real scale, in third person: the camera follows behind your avatar. Shapes and colours are placeholders. Speeds match the game: walk 4.5 m/s, sprint 6.5 m/s.</p>
+    <p>A blockout at real scale, in third person: the camera follows behind your avatar. Shapes and colours are placeholders. Speeds match the game: walk 4.5 m/s, sprint 6.5 m/s, swim 3 m/s in the pool. Jump the balcony balustrade to drop 7.5 m into the hall.</p>
     <dl>
       <dt>Mouse</dt><dd>Turn the camera (orbit view: drag)</dd>
       <dt>W A S D</dt><dd>Move</dd>
@@ -86,7 +86,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 {
 const D = window.MapData, G = D.build(), MATS = G.materials, SITE = D.SITE;
 const $ = id => document.getElementById(id);
-const EYE = 1.6, CAM_DIST = 4.2, RADIUS = 0.3, WALK = 4.5, SPRINT = 6.5, STEP = 0.45, GRAV = 9.8;
+const EYE = 1.6, CAM_DIST = 3.4, RADIUS = 0.3, WALK = 4.5, SPRINT = 6.5, SWIM = 3, STEP = 0.45, GRAV = 9.8;   // camera 3.4 m behind, like the game's spring arm
 const LV = { '-1': 'basement', 0: 'ground', 1: 'upper floor', 2: 'terrace' };
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -96,7 +96,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 const scene = new THREE.Scene();
 const fog = new THREE.Fog('#0b0d12', 40, 420);
 scene.fog = fog;
-const fpCam = new THREE.PerspectiveCamera(75, 1, 0.05, 9000);
+const fpCam = new THREE.PerspectiveCamera(50, 1, 0.05, 9000);   // 50° vertical = about 80° horizontal at 16:9, the game's FOV
 const topCam = new THREE.PerspectiveCamera(50, 1, 0.5, 9000);
 topCam.position.set(-45, 42, 150);
 const orbit = new OrbitControls(topCam, canvas);
@@ -278,7 +278,9 @@ $('nightBtn').addEventListener('click', () => { night = !night; applyNight(); })
 
 // ---------- walking (same rules as check.js) ----------
 const S0 = G.byId.ENTRY ? D.MAP.lobbyStart.at : [33, 48];
-const player = { x: S0[0], z: S0[1], feet: 0, vy: 0, yaw: 0, pitch: -0.25, fallFrom: null };
+const player = { x: S0[0], z: S0[1], feet: G.floorAt(G.spaceAt(S0, D.ZG), S0), vy: 0, yaw: 0, pitch: -0.25, fallFrom: null };
+// deep water: in the pool basin (and low on its steps) players swim: slower, no sprint, no jump, no fall damage
+const inWater = () => { const s = G.spaceAt([player.x, player.z], player.feet); return !!s && (s.basin || (s.basinStep && player.feet < D.ZU - 0.6)); };
 const keys = {};
 let locked = false, dragging = false;
 const segDist = (px, pz, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], L2 = dx * dx + dz * dz; const t = L2 ? Math.max(0, Math.min(1, ((px - a[0]) * dx + (pz - a[1]) * dz) / L2)) : 0; return Math.hypot(px - a[0] - dx * t, pz - a[1] - dz * t); };
@@ -294,7 +296,7 @@ function move(dt) {
   const f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
   const r = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
   if (f || r) {
-    const sp = (keys.ShiftLeft || keys.ShiftRight ? SPRINT : WALK) * dt / Math.hypot(f, r);
+    const sp = (inWater() ? SWIM : keys.ShiftLeft || keys.ShiftRight ? SPRINT : WALK) * dt / Math.hypot(f, r);
     const sin = Math.sin(player.yaw), cos = Math.cos(player.yaw);
     const dx = (-sin * f + cos * r) * sp, dz = (-cos * f - sin * r) * sp;
     const n = Math.ceil(Math.max(Math.abs(dx), Math.abs(dz)) / 0.1) || 1;
@@ -309,7 +311,8 @@ function move(dt) {
     player.vy -= GRAV * dt; player.feet += player.vy * dt;
     if (player.feet <= floor) {
       const drop = player.fallFrom - floor; player.feet = floor; player.vy = 0; player.fallFrom = null;
-      if (drop > 4) toast(`Dropped ${drop.toFixed(1)} m: −${Math.round((drop - 4) * 10)} HP`);
+      if (inWater()) toast('Splash: swimming (3 m/s), no fall damage');
+      else if (drop > 4) toast(`Dropped ${drop.toFixed(1)} m: −${Math.round((drop - 4) * 10)} HP`);
     }
   } else { player.feet = floor; player.fallFrom = null; }
   const here = G.spaceAt([player.x, player.z], player.feet);
@@ -321,7 +324,7 @@ addEventListener('keydown', e => {
   keys[e.code] = true;
   if (e.code === 'KeyT' && !e.repeat) setMode(mode === 'fp' ? 'top' : 'fp');
   if (e.code === 'KeyN' && !e.repeat) { night = !night; applyNight(); }
-  if (e.code === 'Space' && mode === 'fp' && player.vy === 0 && player.fallFrom === null) { player.vy = 4.2; player.fallFrom = player.feet; }
+  if (e.code === 'Space' && mode === 'fp' && player.vy === 0 && player.fallFrom === null && !inWater()) { player.vy = 4.2; player.fallFrom = player.feet; }
   // laundry chute: press E on the hatch in the upper hall to drop to the boiler room (one way)
   if (e.code === 'KeyE' && mode === 'fp') (D.MAP.chutes || []).forEach(c => {
     if (Math.hypot(player.x - c.from.at[0], player.z - c.from.at[1]) < 1.4 && Math.abs(player.feet - D.ZU) < 0.6) {

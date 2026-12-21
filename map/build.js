@@ -1,6 +1,8 @@
 // Rebuilds every output from map-data.js. Run after ANY change:   node map/build.js
 //
-//   out/mansion-layout.glb       whole mansion + valley (view it, or import it into Unreal as a static reference)
+//   out/mansion.glb              the mansion and its grounds: one node per folder, box UVs on every face,
+//                                doors / vent hatches / switches as their own nodes pivoted at the hinge
+//   out/valley.glb               the valley and mountains only (kept apart so Unreal can cull them indoors)
 //   ue5/layout.json              data for ue5/build_mansion.py (builds the greybox inside Unreal)
 //   ue5/terrain_heightmap.png    16-bit heightmap for an Unreal Landscape (+ ue5/terrain_heightmap.json)
 //   out/plan-*.png               floor plan pictures (needs Google Chrome; skipped if missing)
@@ -22,14 +24,19 @@ console.log(`ue5/layout.json: ${layout.slabs.length} slabs, ${layout.meshes.leng
 
 // ---------- 2. geometry -> GLB ----------
 // map coords: x east, y south, z up. glTF: X = x, Y = z, Z = y (same as the 3D page export)
+// Every face gets TEXCOORD_0 by box projection in world metres: floors and ceilings use (x, y), walls (x or y, z).
+// So stone, plaster and wood materials tile cleanly in Unreal without stretching.
 const hexRGB = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
+const UV_M = 1;   // one UV unit per metre; set the tiling in the Unreal material
 class Prims {
-  constructor() { this.by = {}; }
-  get(mat) { return this.by[mat] || (this.by[mat] = { pos: [], nor: [], col: null, idx: [] }); }
-  tri(mat, a, b, c) { // a, b, c in map coords
-    const p = this.get(mat), n = norm3(cross3(sub3(b, a), sub3(c, a)));
+  constructor(origin) { this.by = {}; this.o = origin || [0, 0, 0]; }
+  get(mat) { return this.by[mat] || (this.by[mat] = { pos: [], nor: [], uv: [], col: null, idx: [] }); }
+  tri(mat, a, b, c) { // a, b, c in map coords (world); stored relative to the node origin
+    const p = this.get(mat), n = norm3(cross3(sub3(b, a), sub3(c, a))), o = this.o;
+    const ax = Math.abs(n[0]), ay = Math.abs(n[1]), az = Math.abs(n[2]);
+    const uv = v => az >= ax && az >= ay ? [v[0] / UV_M, v[1] / UV_M] : ax >= ay ? [v[1] / UV_M, -v[2] / UV_M] : [v[0] / UV_M, -v[2] / UV_M];
     const base = p.pos.length / 3;
-    [a, b, c].forEach(v => { p.pos.push(v[0], v[2], v[1]); p.nor.push(n[0], n[2], n[1]); });
+    [a, b, c].forEach(v => { p.pos.push(v[0] - o[0], v[2] - o[2], v[1] - o[1]); p.nor.push(n[0], n[2], n[1]); p.uv.push(...uv(v)); });
     p.idx.push(base, base + 2, base + 1); // axis swap flips handedness, so flip the winding
   }
   quad(mat, a, b, c, d) { this.tri(mat, a, b, c); this.tri(mat, a, c, d); }
@@ -60,17 +67,15 @@ function earClip(poly) { // returns triangles as index triples (polygon may be c
   return out;
 }
 
+// a slab: polygon top and bottom (as strips when it has holes, so the holes stay open), and side walls round the outline and holes
 function addSlab(P, s) {
-  const tris = earClip(s.poly);
-  tris.forEach(([a, b, c]) => {
-    const A = s.poly[a], B = s.poly[b], Cc = s.poly[c];
-    P.tri(s.mat, [A[0], A[1], s.z1], [B[0], B[1], s.z1], [Cc[0], Cc[1], s.z1]);
-    P.tri(s.mat, [A[0], A[1], s.z0], [Cc[0], Cc[1], s.z0], [B[0], B[1], s.z0]);
-  });
-  s.poly.forEach((p, i) => {
-    const q = s.poly[(i + 1) % s.poly.length];
+  const caps = (A, B, Cc) => { P.tri(s.mat, [A[0], A[1], s.z1], [B[0], B[1], s.z1], [Cc[0], Cc[1], s.z1]); P.tri(s.mat, [A[0], A[1], s.z0], [Cc[0], Cc[1], s.z0], [B[0], B[1], s.z0]); };
+  if (s.holes && s.holes.length && s.strips) s.strips.forEach(([x0, y0, x1, y1]) => { caps([x0, y0], [x1, y0], [x1, y1]); caps([x0, y0], [x1, y1], [x0, y1]); });
+  else earClip(s.poly).forEach(([a, b, c]) => caps(s.poly[a], s.poly[b], s.poly[c]));
+  [s.poly].concat(s.holes || []).forEach(ring => ring.forEach((p, i) => {
+    const q = ring[(i + 1) % ring.length];
     P.quad(s.mat, [p[0], p[1], s.z0], [q[0], q[1], s.z0], [q[0], q[1], s.z1], [p[0], p[1], s.z1]);
-  });
+  }));
 }
 function addMesh(P, m) {
   const [cx, cy, cz] = m.pos, [sx, sy, sz] = m.size, a = m.yaw * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a);
@@ -97,7 +102,7 @@ function addMesh(P, m) {
   for (let i = 0; i < LAT; i++) for (let k = 0; k < N; k++) P.quad(m.mat, sp(i, k), sp(i + 1, k), sp(i + 1, k + 1), sp(i, k + 1));
 }
 function addTerrain(P, t) {
-  // own primitive: vertex colours and indices must not mix with station meshes
+  // own primitive with vertex colours; UVs at 10 m per unit
   const p = P.get('mountains'), n = t.n, W = n + 1;
   if (p.pos.length) throw new Error('addTerrain: mountains primitive must be empty');
   p.col = [];
@@ -106,7 +111,7 @@ function addTerrain(P, t) {
     const x = t.x0 + i * t.cell, y = t.y0 + j * t.cell, z = H(i, j);
     const dzx = H(Math.min(n, i + 1), j) - H(Math.max(0, i - 1), j), dzy = H(i, Math.min(n, j + 1)) - H(i, Math.max(0, j - 1));
     const nm = norm3([-dzx, -dzy, 4 * t.cell]);
-    p.pos.push(x, z, y); p.nor.push(nm[0], nm[2], nm[1]);
+    p.pos.push(x, z, y); p.nor.push(nm[0], nm[2], nm[1]); p.uv.push(x / 10, y / 10);
     const ice = M.iceAt(x, y, z), steep = 1 - nm[2], c = ice > 0.45 ? [0.93, 0.95, 0.97] : z > 40 || steep > 0.15 ? [0.42, 0.39, 0.36] : [0.80, 0.83, 0.86];
     p.col.push(...c);
   }
@@ -116,8 +121,9 @@ function addTerrain(P, t) {
   }
 }
 
-function writeGLB(P, file) {
-  const mats = Object.keys(P.by), chunks = [], bufferViews = [], accessors = [], prims = [], materials = [];
+// write a GLB: nodes = [{ name, prims, origin }]; each node holds one mesh, translated to its origin (a hinge, or 0)
+function writeGLB(nodes, file) {
+  const chunks = [], bufferViews = [], accessors = [], meshes = [], materials = [], matIndex = {}, gltfNodes = [];
   let offset = 0;
   const pushView = (typed, target) => {
     const buf = Buffer.from(typed.buffer, typed.byteOffset, typed.byteLength), pad = (4 - (buf.length % 4)) % 4;
@@ -126,29 +132,43 @@ function writeGLB(P, file) {
     offset += buf.length + pad;
     return bufferViews.length - 1;
   };
-  mats.forEach((name, mi) => {
-    const p = P.by[name], pos = new Float32Array(p.pos), nor = new Float32Array(p.nor), idx = new Uint32Array(p.idx);
-    if (p.col && p.col.length !== p.pos.length) throw new Error(`${name}: colour count does not match vertex count`);
-    if (p.idx.some(i => i >= p.pos.length / 3)) throw new Error(`${name}: index out of range`);
-    const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
-    for (let i = 0; i < pos.length; i += 3) for (let k = 0; k < 3; k++) { min[k] = Math.min(min[k], pos[i + k]); max[k] = Math.max(max[k], pos[i + k]); }
-    accessors.push({ bufferView: pushView(pos, 34962), componentType: 5126, count: pos.length / 3, type: 'VEC3', min, max });
-    const aPos = accessors.length - 1;
-    accessors.push({ bufferView: pushView(nor, 34962), componentType: 5126, count: nor.length / 3, type: 'VEC3' });
-    const attributes = { POSITION: aPos, NORMAL: aPos + 1 };
-    if (p.col) { accessors.push({ bufferView: pushView(new Float32Array(p.col), 34962), componentType: 5126, count: p.col.length / 3, type: 'VEC3' }); attributes.COLOR_0 = accessors.length - 1; }
-    accessors.push({ bufferView: pushView(idx, 34963), componentType: 5125, count: idx.length, type: 'SCALAR' });
-    prims.push({ attributes, indices: accessors.length - 1, material: mi });
+  const material = name => {
+    if (matIndex[name] !== undefined) return matIndex[name];
     const spec = M.MATERIALS[name] || (layout.roomColors[name] ? { color: layout.roomColors[name] } : { color: '#ffffff' });
     const rgb = hexRGB(spec.color);
     const mat = { name, doubleSided: true, pbrMetallicRoughness: { baseColorFactor: [...rgb, spec.opacity || 1], metallicFactor: 0, roughnessFactor: 0.85 } };
     if (spec.opacity) mat.alphaMode = 'BLEND';
     if (spec.glow) mat.emissiveFactor = rgb.map(v => Math.min(1, v * 0.6));
-    materials.push(mat);
+    materials.push(mat); return (matIndex[name] = materials.length - 1);
+  };
+  nodes.forEach(nd => {
+    const prims = [];
+    Object.keys(nd.prims.by).forEach(name => {
+      const p = nd.prims.by[name], pos = new Float32Array(p.pos), nor = new Float32Array(p.nor), uv = new Float32Array(p.uv), idx = new Uint32Array(p.idx);
+      if (!p.pos.length) return;
+      if (p.col && p.col.length !== p.pos.length) throw new Error(`${name}: colour count does not match vertex count`);
+      if (p.uv.length / 2 !== p.pos.length / 3) throw new Error(`${name}: UV count does not match vertex count`);
+      if (p.idx.some(i => i >= p.pos.length / 3)) throw new Error(`${name}: index out of range`);
+      const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+      for (let i = 0; i < pos.length; i += 3) for (let k = 0; k < 3; k++) { min[k] = Math.min(min[k], pos[i + k]); max[k] = Math.max(max[k], pos[i + k]); }
+      accessors.push({ bufferView: pushView(pos, 34962), componentType: 5126, count: pos.length / 3, type: 'VEC3', min, max });
+      const attributes = { POSITION: accessors.length - 1 };
+      accessors.push({ bufferView: pushView(nor, 34962), componentType: 5126, count: nor.length / 3, type: 'VEC3' }); attributes.NORMAL = accessors.length - 1;
+      accessors.push({ bufferView: pushView(uv, 34962), componentType: 5126, count: uv.length / 2, type: 'VEC2' }); attributes.TEXCOORD_0 = accessors.length - 1;
+      if (p.col) { accessors.push({ bufferView: pushView(new Float32Array(p.col), 34962), componentType: 5126, count: p.col.length / 3, type: 'VEC3' }); attributes.COLOR_0 = accessors.length - 1; }
+      accessors.push({ bufferView: pushView(idx, 34963), componentType: 5125, count: idx.length, type: 'SCALAR' });
+      prims.push({ attributes, indices: accessors.length - 1, material: material(name) });
+    });
+    if (!prims.length) return;
+    meshes.push({ name: nd.name, primitives: prims });
+    const o = nd.origin || [0, 0, 0], node = { name: nd.name, mesh: meshes.length - 1 };
+    if (o[0] || o[1] || o[2]) node.translation = [o[0], o[2], o[1]];
+    if (nd.extras) node.extras = nd.extras;
+    gltfNodes.push(node);
   });
   const bin = Buffer.concat(chunks);
-  const json = { asset: { version: '2.0', generator: 'notme mansion build.js' }, scene: 0, scenes: [{ nodes: [0] }],
-    nodes: [{ name: path.basename(file, '.glb'), mesh: 0 }], meshes: [{ primitives: prims }], materials, accessors, bufferViews, buffers: [{ byteLength: bin.length }] };
+  const json = { asset: { version: '2.0', generator: 'notme mansion build.js' }, scene: 0, scenes: [{ name: path.basename(file, '.glb'), nodes: gltfNodes.map((_, i) => i) }],
+    nodes: gltfNodes, meshes, materials, accessors, bufferViews, buffers: [{ byteLength: bin.length }] };
   let js = Buffer.from(JSON.stringify(json)); js = Buffer.concat([js, Buffer.alloc((4 - (js.length % 4)) % 4, 0x20)]);
   const header = Buffer.alloc(12); header.writeUInt32LE(0x46546c67, 0); header.writeUInt32LE(2, 4); header.writeUInt32LE(12 + 8 + js.length + 8 + bin.length, 8);
   const ch = (len, type) => { const b = Buffer.alloc(8); b.writeUInt32LE(len, 0); b.writeUInt32LE(type, 4); return b; };
@@ -157,12 +177,22 @@ function writeGLB(P, file) {
 }
 
 const terrain = M.terrainGrid(20);
-const mansion = new Prims();
-g.slabs.forEach(s => addSlab(mansion, s));
-g.meshes.forEach(m => addMesh(mansion, m));
-addTerrain(mansion, terrain);
 const kb = n => (n / 1024).toFixed(0) + ' KB';
-console.log('out/mansion-layout.glb:', kb(writeGLB(mansion, path.join(GAME, 'mansion-layout.glb'))));
+{
+  // mansion: one node per folder (Walls, Floors, Props/HALL ...); each door leaf, vent hatch and switch is its own node at its hinge
+  const groups = {}, nodes = [];
+  const group = name => groups[name] || (groups[name] = { name, prims: new Prims() });
+  g.slabs.forEach(s => addSlab(group(s.part === 'Floor' ? 'Floors' : s.ceiling ? 'Ceilings' : 'Slabs').prims, s));
+  g.meshes.forEach(m => {
+    if (m.movable && m.hinge) { const P = new Prims(m.hinge); addMesh(P, m); nodes.push({ name: m.name, prims: P, origin: m.hinge, extras: { movable: m.movable, swing: m.swing || 0 } }); return; }
+    addMesh(group(m.folder).prims, m);
+  });
+  const all = Object.values(groups).concat(nodes);
+  console.log(`out/mansion.glb: ${kb(writeGLB(all, path.join(GAME, 'mansion.glb')))}, ${Object.keys(groups).length} folder nodes, ${nodes.length} hinged parts`);
+  const valley = new Prims(); addTerrain(valley, terrain);
+  console.log('out/valley.glb:', kb(writeGLB([{ name: 'valley-mountains', prims: valley }], path.join(GAME, 'valley.glb'))));
+  const old = path.join(GAME, 'mansion-layout.glb'); if (fs.existsSync(old)) fs.unlinkSync(old);   // replaced by the two files above
+}
 
 // ---------- 2b. STL files, so GitHub can show the model in 3D ----------
 //   out/mansion-valley.stl  the mansion with the valley and mountains around it (2.4 km square)

@@ -1,0 +1,77 @@
+// Export test: reads the built GLB files (run node map/build.js first).
+// Checks: every primitive has UVs (TEXCOORD_0); doors, vent hatches and switches are their own nodes pivoted at the hinge;
+// the valley is in its own file; the mansion file's bounding box stays small (so Unreal can cull the mountains apart).
+// Run: node map/tests/export.js   (exit code 1 if anything fails)
+const fs = require('fs');
+const path = require('path');
+const M = require('../map-data.js');
+const G = M.build();
+const OUT = path.join(__dirname, '..', 'out');
+let failed = 0;
+const fail = msg => { failed++; console.log('FAIL: ' + msg); };
+
+const readGLB = file => {
+  const b = fs.readFileSync(file), len = b.readUInt32LE(12);
+  return JSON.parse(b.slice(20, 20 + len).toString('utf8'));
+};
+const mansionFile = path.join(OUT, 'mansion.glb'), valleyFile = path.join(OUT, 'valley.glb');
+if (!fs.existsSync(mansionFile) || !fs.existsSync(valleyFile)) { console.log('Run node map/build.js first: out/mansion.glb or out/valley.glb is missing'); process.exit(1); }
+if (fs.existsSync(path.join(OUT, 'mansion-layout.glb'))) fail('out/mansion-layout.glb should be gone (replaced by mansion.glb + valley.glb)');
+const man = readGLB(mansionFile), val = readGLB(valleyFile);
+
+// 1. UVs on every primitive, in both files
+[[man, 'mansion.glb'], [val, 'valley.glb']].forEach(([j, name]) => {
+  const prims = j.meshes.flatMap(m => m.primitives), noUV = prims.filter(p => p.attributes.TEXCOORD_0 === undefined);
+  if (noUV.length) fail(`${name}: ${noUV.length} of ${prims.length} primitives have no TEXCOORD_0`);
+  else console.log(`${name}: OK, all ${prims.length} primitives have UVs`);
+});
+
+// 2. hinged parts: one node per door leaf, vent hatch and switch, translated to its hinge
+{
+  const want = G.meshes.filter(m => m.movable && m.hinge), byName = Object.fromEntries(man.nodes.map(n => [n.name, n]));
+  const kinds = {}; let bad = 0;
+  want.forEach(m => {
+    const n = byName[m.name];
+    kinds[m.movable] = (kinds[m.movable] || 0) + 1;
+    if (!n || !n.translation || !n.extras || n.extras.movable !== m.movable) { bad++; return; }
+    const [x, z, y] = n.translation;   // glTF X = x, Y = z, Z = y
+    if (Math.hypot(x - m.hinge[0], y - m.hinge[1], z - m.hinge[2]) > 1e-3) bad++;
+  });
+  const doors = M.MAP.openings.filter(o => o.type !== 'gap' && o.type !== 'shutter').length;
+  if (bad) fail(`${bad} hinged parts are missing or not pivoted at their hinge`);
+  else if ((kinds.door || 0) !== doors * 2) fail(`expected ${doors * 2} door leaves, found ${kinds.door || 0}`);
+  else console.log(`Hinged parts: OK (${kinds.door} door leaves, ${kinds.vent || 0} vent hatches, ${kinds.switch || 0} switches, each its own node at its hinge)`);
+}
+
+// 3. the mansion is split into folder nodes, not one merged mesh
+{
+  const folders = man.nodes.filter(n => !n.extras).length;
+  if (folders < 10) fail(`mansion.glb has only ${folders} folder nodes`); else console.log(`Folder nodes: OK (${folders})`);
+}
+
+// 4. the valley is on its own; the mansion file is compact
+{
+  const valPrims = val.meshes.flatMap(m => m.primitives);
+  if (val.nodes.length !== 1 || valPrims.length !== 1 || valPrims[0].attributes.COLOR_0 === undefined) fail('valley.glb should hold only the terrain');
+  else console.log('valley.glb: OK (terrain only)');
+  const box = [Infinity, -Infinity, Infinity, -Infinity];
+  man.nodes.forEach(n => {
+    const t = n.translation || [0, 0, 0];
+    man.meshes[n.mesh].primitives.forEach(p => { const a = man.accessors[p.attributes.POSITION]; box[0] = Math.min(box[0], a.min[0] + t[0]); box[1] = Math.max(box[1], a.max[0] + t[0]); box[2] = Math.min(box[2], a.min[2] + t[2]); box[3] = Math.max(box[3], a.max[2] + t[2]); });
+  });
+  const w = box[1] - box[0], d = box[3] - box[2];
+  if (Math.max(w, d) > 300) fail(`mansion.glb spans ${w.toFixed(0)} x ${d.toFixed(0)} m (the mountains must stay in valley.glb)`);
+  else console.log(`mansion.glb: OK (${w.toFixed(0)} x ${d.toFixed(0)} m, mountains kept out)`);
+}
+
+// 5. layout.json for Unreal: doorways, hinges and morphable tags
+{
+  const L = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'ue5', 'layout.json'), 'utf8'));
+  const morph = L.meshes.filter(m => m.morph).length, hinged = L.meshes.filter(m => m.hinge).length;
+  if (!L.doorways || L.doorways.length !== M.MAP.openings.filter(o => o.type !== 'gap' && o.type !== 'shutter').length) fail('layout.json doorways list is wrong');
+  else if (!morph || !hinged) fail('layout.json lacks morphable props or hinged parts');
+  else console.log(`layout.json: OK (${L.doorways.length} doorways, ${hinged} hinged parts, ${morph} morphable prop parts)`);
+}
+
+console.log(failed ? `\n${failed} problem(s)` : '\nAll checks pass');
+process.exit(failed ? 1 : 0);
