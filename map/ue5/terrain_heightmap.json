@@ -1,15 +1,15 @@
 {
- "resolution": 505,
- "size_m": 900,
+ "resolution": 2017,
+ "size_m": 4000,
  "landscape_scale_cm": {
-  "x": 178.57,
-  "y": 178.57,
-  "z": 128
+  "x": 198.41,
+  "y": 198.41,
+  "z": 256
  },
  "landscape_location_cm": {
-  "x": -42000,
-  "y": -41200,
+  "x": -196400,
+  "y": -197500,
   "z": 0
  },
- "note": "Landscape mode > Import from file. Use these scale and location values. Valley floor = 0 m; the station sits in the middle."
+ "note": "Landscape mode > Import from file. Use these scale and location values. Valley floor = 0 m; the mansion sits in the middle."
 }

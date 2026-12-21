@@ -1,184 +1,257 @@
 # NotMe: game design
 
-The living design doc. Each part has its own section. Add new ideas to the right section, then add a line to the **Change log** at the end.
-Status tags: **[done]** built, **[map]** in the layout only, **[todo]** not started, **[decide]** still open.
+The living design doc. Each section stands alone, so a task can point to one section.
+- **Change an idea:** edit its section, then add a line to the **Change log** at the end.
+- **Status tags:** **[done]** built, **[map]** in the layout only, **[todo]** not started, **[decide]** still open, **[tune]** a starting number, to change after playtests.
+- **Build tasks:** see `docs/BUILD-PLAN.md`. To start one, say `Do task X.Y`.
 
 ---
 
 ## 1. The game in one look
-- A first-person 3D social-deduction game. Players are crew or impostors (like Among Us), but everything else is different: new map, new tasks, new tools.
-- **Open world feel:** players can explore freely. They are not stuck on fixed paths.
-- **Multiplayer:** many players join one session.
-- **Graphics menu:** settings go up or down to fit each player's Mac.
+- **What:** a **third-person (TPP)** 3D horror survival game for 4–15 players, in the same genre as Propnight.
+  - **Camera:** behind and above the player's shoulder. The player sees their own avatar (and their prop disguise). The camera pulls in when a wall is behind it.
+  - Players fix machines, start a reactor, call a chopper and escape.
+  - One or more **demons** hunt them.
+  - Players can hide by turning into props.
+- **Original:** our own design. No copied characters, art, names, maps or music from any other game.
+- **Setting:** a dark mansion in a cold, snowy mountain valley. The whole game feels dark.
 - **Engine:** Unreal Engine 5.9.
-- **Cost: $0.** Every tool, asset, service and step must be free (see §14).
+- **Multiplayer:**
+  - One player hosts (a listen server).
+  - Players connect through Epic Online Services (free). No paid servers.
+- **Cost: $0.** Every tool, asset, service and step must be free (§14).
 - **Targets:**
   - MacBooks with M4 or newer.
-  - At least 60 fps on every M4 Mac, including the Air.
+  - At least 60 fps on every M4 Mac, including the Air (Medium preset).
   - 120 fps on M4 Pro/Max.
   - Game size under 15 GB.
 
-## 2. Players, roles, session  [decide]
-- **Roles:** Crew and Impostor.
-  - [decide] Player count per session. Among-Us-like games use 4–15.
-  - [decide] How many impostors.
-- **Joining:** host a session or join one, in a lobby. Matchmaking comes later.
-- **Servers:** one player hosts (a listen server). Players connect through Epic Online Services (free). No paid servers.
-- **Leaving:** a player who leaves mid-game counts as gone (they get a grave, see §8).
+## 2. Lobby and host settings  [todo]
+- **Sessions:** the host creates a session and makes it **public** or **private**.
+- **Lobby:** players wait in a hallway passage outside the mansion until enough players have joined (§5).
+- **Leaving:** a player who leaves mid-match counts as dead.
 
-## 3. Map  [map]
-- **Source:** `map/map-data.js` is the single source. Run `node map/build.js` after any change.
-  - Plans: `map/out/map.png`.
-  - 3D model: `map/out/station-layout.glb`.
-  - Walk-through: `map/map-3d.html`.
-- **Floors:**
-  - Ground 0 m: Main Hall, Vault, Graveyard, Reactor at −3 m, Cinema.
-  - Upper +6 m: Upper Lobby, Hall gallery, Cinema top, Security, Pool.
-  - One flat roof covers the ground floor.
-- **Main Hall:**
-  - 12 m tall, with exactly 2 doors.
-  - A bifurcated grand stair goes up to the lobby.
-- **Reactor:** two curved one-way ramps, in by the west, out by the east.
+| Setting | Set by | Rule |
+|---------|--------|------|
+| Number of demons | Host | 1–3 [tune] |
+| Max players | Host | 4–15 [tune] |
+| Public or private | Host | |
+| Who becomes a demon | Host | The host picks the players, or leaves it random |
+| Vent uses per match | Host | One number for demons and one for engineers (§13) |
+| Avatar | Each player | Pick a ready avatar or create one. [decide] how much can be customised |
+| Class | Each player | Engineer, Mechanic or Scientist (§6) |
+| Speed | **Nobody** | Fixed in the game (§6, §9) |
+
+## 3. Map  [done in 2D/3D, greybox next]
+- **Source:** `map/map-data.js`. The full guide, with every room size, route and Unreal step, is `map/README.md`.
+  - Run after any change: `node map/build.js && node map/tests/walk.js && node map/tests/sightlines.js`.
+  - Outputs: plans `map/out/plan-*.png`, model `map/out/mansion-layout.glb`, Unreal data `map/ue5/layout.json`, heightmap `map/ue5/terrain_heightmap.png`.
+- **The mansion:** wide and symmetric, facing south, about 72 × 36 m, from the user's "Mountain Mansion" blueprint (`map/reference/`).
+- **Levels:** basement −4 m, ground 0, upper +5 m, terrace (roof) +10 m.
+- **Routes:**
+  - The front porch is the lobby.
+  - About 11 m inside the front door, two curved stairs go down (one each side) to the basement hall.
+  - Further in, with a 5 m gap, two curved flights go up to the upper hall.
+  - Each wing has two rooms with a 5 m wide passage between them. Every room has 2 doors.
+  - Terrace stairs 1 and 2 start in the upper passages (Security side, Lounge side), with gates.
+  - Ways out: front porch, back door (north), garage stair to the yard. The garage ramp's shutter is half closed.
 - **Rules:**
-  - Rooms have clear, planned shapes. Corners and bends are rounded, not sharp (see Shape quality below).
-  - Corridors bend: no straight run over 12 m, about 4 m wide.
+  - Planned shapes with rounded corners.
   - Each room is entered only by its own doors.
-  - No end-to-end sightlines.
+  - No end-to-end sightlines between the tested room pairs.
   - Nothing floats.
-- **Shape quality**  [todo]
-  - **Problem:** the current map is too sharp and blocky: hard 45° and 90° corners, mitred corridor bends.
-  - **Rounded shapes (polygon approximation):** draw each curve or rounded corner as many short straight segments, about every 0.5–1 m along the curve. Unreal walls stay straight pieces, but the eye sees a curve.
-  - **Corridor bends:** turn the corridor centre lines (polylines) into smooth curves with rounded bends of 2–4 m radius, instead of sharp mitred corners.
-  - **Line simplification:** run Ramer–Douglas–Peucker on every polygon and polyline. It removes points that add nothing (tolerance about 5 cm) but keeps the curves. Keep every segment at least 0.5 m long, so walls and doors stay clean.
-  - **Checks:** after smoothing, all map checks and tests still pass (doors on walls, no overlaps, no sightlines, walk tests).
-- **Layout changes still to make:**
-  - [todo] **Garage:** a new room on the way between the Graveyard and the Cinema, with a hypercar inside (§4).
-  - [todo] **Escape door under the grand stair:** locked until all tasks are done (§8).
-  - [todo] **Vents:** a network linking a few rooms (§10).
-  - [todo] **Graves:** replace the 7 fixed graves with about 15 empty grave slots, filled during play (§8).
+  - Open areas get only a low edge.
 
 ## 4. Rooms
+| Room | Level | What is in it | Machine |
+|------|-------|---------------|---------|
+| Grand Hall | Ground | Front door, curved stairs down and up, chandelier, statues | Yes |
+| Cinema | Basement to ground | Seats step down 4 m to a 21:9 screen; one door on each level | Yes |
+| Discussion room | Ground | Projector wall (goals, progress), desk (players left and where) | Yes |
+| Vault | Ground | Round vault door, player shop, demon shop; safe room | Yes |
+| Kitchen | Ground | Counters, pots, buckets (props to hide as) | No |
+| Upper hall | Upper | Solid floor over the hall, chandelier | No |
+| Gallery room | Upper | Paintings and busts, above the front door | No |
+| Pool | Upper | Indoor pool, glass roof | Yes |
+| Security room | Upper | Cameras of every room, door-lock button | Yes |
+| Comms room | Upper | Call the chopper here | Yes |
+| Lounge | Upper | Sofas, books (above the Kitchen) | No |
+| Garage | Basement | P1-style hypercar (no brand) and a second car; two exits; half-closed shutter | Yes |
+| Electrical shaft | Basement | One light switch per room | Yes |
+| Nuclear reactor hall | Basement | Reactor core (final mission) | No |
+| Boiler room | Basement | Tanks, furnace | No |
+| Terrace | Roof | Helipad and chopper | No |
+| Outside | Grounds | Power box near the west path | Yes |
 
-| Room | Look | What is in it | What players do there |
-|------|------|---------------|-----------------------|
-| Main Hall | Palace hall: marble, gold trim, chandeliers | Round meeting table, pillars, grand stair | Emergency meetings, the storyboard, voting |
-| Upper Lobby + gallery | Marble balcony, rugs | Railings over the hall | Crossroads upstairs |
-| Cinema | Royal theatre: red velvet, gold | Curved 21:9 screen, tiered seats | Turn the video on or off (§10) |
-| Security | Dark control room | Camera wall, consoles | Watch and hack the cameras (§10) |
-| Vault | Stone and steel strongroom | Item lockers (§9) | Take items |
-| Reactor (with electrical bay) | Industrial, glowing core | Core, power panels | Tasks |
-| Graveyard (open air) | Overgrown: falling leaves, bushes, few graves | Dead trees, crypt, grave slots | Graves appear as players are lost (§8) |
-| Pool (rooftop, open air) | Marble deck | Realistic water, steps into the water | Swim, dive, float (§7) |
-| Garage [todo] | Polished stone, spot lights | A hypercar in the style of the McLaren P1 | [decide] use, e.g. a task or hiding spot |
+- **Machines:** 10 in total (9 rooms and outside). [decide] Should any "No" room get one?
+- **Hypercar:** a free original model in the P1 style (CC0 or a free Fab asset). No real brand name or logo, because a carmaker's licence costs money.
 
-- **Hypercar:** use a free original model in the P1 style (CC0 or a free Fab asset). Use no real brand name or logo, because a carmaker's licence costs money.
+## 5. Match flow  [todo]
+1. **Lobby:** players gather in the hallway passage outside the mansion. They wait until enough players have joined.
+2. **Enter:** the doors open and everyone walks into the mansion. The lights are off (§11).
+3. **Sting:** about **15 s** later, the chosen players are stung by something. They turn into demons.
+   - The transform animation goes from their avatar to the demon form.
+   - Until the sting, nobody knows who the demons are (§13, Privacy).
+4. **Timer:** it starts when the demons transform.
+   - It starts at **6 min**.
+   - Each fixed machine adds **+1 min**.
+   - If it reaches 0 before 6 machines are fixed, the match ends and the **demons win**.
+5. **Fix:** players fix machines (§7). There are 10 machines, one per room. Fixing any **6 of 10** unlocks the final mission.
+6. **Reactor:** players go to the Electrical shaft and start the nuclear reactor.
+7. **Call:** players go to the Comms room and call the chopper. This opens the doors to the terrace. There are 2 separate entrances, so a demon cannot block both.
+8. **Escape:** a player who boards the chopper on the helipad is safe. Their match is over, and they spectate the others.
+9. **End:** the match ends when every player has escaped or died, or when the timer runs out.
+   - [decide] Does the timer keep running after 6 machines, through reactor → comms → chopper?
 
-## 5. World and scenery  [todo]
-- **Sky:**
-  - Weather is cloudy or clear.
-  - A full day–night cycle.
-  - The sun and the moon move on real paths: the sun rises east and sets west, the moon is opposite.
-- **Valley:**
-  - The station sits on a flat valley floor.
-  - Mountains rise around it, up to about 270 m.
-  - The mountains are rock, with random patches of ice and snow, mostly high up.
-- **Railway:**
-  - Rail tracks come down from the mountains to near the station.
-  - A few rusty metal wagons stand on the tracks, plus some other old railway props.
-- **Outside the station:** only visible, not walkable. [decide] Can players ever go outside?
+## 6. Player role  [todo]
+- **Goal:** survive. Fix machines, start the reactor, call the chopper and escape.
+- **Health:** max **100 HP**. Armour adds a **+50** shield (§10).
+- **Speed (fixed):** walk **4.5 m/s**, sprint **6.5 m/s** [tune]. Nobody can change it.
+- **View:** third person (§1). Demons also play in third person.
+- **Jump:** from any part of the building, including the 2nd-floor balcony.
+  - A high drop costs health. No damage up to 4 m, then **10 HP per extra metre** [tune].
+- **Prop disguise:**
+  - Hover over an object (bucket, vase, flask, machine part…) and press **F** to turn into it. Press **F** again to turn back.
+  - Lasts max **15 s**. Cooldown 10 s [tune].
+  - Works **inside only**: there are no props outside. A player who is already a prop may walk outside.
+- **Door stun:** shut a door in a demon's face, or as it comes through the door. The demon is stunned for 2 s [tune].
+- **Swim:** swim, dive in and float in the Pool.
+- **Phone camera:** take photos, for example to catch a demon that is shapeshifted. The team keeps the photos.
+  - [decide] Where the photos are shown, for example on the Discussion room projector.
+- **Classes:** picked in the lobby. More classes come later.
 
-## 6. Look and style  [todo]
-- **Theme:** a royal palace.
-  - Materials: gold, marble and stone finishes.
-  - Props: rugs and mats, chandeliers, lamps, curtains, pots and urns, kingly furniture.
-- [decide] **Condition:** pristine palace, or an abandoned or ruined palace? Earlier notes said "ruins".
-- **Industrial exceptions:** the Reactor, Security and Garage stay technical, with palace touches.
+| Class | Perk |
+|-------|------|
+| Engineer | Can use vents, up to the host's limit (§13) |
+| Mechanic | Fixes machines 20% faster [tune] |
+| Scientist | Sees cursed machines. Medkits heal 25% more [tune] |
 
-## 7. What a player can do
+## 7. Machines and fixing  [todo]
+- **10 machines.** Each room has one machine at a fixed spot. The terrace has none.
+  - All 10 are on in every match.
+  - Every player sees the same machines and the same progress.
+- **Start:** stand at a machine and press **E**.
+- **Fix time:**
+  - One player alone takes at most **60 s**.
+  - Fewer players in the match means a shorter time: **30 s with 4 players**, rising evenly to **60 s with 15** [tune].
+  - More players fixing together means faster: the time is divided by the number of fixers [tune].
+- **Progress bar:**
+  - The bar has sub-sections.
+  - A player can walk away (for example, when a demon comes) and continue later from the same point.
+- **Space-bar check:**
+  - At random moments a pop-up marks a zone on the bar. Press **Space** while it is in the zone.
+  - **Hit:** no sound. Keep fixing.
+  - **Miss:** the machine makes a loud sound. The player is highlighted to demons for **2 s**.
+- **Curse:** a demon can curse a machine (§9).
+  - Repair runs at 50% speed until the next sub-section [tune].
+  - The machine makes one sound.
+- **Reward:** each player who helped fix a machine gets **10 NM** (§10).
 
-| Feature | Notes |
-|---------|-------|
-| Walk, sprint, look | First person. **No jumping.** |
-| Swim in the Pool | Swim, dive in, float. Splashes and ripples. Steps lead into the water. |
-| Phone camera | Take photos of what you see. Photos are kept for the meeting. |
-| Storyboard | In meetings, pin photos to a board and tag them (who, where, when). Link photos so others can follow the story. Everyone can see the board. |
-| Minimap | Side panel showing the map and where you are. Same plan as `map/out/map.png`. |
-| Tasks | Solo, pair and whole-team tasks. Details come later, per room. |
-| Report and meeting | Report a body or call a meeting, discuss, vote. |
+## 8. Caught and rescue  [todo]
+- **Hit:** a demon hit deals **50 HP** [tune]. At 0 HP the player is caught.
+- **Chain:** the demon chains the caught player to a wall.
+  - The animation plays only for the demon and the victim.
+  - Everyone else sees only the chained player.
+- **Rescue:**
+  - Another player holds **E** for 5 s [tune].
+  - The rescued player comes back with 50 HP [tune].
+  - The rescuer gets **20 NM**.
+- **Death:**
+  - If nobody rescues the player within **20 s**, they die.
+  - The body turns dark and stays on the wall for the rest of the match.
+  - A dead player spectates the others.
 
-## 8. Core loop and rules
-1. **Start:** players spawn in the Main Hall.
-2. **Play:** crew do tasks. Impostors try to kill without being caught.
-3. **Kill:**
-   - A kill animation plays only for the people involved: the killer and the victim. [decide] Is it just the killer?
-   - Everyone else sees only the body.
-   - A **blood stain stays** on the floor in the next rounds.
-4. **Meeting:**
-   - Someone reports a body or calls a meeting.
-   - Players discuss with photos on the storyboard, then vote.
-5. **Graves:**
-   - The Graveyard starts with **0 graves**.
-   - Each player who is killed, voted out or leaves gets a grave, with their name.
-6. **Endgame escape:**
-   - When all tasks are done, the **door under the grand stair** opens.
-   - Crew run for it.
-   - An impostor gets a **gun** and can still win by shooting them before they escape.
-7. **Win:**
-   - Crew win when everyone escapes, or when every impostor is voted out.
-   - Impostors win by kills, or by shooting enough crew in the escape.
-   - [decide] exact numbers.
+## 9. Demon role  [todo]
+- **Goal:** catch and kill players, or run the timer out (§5).
+- **Transform:** the avatar turns into our own demon design: blades and chains, made by us. No copy of another game's character.
+- **Speed (fixed):** **7.0 m/s** [tune], a little faster than a sprinting player.
+- **Powers:**
 
-## 9. Items (from the Vault)  [decide who can use what]
+| Power | What it does | Limit |
+|-------|--------------|-------|
+| Hit | 50 HP to a player (§8) | |
+| Death blow | Area hit: reveals players hidden as props, pushes them back, deals 25 HP | Cooldown 20 s [tune] |
+| Shapeshift | Look like one of the players | Max **20 s**. Attacking ends it at once. Cooldown 40 s [tune] |
+| Curse machine | Slower repair and one sound (§7) | Cooldown 30 s [tune] |
+| Lights off | Switch a room's lights off at its switch (§11) | |
+| Curse switch | That room's switch needs a 5 s fix before it works again [tune] | |
+| Crows | Thrown at a player: lowers their body heat by 25 (§12) [tune] | Default power, not sold. **1 charge, refills every 15 s** |
+| Vents | Move between vent hatches (§13) | Host's limit per match |
 
-| Item | Does |
-|------|------|
-| Knife | Weapon. [decide] Impostor only? |
-| Janitor kit (mop, bucket) | Clean stains and evidence |
-| Graveyard kit (shovel, lantern) | [decide] use |
-| Invisibility pill | Invisible for a short time |
-| Speed pill | Run faster for a short time |
-| Torch | Light in dark areas or when the power is out |
-| Camera trap | A hidden camera that sends photos to the phone |
-| Tracker | Shows a tagged player on the minimap for a while |
+- **Earning NM:** **15** per kill, **5** per player brought down to the rescue stage (§10).
 
-## 10. Systems
-- **Security cameras:**
-  - Watch from the Security room.
-  - **Hack** a camera to use or block it by solving a short puzzle:
-    - a simple code (e.g. a shift or substitution cipher);
-    - or a grid code-matching game (pick a sequence from a matrix in a time limit).
-  - The puzzles are our own designs, not copies of another game.
+## 10. NM points and shops  [todo]
+- **NM ("NotMe points"):** earned during the match and spent in the shops.
+
+| Action | NM |
+|--------|----|
+| Fix a machine (each helper) | 10 |
+| Rescue a player | 20 |
+| Demon kills a player | 15 |
+| Demon brings a player down to the rescue stage | 5 |
+
+- **The Vault is both shops and a safe room:**
+  - Players and demons both shop there.
+  - Demons cannot harm anyone inside.
+  - A player is safe for up to **30 s** per visit, and for **2 s** after leaving. Then they are back to normal.
+  - [decide] What happens after 30 s inside: pushed out, or just no longer protected?
+- **Player shop** (prices [tune]):
+
+| Item | Effect | NM |
+|------|--------|----|
+| Flashlight | A light cone; battery runs out | 10 |
+| Medkit | +50 HP, up to max | 15 |
+| Stone thrower | 3 stones. A hit roots a demon in place for 2 s | 15 |
+| Flash camera | 2 flashes. Blinds a demon for 2 s | 20 |
+| Vision spell | See clearly in the dark for 10 s | 20 |
+| Armour | +50 HP shield | 25 |
+| Invisibility pill | Invisible for 10 s | 30 |
+
+- **Demon shop** (prices [tune]):
+
+| Item | Effect | NM |
+|------|--------|----|
+| Speed boost | +15% speed for 10 s | 15 |
+| Tracker | Shows one player for 6 s, even if they are a prop | 20 |
+
+## 11. Lights and darkness  [todo]
+- **Start:** every light is off.
+- **Switches:** the Electrical shaft has **one switch per room**.
+  - A switch lights its room for **3 min**. Then the room goes dark again.
+  - Switch it again to relight.
+- **Demons:** can switch a room off early and curse its switch (§9).
+- **Power:** the nuclear reactor powers the building: lights, comms and security.
+- **Seeing in the dark:**
+  - Dark is still playable: players see dimly.
+  - More light means seeing farther and more clearly.
+  - Light comes from room lights, the flashlight and the vision spell.
+
+## 12. Cold outside  [todo]
+- **Rule:** outside, players lose body heat. They can last **at most 2.5 min** outside before their health is gone.
+  - Body heat drops from 100 to 0 in **60 s** [tune].
+  - At 0 heat, HP drains from 100 to 0 in **90 s** [tune].
+- **Warming up:** being indoors, or standing near the campfire, restores body heat.
+- **Crows:** a demon's crows lower body heat (§9).
+
+## 13. Systems  [todo]
+- **Security room:**
+  - Live cameras show every room.
+  - A button locks a room's door from there for 10 s [tune].
+- **Discussion room:**
+  - A wall projector shows the exit plan, what still needs doing, and the progress.
+  - A desk shows how many players are left and where they are.
+- **Cinema:**
+  - The screen plays videos from a list in the game's assets.
+  - Every player sees the same video.
+  - We need the rights to each video (§19).
 - **Vents:**
-  - Hidden hatches link a few rooms. You hop in, pick an exit, and come out there.
-  - [decide] Impostors only, or everyone?
-- **Cinema screen:**
-  - Plays a video file on loop.
-  - A player can turn it on or off, and every player sees the same state.
-  - The video ships with the game, and we need the rights to it.
-
-## 11. Graphics and performance
-- **Settings menu:**
-  - Preset: Low, Medium, High, Epic.
-  - Resolution and upscaling.
-  - Frame cap: 60 or 120.
-  - Shadows, global illumination, reflections, textures, effects, foliage and view distance.
-- **Lighting:** the day–night cycle needs dynamic light, so there is no baked lighting.
-  - Lumen on High and Epic.
-  - A cheaper mode on Low (sky light plus distance-field shadows).
-- **Budget:** test the MacBook Air M4 on Low and Medium from the first playable build.
-
-## 12. Assets and licences
-- **Sources:** only free assets. Fab's free listings (includes Megascans, free since Nov 2026), Poly Haven (CC0) for textures and HDRIs, plus other free sources. See `docs/ASSETS.md`.
-- **Licence log:** every asset that enters the game gets a row in `docs/ASSETS.md` (name, source, licence).
-
-## 13. Open questions
-- Player count and number of impostors (§2).
-- Pristine or ruined palace (§6).
-- Who can use the knife, the vents and each item (§9, §10).
-- Kill animation: killer only, or killer and victim (§8).
-- Garage: what players do there (§4).
-- Can players go outside (§5)?
-- Which video plays in the Cinema, and its rights (§10).
+  - Hidden hatches link a few rooms. Hop in, pick an exit and come out there.
+  - Only **demons** and **engineers** can use them, up to the host's limit per match.
+- **Privacy:**
+  - The server runs every game rule.
+  - Each client sees only what it is allowed to see.
+  - Roles stay private. The host knows the demons only if the host picked them.
+  - Kill and chain animations play only on the screens of the people involved.
 
 ## 14. Free-only rule
 - **Everything is free:** no paid assets, plugins, tools, servers or store fees.
@@ -205,30 +278,104 @@ Every feature comes with a test script. Tests run before each merge and must pas
 
 | Test | Status | Checks |
 |------|--------|--------|
-| Layout checks | [done], inside `build.js` | No overlaps, doors only on shared walls, no room-to-room doors, Main Hall has 2 doors, every room reachable, stairs ≤ 51%, no straight corridor over 12 m |
-| `walk.js` | [done] | A simulated player walks set routes (stairs, ramps, walkway, rooms). Fails if stuck. |
-| `sightlines.js` | [done] | No clear line of sight between rooms that must not see each other |
-| `shapes.js` | [todo] | After smoothing: no self-crossing polygons, no segment under 0.5 m, no gaps between walls |
+| Layout checks | [done], in `build.js` and `walk.js` | No overlaps; doors on walls; rooms open only onto the hall or a lobby; every space reachable; 10 machines; 2 terrace entrances; cinema has a door on each level and none on the screen wall; stairs ≤ 51%; nothing floats |
+| `walk.js` | [done] | A simulated player walks every route: both curved flights up, both stairs down, terrace stairs, cinema, garage exits, passages, rooms. The garage shutter must block. |
+| `sightlines.js` | [done] | No clear line of sight between room pairs that must not see each other |
 
-**Unreal tests** (Automation tests and Functional Tests, plus editor Python scripts in `unreal/Tests/`)
+**Gameplay tests** (Unreal Automation and Functional Tests, in `unreal/Tests/`)
 
 | Test | Checks |
 |------|--------|
+| Timer | Starts at 6:00 when the demons transform; +1:00 per fixed machine; demons win at 0 with under 6 machines fixed |
+| Fixing | Fix time follows the player count and number of fixers; progress stays after walking away |
+| Space-bar check | A miss makes a sound and highlights the player to demons for 2 s; a hit does neither |
+| Rescue | A chained player dies after 20 s; a 5 s rescue brings them back with 50 HP |
+| Endgame | 6 machines → reactor → comms → both terrace doors open → boarding ends that player's match |
+| Prop disguise | F starts and ends it; max 15 s; blocked outside |
+| Fall damage | No damage up to 4 m; 10 HP per extra metre |
+| Lights | Off at start; a switch lights one room for 3 min; a demon can switch it off and curse it |
+| Cold | Outside, a full-health player dies in 2.5 min at most; indoors and the campfire warm them |
+| Vault | Demons cannot harm anyone inside; 30 s limit; 2 s safety after leaving |
+| NM and shops | Points match the table in §10; buying takes the right price; crows refill every 15 s |
+| Vents | Only demons and engineers can use them, up to the host's limit |
+
+**Engine tests** (Automation tests and editor Python scripts in `unreal/Tests/`)
+
+| Test | Checks |
+|------|--------|
+| **Camera clipping** | The third-person camera never goes inside or behind a wall, floor or ceiling; it pulls in towards the player instead. |
 | **Wall clipping** | A test pawn sweeps its capsule hard into every wall, corner, door frame and railing, and tries to run through. Fails if it ends up inside or behind a wall. |
 | **Fall-through** | The pawn walks the nav mesh over every floor, stair and ramp. Fails if it drops below the floor. |
 | **Collision present** | Every static mesh in the level has collision set up (no meshes without a collision shape). |
 | **Textures and materials** | Every mesh slot has a real material: no empty slots, no default grey or checker material, no missing textures. Texture sizes stay within budget (2K default, 4K only for hero assets). |
 | **Screenshot compare** | Fixed cameras in each room take screenshots and compare them with approved ones. Catches stretched, flickering or wrongly applied textures. |
 | **Map Check** | Unreal's Map Check reports no errors or warnings. |
-| **Multiplayer** | 3 clients play a short scripted match. Roles, kills, meetings and graves stay in sync. |
+| **Multiplayer** | 3 clients play a short scripted match. Roles stay private; machines, timer, chains, deaths and escapes stay in sync. |
 | **Speed** | A camera flies a fixed path. Fails if the frame time goes over budget (16.6 ms on MacBook Air M4, Medium). |
 
 - **How to run:**
-  - Map tests: `node map/tests/walk.js && node map/tests/sightlines.js`.
+  - Map tests: `node map/build.js && node map/tests/walk.js && node map/tests/sightlines.js`.
   - Unreal tests: Session Frontend > Automation in the editor, or headless with `UnrealEditor-Cmd` and `-ExecCmds="Automation RunTests NotMe"`.
 - **Bugs:** any glitch found by hand gets a new test, so it can't come back.
 
+## 16. World and scenery  [todo]
+- **Outside is walkable**, but it is cold (§12).
+- **Sky:**
+  - Weather is cloudy or clear.
+  - A full day–night cycle.
+  - The sun and the moon move on real paths: the sun rises east and sets west, the moon is opposite.
+  - Matches start at dusk or night, to keep the game dark [tune].
+- **Grounds** (flat, no boundary wall):
+  - A front courtyard with a fountain ring and a gate.
+  - A campfire to the west, and graves in a fenced plot to the south-east.
+  - Snowy pines, patches of knee-high grass, and a stone path loop around the mansion.
+- **Valley:** snowy, about 340 m across, rolling gently beyond the grounds. Low hills close by (8–30 m), with dark forest patches.
+- **Mountains:**
+  - Ranges in every direction, ridged and taller the further away (up to about 520 m).
+  - The high far ranges are icy, mid ones have patchy snow, and slopes are rock and snow.
+  - One big icy peak about 1 km to the north-east.
+  - The terrace sees over the near hills to the ranges.
+- **Railway:** comes out of a stone tunnel in a hill to the north-east, crosses the valley into the grounds, and ends at a platform beside the mansion, with three rusty wagons.
+
+## 17. Look and style  [todo]
+- **Theme:** a dark, grand gothic mansion (see `map/reference/0-exterior.png`).
+  - Outside: stone façade with lit windows, slate roofs with dormers, four corner towers with spires, a spire over the porch.
+  - Materials: marble, gold, stone and dark wood.
+  - Props: rugs, chandeliers, lamps, curtains, pots and urns, vases, buckets, flasks, grand furniture. Many props must be ones players can turn into (§6).
+- **Mood:** dark and scary. Most light comes from room lights (when on), flashlights and the campfire.
+- [decide] **Condition:** kept up, or abandoned and decaying?
+- **Technical rooms:** the Electrical shaft, Security and the Garage stay technical, with mansion touches.
+
+## 18. Graphics and performance
+- **Settings menu:**
+  - Preset: Low, Medium, High, Epic.
+  - Resolution and upscaling.
+  - Frame cap: 60 or 120.
+  - Shadows, global illumination, reflections, textures, effects, foliage and view distance.
+- **Lighting:** the day–night cycle and room switches need dynamic light, so there is no baked lighting.
+  - Lumen on High and Epic.
+  - A cheaper mode on Low (sky light plus distance-field shadows).
+- **Darkness:** the game must stay playable in the dark on every preset (§11). Tune exposure so dim rooms are dark but readable.
+- **Budget:** test the MacBook Air M4 on Low and Medium from the first playable build.
+
+## 19. Assets and licences
+- **Sources:** only free assets. Fab's free listings (includes Megascans, free since Nov 2026), Poly Haven (CC0) for textures and HDRIs, plus other free sources. See `docs/ASSETS.md`.
+- **Needed:** player avatars, the demon model and its animations, props to disguise as, machines, a chopper, a P1-style hypercar (no brand), Cinema videos.
+- **Licence log:** every asset that enters the game gets a row in `docs/ASSETS.md` (name, source, licence).
+
+## 20. Open questions
+- How much players can customise their avatar (§2).
+- Does the timer keep running after 6 machines (§5)?
+- What happens after 30 s in the Vault (§10)?
+- Where phone photos are shown (§6).
+- Kept up or decaying mansion (§17).
+- Which videos play in the Cinema, and their rights (§13).
+- Every **[tune]** number, after playtests.
+
 ## Change log
+- 2026-12-21: The mansion map is final (user approved). It replaced the v7 station map in `map/`: four levels (basement to terrace), curved stairs, wide passages, cinema from basement to ground, two-exit garage, valley with ranges, tunnel railway. §3, §4 and §16 rewritten; full guide in `map/README.md`.
+- 2026-12-21: The game is third person (TPP), not first person: camera behind the shoulder (§1, §6). Camera clipping test added (§15).
+- 2026-12-21: Game changed to mansion horror survival (Propnight genre, original design). New sections: lobby and host settings, match flow with timer, player, machines and fixing, caught and rescue, demon, NM and shops, lights, cold, systems. Dropped: meetings, voting, storyboard, graves per death, blood stains, knife and gun escape, camera hacking, old items, the no-jump rule. Map (§3) and Rooms (§4) unchanged for now.
 - 2026-12-21: Shape quality plan (rounded shapes, polygon approximation, line simplification) and Testing section (§15) added. Map walk and sightline tests added in `map/tests/`.
 - 2026-12-21: Free-only rule added (§14): no paid assets, tools, servers or fees.
 - 2026-12-21: Doc created. Map v7 brought in (two floors, bifurcated stair, curved Reactor ramps, flat roof, taller spaces).

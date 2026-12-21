@@ -3,111 +3,261 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Game map layout</title>
-<meta name="claude:search" content="Top-down floor plan of an indoor research station level for a first-person social-deduction game: nine named rooms on three floor levels with stairs, a diagonal corridor, vents, placeholder props and a plan for building it in Unreal Engine 5. Like a level designer's blockout sheet or in-game minimap, with a 3D walk-through and SVG/PNG export.">
+<title>NotMe mansion</title>
+<meta name="claude:search" content="Floor plans of a draft gothic mansion level for a multiplayer horror survival game, based on a blueprint image: basement, ground floor with the snowy grounds and fountain courtyard, upper floor and roof terrace with a helipad. Switch levels, hover rooms to read what happens there, and follow the escape route from the lobby to the chopper. Like an architect's plan set or a game level map, with a link to a 3D walk-through.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#0f1216;--panel:#171c22;--line:#262d36;--ink:#e8ebee;--muted:#9aa4b0;--accent:#ff7a59}
+:root{color-scheme:light dark;
+  --bg:light-dark(#f3ece1,#160c10);--panel:light-dark(#fffaf2,#22141a);--paper:light-dark(#ece3d4,#1d1116);
+  --ink:light-dark(#1d1216,#efe6d8);--muted:light-dark(#6b5a52,#b9a99a);--line:light-dark(#d8cbb8,#3a2830);
+  --accent:light-dark(#1f7fa3,#8fd0e8);--wine:light-dark(#7a1f2b,#c2485a);--gold:light-dark(#9a7420,#d9b24c);--green:light-dark(#1f7a4a,#5ccf8f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
-header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;padding:18px clamp(16px,3vw,32px) 10px;max-width:1400px;margin:auto}
-h1{font:700 clamp(30px,4vw,46px)/1.05 "Chakra Petch",sans-serif;margin:0}
-header p{margin:6px 0 0;color:var(--muted);max-width:70ch}
-nav{display:flex;flex-wrap:wrap;gap:8px}
-a.btn,button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
-a.btn.go{background:var(--accent);border-color:var(--accent);color:#1a0d08}
-a.btn:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-main{max-width:1400px;margin:auto;padding:0 clamp(16px,3vw,32px) 48px}
-#map{width:100%;height:auto;max-height:84vh;display:block;border-radius:12px;background:#0f1216}
-.room:hover .fill{filter:brightness(1.25)}
-.key{display:flex;flex-wrap:wrap;gap:8px 20px;margin:12px 0 32px;color:var(--muted);font-size:14px}
-.key span{display:inline-flex;align-items:center;gap:8px}
-.key i{width:22px;height:4px;border-radius:2px;display:inline-block}
-h2{font:700 24px/1.2 "Chakra Petch",sans-serif;margin:0 0 6px}
-h2+p{color:var(--muted);margin:0 0 14px}
-section{margin-top:36px}
-.scroll{overflow-x:auto}
-table{width:100%;border-collapse:collapse;font-size:15px}
-th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
-th{color:var(--muted);font-weight:600;font-size:13px}
-td b{font-family:"Chakra Petch",sans-serif}
-.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:8px}
-.lv{font-weight:600}.up{color:#ff9a9a}.down{color:#ffb070}
-.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px}
-@media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
-ol,ul{margin:0;padding-left:22px}li{margin:5px 0}
-code{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:1px 5px;font-size:14px;overflow-wrap:anywhere}
-.src{color:var(--muted);font-size:14px;margin-top:14px}
-.src a{color:var(--muted)}
-#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);padding:10px 16px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none}
-#toast.on{opacity:1}
-@media(prefers-reduced-motion:reduce){#toast{transition:none}}
-@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{padding-bottom:12px}
+h1{font:700 clamp(32px,5vw,48px)/1.05 Cinzel,Georgia,serif;margin:0}
+h2{font:700 24px/1.1 Cinzel,Georgia,serif;margin:0 0 12px}
+.top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-end;justify-content:space-between}
+.sub{color:var(--muted);margin:6px 0 0}
+.draft{display:inline-block;border:1px solid var(--wine);color:var(--wine);border-radius:6px;padding:2px 8px;font-size:14px;font-weight:600}
+a.btn,button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:8px;text-decoration:none}
+a.btn.main{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+button[aria-pressed=true]{border-color:var(--accent);color:var(--accent);box-shadow:inset 0 -3px 0 var(--accent)}
+a.btn:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.plan{background:var(--paper);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+svg{display:block;width:100%;height:auto;max-height:78vh}
+aside{display:grid;gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h3{margin:0 0 6px;font:600 18px/1.2 Inter,sans-serif}
+.card p{margin:0;color:var(--muted)}
+ul.clean{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.num{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--green);color:var(--bg);font-weight:700;font-size:13px;margin-right:8px;flex:none}
+li.row{display:flex;align-items:flex-start}
+.chip{font-size:13px;color:var(--muted);margin-left:auto;padding-left:8px;white-space:nowrap}
+ol.route{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;counter-reset:r}
+ol.route li{counter-increment:r;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;cursor:pointer}
+ol.route li:hover,ol.route li:focus-visible{border-color:var(--accent);outline:none}
+ol.route li::before{content:counter(r);display:block;font:700 22px/1 Cinzel,serif;color:var(--accent);margin-bottom:6px}
+ol.route b{display:block}
+ol.route span{color:var(--muted);font-size:14px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px}
+.ok{color:var(--green);font-weight:600}.bad{color:var(--wine);font-weight:600}
+footer{color:var(--muted);font-size:14px}
+/* plan drawing */
+.mountain{fill:light-dark(#b9b2a8,#2a2622)}
+.valley{fill:light-dark(#dfe3e6,#191d22)}
+.lbl.mt{fill:light-dark(#5a524a,#a89c8e)}
+.foothill{fill:light-dark(#cdc7bd,#24221f)}
+.peak{fill:light-dark(#8c847a,#4a443e);stroke:light-dark(#5a524a,#2a2622);stroke-width:1}
+.ice{fill:#f4f8fb;stroke:#c9dbe6;stroke-width:.6}
+.house{fill:var(--wine)}
+.rail2.thick{stroke-width:3}
+.platform{stroke:light-dark(#8d8a84,#a3a19b);stroke-width:3}
+svg.valleyv .lbl.tiny2{font-size:13px;fill:var(--ink);stroke-width:3.5px}
+svg.valleyv .lbl.big{font-size:20px;stroke-width:5px}
+.peak{stroke-width:1.5px!important}.rail2.thick{stroke-width:4px!important}
+.tunnel{fill:#111;stroke:var(--gold);stroke-width:2}
+.yard{fill:light-dark(#e6eaee,#1b2026)}
+.grass{fill:light-dark(#b9c49a,#26331f);opacity:.9}
+.path{fill:none;stroke:light-dark(#b3aa9b,#5b554d);stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round}
+.fence{fill:none;stroke:light-dark(#7a7268,#8d8a84);stroke-width:0.8;stroke-linecap:round}
+.rail2{fill:none;stroke:light-dark(#6a5a50,#7a6a60);stroke-width:2}
+.sleepers{fill:none;stroke:light-dark(#3a2e26,#2a201a);stroke-width:2.6;stroke-dasharray:.3 .9}
+.grave{fill:light-dark(#8d8a84,#a3a19b)}
+.tree{fill:light-dark(#3f5a44,#2c4032);opacity:.75}
+.trunk{fill:light-dark(#4a3526,#2a1d14)}
+.fire{fill:#ff8a3c;stroke:#ffd08a;stroke-width:.4}
+.ghost{fill:none;stroke:var(--muted);stroke-width:.12;stroke-dasharray:.6 .5;opacity:.6}
+.sp{stroke:none;cursor:pointer}
+.room{fill:color-mix(in srgb,var(--c) 38%,var(--paper))}
+.lobby{fill:light-dark(#d8ccb9,#3b2c26)}
+.open{fill:light-dark(#d2cfc6,#2c2a28)}
+.stairfill{fill:light-dark(#cbbfae,#463830)}
+.void{fill:light-dark(#efe8dc,#140a0e);stroke:none}
+.sp:hover,.sp.hi,.stairs.hi .stairfill{fill:color-mix(in srgb,var(--accent) 35%,var(--paper))}
+.tread{stroke:light-dark(#8a7e70,#7a6a5c);stroke-width:.08}
+.arrow{fill:none;stroke:var(--accent);stroke-width:.22}.arrowhead{fill:var(--accent)}
+.wall{stroke:var(--ink);stroke-width:.34;stroke-linecap:square}
+.railing{stroke:var(--ink);stroke-width:.12;stroke-dasharray:.5 .3}
+.door{stroke:var(--accent);stroke-width:.5}
+.gapline{stroke:var(--accent);stroke-width:.2;stroke-dasharray:.3 .3}
+.shutter{stroke:var(--wine);stroke-width:.6;stroke-dasharray:.6 .3}
+.gate{stroke:var(--gold);stroke-width:.6}
+.col{fill:var(--ink)}
+.reactor{fill:color-mix(in srgb,#7fe0ff 50%,transparent);stroke:#2fa9cf;stroke-width:.2}
+.switch{fill:var(--gold)}
+.car{fill:#c8452f}
+.ring{fill:none;stroke:light-dark(#b3aa9b,#5b554d)}
+.fountain{fill:color-mix(in srgb,#3fa7d6 55%,var(--paper));stroke:var(--ink);stroke-width:.2}
+.post{fill:var(--ink)}
+.vaultdoor{fill:none;stroke:var(--gold);stroke-width:.35}
+.rug{fill:color-mix(in srgb,var(--wine) 45%,transparent)}
+.refs{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.refs figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.refs img{display:block;width:100%;height:auto}
+.refs figcaption{padding:8px 12px;font-size:14px;color:var(--muted)}
+.screen{fill:var(--accent)}
+.water{fill:color-mix(in srgb,#3fa7d6 60%,var(--paper))}
+.helipad{fill:light-dark(#9b968c,#3b3d40);stroke:var(--ink);stroke-width:.15}
+.hmark{font:700 4px Inter,sans-serif;fill:light-dark(#fff,#f2f2f2);text-anchor:middle}
+.vent{fill:light-dark(#3a3f46,#0c0e10);stroke:var(--muted);stroke-width:.1}
+.star{fill:var(--gold)}
+.mach circle{fill:var(--green);stroke:var(--bg);stroke-width:.2}
+.mach text{font:700 1.3px Inter,sans-serif;fill:var(--bg);text-anchor:middle}
+.lbl{font:600 1.35px Inter,sans-serif;fill:var(--ink);text-anchor:middle;paint-order:stroke;stroke:var(--paper);stroke-width:.35px;pointer-events:none}
+.lbl.small{font-size:1px}.lbl.tiny{font-size:.75px;fill:var(--muted)}.lbl.dim{fill:var(--muted)}
+.lbl.gold{fill:var(--gold)}.lbl.cyan{fill:var(--accent)}.lbl.red{fill:var(--wine)}
+svg.ground .lbl{font-size:2.2px;stroke-width:.5px}svg.ground .lbl.small{font-size:1.7px}svg.ground .lbl.tiny{font-size:1.1px}
+svg.ground .mach text{font-size:1.3px}
 </style>
-<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<header>
+<header class="band"><div class="wrap top">
   <div>
-    <h1>Station layout v7</h1>
-    <p id="stats">Indoor research station: 9 rooms on 3 levels, tight loops, a diagonal corridor, stairs and vents.</p>
+    <h1>NotMe mansion</h1>
+    <p class="sub"><span class="draft">Final</span> The NotMe mansion, from the Mountain Mansion blueprint. Plans for every floor, the grounds and the valley.</p>
   </div>
-  <nav>
-    <a class="btn go" href="map-3d.html">Walk it in 3D</a>
-    <button id="svgBtn" type="button">Export SVG</button>
-    <button id="pngBtn" type="button">Export PNG</button>
-  </nav>
-</header>
-<main>
-  <div id="mapWrap"></div>
-  <div class="key">
-    <span><i style="background:#e8ebee"></i>Wall</span>
-    <span><i style="background:#ff7a59"></i>Door</span>
-        <span><i style="background:repeating-linear-gradient(90deg,#e8ebee 0 4px,transparent 4px 7px)"></i>Railing (open edge)</span>
-    <span>Grid: 2 m</span>
+  <a class="btn main" href="map-3d.html">Walk it in 3D</a>
+</div></header>
+
+<main class="band" style="padding-top:0"><div class="wrap">
+  <div class="tabs" role="group" aria-label="Level">
+    <button type="button" data-l="-1" id="t-1">Basement −4 m</button>
+    <button type="button" data-l="0" id="t0">Ground 0 m</button>
+    <button type="button" data-l="1" id="t1">Upper +5 m</button>
+    <button type="button" data-l="2" id="t2">Terrace +10 m</button>
+    <button type="button" data-l="site" id="tsite">Grounds</button>
+    <button type="button" data-l="valley" id="tvalley">Valley and mountains</button>
   </div>
+  <div class="grid">
+    <div class="plan"><svg id="svg" role="img" aria-label="Floor plan"></svg></div>
+    <aside>
+      <div class="card" id="info"><h3>Main Hall</h3><p>Hover or tap a room to read what happens there.</p></div>
+      <div class="card"><h3>On this level</h3><ul class="clean" id="here"></ul></div>
+      <div class="card"><h3>Plan key</h3><p>Thick line wall · blue door · dashed railing · green number machine · dark square vent · gold bar gate.</p></div>
+    </aside>
+  </div>
+</div></main>
 
-  <section>
-    <h2>Rooms</h2>
-    <p>Seven rooms on two floors (plus the sunken Reactor). Cinema, Security and Pool are upstairs.</p>
-    <div class="scroll"><table class="stack"><thead><tr><th>Room</th><th>Level</th><th>Area</th><th>Ceiling</th><th>Exits</th><th>What it is</th></tr></thead><tbody id="rows"></tbody></table></div>
-  </section>
+<section class="band"><div class="wrap">
+  <h2>Escape route</h2>
+  <ol class="route" id="route"></ol>
+</div></section>
 
-  <section class="grid2">
-    <div>
-      <h2>Routes</h2>
-      <p>Designed by hand: defined room shapes, corridors with 45° and 90° bends, and two floors joined only through the Main Hall.</p>
-      <ul id="routes"></ul>
-    </div>
-    <div>
-      <h2>First-person scale</h2>
-      <p>Same numbers as the Unreal build (1 m = 100 Unreal units).</p>
-      <ul>
-        <li>Eye height 1.7 m, player radius 0.3 m</li>
-        <li>Door 1.5 × 2.8 m, double door 3 × 3.2 m, small door 1 × 2.4 m</li>
-        <li>Corridors 4 m wide and 4.2 m high, no straight run longer than 12 m</li>
-        <li>Bifurcated grand stair: 6 m centre flight, two 4 m arms (18 cm steps); upper floor at +6 m</li>
-        <li>Open-air rooms: 4 m walls, no roof</li>
-        <li>Walls 20 cm thick (stops Lumen light leaks)</li>
-      </ul>
-    </div>
-  </section>
+<section class="band"><div class="wrap cols">
+  <div>
+    <h2>10 machines</h2>
+    <p class="sub" style="margin:0 0 10px">One per room at a fixed spot. Fix any 6 to unlock the reactor. None on the terrace.</p>
+    <ul class="clean" id="machines"></ul>
+  </div>
+  <div>
+    <h2>Checks</h2>
+    <p id="status" class="sub" style="margin:0 0 10px"></p>
+    <ul class="clean" id="checks"></ul>
+  </div>
+  <div>
+    <h2>Notes</h2>
+    <ul class="clean" id="confirm"></ul>
+  </div>
+</div></section>
 
-  <section>
-    <h2>Building it in Unreal Engine 5</h2>
-    <p>Which Unreal part to use for each piece. The Python script builds the greybox; these are the steps after it.</p>
-    <div class="scroll"><table class="stack"><thead><tr><th>Map piece</th><th>Unreal Engine 5 part</th><th>Why</th></tr></thead><tbody id="ue"></tbody></table></div>
-    <p class="src">Sources: <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/python-api/class/EditorActorSubsystem">EditorActorSubsystem (Python)</a> ·
-      <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/python-api/class/GeometryScript_Primitives">GeometryScript Primitives</a> ·
-      <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/lumen-technical-details-in-unreal-engine">Lumen technical details</a> ·
-      <a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/actor-snapping-in-unreal-engine">Actor snapping</a> ·
-      <a href="https://www.unrealengine.com/news/unreal-engine-5-7-is-now-available">UE 5.7 news</a> ·
-      <a href="https://www.unrealengine.com/news/unreal-engine-5-8-is-now-available">UE 5.8 news</a></p>
-  </section>
-</main>
-<div id="toast" role="status"></div>
+<section class="band"><div class="wrap">
+  <h2>Blueprint, floor by floor</h2>
+  <p class="sub" style="margin:0 0 12px">Your reference image, cut into one picture per floor. The plans above follow it.</p>
+  <div class="refs">
+    <figure><img src="reference/1-basement.png" alt="Blueprint basement" loading="lazy"><figcaption>Basement −4 m: garage, electrical shaft, nuclear reactor</figcaption></figure>
+    <figure><img src="reference/2-ground.png" alt="Blueprint ground floor" loading="lazy"><figcaption>Ground 0 m: cinema, grand hall, vault, discussion room, kitchen</figcaption></figure>
+    <figure><img src="reference/3-upper.png" alt="Blueprint upper floor" loading="lazy"><figcaption>Upper +5 m: pool, gallery, comms, security</figcaption></figure>
+    <figure><img src="reference/4-terrace.png" alt="Blueprint terrace" loading="lazy"><figcaption>Terrace +10 m: helipad, entrances 1 and 2</figcaption></figure>
+    <figure><img src="reference/5-outside.png" alt="Blueprint outside area" loading="lazy"><figcaption>Outside: fountain courtyard, campfire, graves, railway</figcaption></figure>
+    <figure><img src="reference/0-exterior.png" alt="Blueprint exterior view" loading="lazy"><figcaption>Exterior: gothic mansion in snowy mountains</figcaption></figure>
+  </div>
+</div></section>
+
+<footer class="band"><div class="wrap">Units in metres. Source: <code>map/map-data.js</code>. After any change run <code>node map/build.js &amp;&amp; node map/tests/walk.js &amp;&amp; node map/tests/sightlines.js</code>.</div></footer>
+
 <script src="map-data.js"></script>
 <script src="map-2d.js"></script>
+<script>
+{
+  const { G, MAP, draw, MACHINE_NO, esc } = window.MansionPlan;
+  const $ = id => document.getElementById(id);
+  const LV = { '-1': 'Basement', 0: 'Ground', 1: 'Upper', 2: 'Terrace' };
+  const lvName = s => s.levels.map(l => LV[l]).join(' + ');
+  let level = 0;
+  const hash = { basement: -1, ground: 0, upper: 1, terrace: 2, grounds: 'site', valley: 'valley' };
+  const lv = v => v === 'site' || v === 'valley' ? v : +v;
+
+  function show(L, hi) {
+    level = L;
+    const { svg, view } = draw(L);
+    const el = $('svg');
+    el.setAttribute('viewBox', view.join(' '));
+    el.setAttribute('class', L === 'site' ? 'ground' : L === 'valley' ? 'valleyv' : '');
+    el.innerHTML = svg;
+    document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-pressed', String(lv(b.dataset.l) === L)));
+    const Ln = L === 'site' || L === 'valley' ? 0 : L;
+    const here = G.spaces.filter(s => s.levels.includes(Ln) && (s.kind === 'room' || s.kind === 'lobby'));
+    $('here').innerHTML = here.map(s => `<li class="row">${MACHINE_NO[s.id] ? `<span class="num">${MACHINE_NO[s.id]}</span>` : '<span class="num" style="background:var(--line)"></span>'}${esc(s.name)}</li>`).join('')
+      + (L === 'site' ? `<li class="row"><span class="num">${MACHINE_NO.OUT}</span>Outside (power box)</li>` : '');
+    if (hi) highlight(hi);
+    const name = Object.keys(hash).find(k => hash[k] === L);
+    if (location.hash !== '#' + name) history.replaceState(null, '', '#' + name);
+  }
+  function info(id) {
+    const s = G.byId[id]; if (!s) return;
+    $('info').innerHTML = `<h3>${esc(s.name)}</h3><p>${esc(lvName(s))}${s.kind === 'room' ? ' · machine ' + MACHINE_NO[s.id] : ''}</p>${s.note ? `<p style="margin-top:6px;color:var(--ink)">${esc(s.note)}</p>` : ''}`;
+  }
+  function highlight(id) {
+    document.querySelectorAll('#svg .hi').forEach(e => e.classList.remove('hi'));
+    document.querySelectorAll(`#svg [data-id="${id}"]`).forEach(e => e.classList.add('hi'));
+    info(id);
+  }
+  $('svg').addEventListener('pointerover', e => { const id = e.target.closest('[data-id]')?.dataset.id; if (id) info(id); });
+  $('svg').addEventListener('click', e => { const id = e.target.closest('[data-id]')?.dataset.id; if (id) highlight(id); });
+  document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => show(lv(b.dataset.l))));
+
+  const ROUTE = [
+    ['Lobby', 'Wait on the front porch until enough players join.', 0, 'ENTRY'],
+    ['Enter', 'Front door opens. 15 s later the demons are stung.', 0, 'HALL'],
+    ['Fix 6 of 10', 'Machines in 9 rooms and 1 outside.', 0, 'HALL'],
+    ['Reactor', 'Curved stair down (either side) to the basement hall, then the reactor hall.', -1, 'REACT'],
+    ['Call', 'Curved flight up, then to the Comms room.', 1, 'COMMS'],
+    ['Gates open', 'Terrace 1 (west passage) or 2 (east passage).', 1, 'TSW'],
+    ['Chopper', 'Board it on the helipad to escape.', 2, 'TER'],
+  ];
+  $('route').innerHTML = ROUTE.map(([t, d], i) => `<li tabindex="0" data-i="${i}"><b>${esc(t)}</b><span>${esc(d)}</span></li>`).join('');
+  $('route').addEventListener('click', e => { const li = e.target.closest('li'); if (!li) return; const r = ROUTE[+li.dataset.i]; show(r[2], r[3]); $('svg').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' }); });
+  $('route').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.target.click(); } });
+
+  $('machines').innerHTML = MAP.machines.map((m, i) => `<li class="row"><span class="num">${i + 1}</span>${esc(m.name)}<span class="chip">${m.room === 'OUT' ? 'Ground' : esc(LV[G.byId[m.room].levels[0]])}</span></li>`).join('');
+
+  const CHECKS = ['Rooms do not overlap; every door sits on a wall', 'Each room has its own doors; rooms open onto the hall or a lobby', 'Every space can be reached from the lobby', '10 machines, one per room, none on the terrace', '2 terrace entrances, far apart', 'Cinema: one door at ground level, one at basement level, none on the screen wall', 'Nothing floats', 'Stairs no steeper than 51%', 'Garage shutter blocks the way out'];
+  $('status').innerHTML = G.errors.length ? `<span class="bad">${G.errors.length} problem(s)</span>` : '<span class="ok">All layout checks pass.</span> Walk routes and sightlines are checked by check.js.';
+  $('checks').innerHTML = G.errors.length ? G.errors.map(e => `<li class="bad">${esc(e)}</li>`).join('') : CHECKS.map(c => `<li class="row"><span class="num">✓</span>${esc(c)}</li>`).join('');
+
+  const CONFIRM = [
+    'Front door; about 11 m in, 2 curved stairs go down; further in, with a 5 m gap, 2 curved flights go up.',
+    'Each wing: 2 rooms with a wide (5 m) passage between; every room has 2 doors.',
+    'Upper floor: same pattern around a solid upper hall; Gallery room in the north. No balcony.',
+    'Terrace stairs start from the upper passages (Security side, Lounge side).',
+    'Railway comes out of a tunnel in the north-east mountain to a platform east of the mansion. Back door north. Garage ramp west.',
+    'Cinema steps down from ground to basement: 21:9 screen at the low end, one door on each level. Kitchen, Lounge, Gallery room, Reactor hall, Boiler room have no machine.',
+  ];
+  $('confirm').innerHTML = CONFIRM.map((c, i) => `<li class="row"><span class="num" style="background:var(--accent)">${i + 1}</span>${esc(c)}</li>`).join('');
+
+  const fromHash = () => { const h = location.hash.slice(1); show(h in hash ? hash[h] : 0); };
+  addEventListener('hashchange', fromHash);
+  fromHash();
+  info('HALL');
+}
+</script>
 </body>
 </html>

@@ -1,184 +1,146 @@
 # Build plan
 
-Step-by-step order to build the game. Each phase is small enough for one agent to pick up.
-Rules for every phase:
-- Everything must be free: tools, assets, plugins, servers (design doc §14).
-- Read `docs/GAME-DESIGN.md` first.
-- Tick the boxes as you finish them.
-- Add a line to the design doc's change log.
+The order to build the game. Each task has an ID, so one line starts it: **`Do task 3.4`**.
 
-## Why this order (and not scenery → lighting → logic)
-- **Multiplayer first.** Adding networking late means rewriting most features, so movement, roles and replication come before art.
-- **Greybox first.** Gameplay is tested on the plain blockout. Heavy art slows every test, so it comes after the game is fun.
-- **Speed checks from day one.** Test on the MacBook Air M4 from the first playable build, so speed problems show up early.
+**How to do a task:**
+1. Read `CLAUDE.md`. Then read the design doc sections (GD §) the task names.
+2. Build it, and add its test (GD §15).
+3. Run all tests. A task is done only when they pass.
+4. Tick its box here, and add a dated line to the GD change log.
+
+**Rules for every task:**
+- Everything is free (GD §14).
+- The server runs the game rules (GD §13, Privacy).
+- Keep 60 fps on a MacBook Air M4, Medium preset (GD §18).
+
+## Why this order
+- **Multiplayer first.** Adding networking late means rewriting most features, so sessions and replication come before art.
+- **Greybox first.** Gameplay is tested on plain blocks. Art comes after the game is fun.
+- **Speed checks from day one.** Test on the MacBook Air M4 from the first playable build.
 
 ---
 
-## Tests (every phase)
-- Every new feature adds its test (see design doc §15).
-- A phase is done only when all tests pass.
-- Map: run `node map/build.js && node map/tests/walk.js && node map/tests/sightlines.js`.
-
 ## Phase 0: Setup
-- [ ] Do everything in `docs/SETUP.md` (Git LFS, disk space, plugins).
-- [ ] Create the Unreal project `unreal/NotMe.uproject`:
-  - UE 5.9, First Person template, C++ (so we can write C++ as well as Blueprints).
-- [ ] Turn on the plugins listed in `docs/SETUP.md`.
-- [ ] Add a project `.gitignore`. Check that `git lfs track` covers `.uasset` and `.umap`.
+- [ ] **0.1** Do everything in `docs/SETUP.md` (Git LFS, disk space, plugins).
+- [ ] **0.2** Create `unreal/NotMe.uproject`: UE 5.9, **Third Person** template, C++.
+- [ ] **0.3** Turn on the plugins in `docs/SETUP.md`.
+- [ ] **0.4** Add a project `.gitignore`. Check that `git lfs track` covers `.uasset` and `.umap`.
 
-**Done when:** the empty project opens and runs (Play in editor), and git shows LFS tracking.
+**Done when:** the empty project opens and runs, and git shows LFS tracking.
 
 ## Phase 1: Playable greybox
-- [ ] Run `node map/build.js`, then run `map/ue5/build_station.py` in the editor. Save the level as `/Game/Maps/Station`.
-- [ ] Import the mountains: `map/ue5/terrain_heightmap.png` as a Landscape, using the scale in the `.json` next to it.
-- [ ] **First-person character:**
-  - Walk and sprint. No jump (remove the jump input).
-  - Eye height 1.7 m.
-- [ ] Collision on every greybox piece. Add a Nav Mesh Bounds Volume.
-- [ ] **Speed baseline:** measure fps on the MacBook Air M4 and on an M4 Pro/Max. Use `stat unit` and Unreal Insights.
+Builds the final mansion map (`map/README.md`, steps under "Building it in Unreal").
+- [ ] **1.1** Run `node map/build.js`, then run `map/ue5/build_mansion.py` in the editor. Save the level as `/Game/Maps/Mansion`. Read: GD §3, `map/README.md`.
+- [ ] **1.2** Import `map/ue5/terrain_heightmap.png` as a Landscape (4 km square), using the scale and location in the `.json` next to it. Read: GD §16.
+- [ ] **1.3** Third-person character: camera on a spring arm behind the shoulder (about 4 m, pulls in at walls); walk 4.5 m/s, sprint 6.5 m/s, jump. Read: GD §1, §6.
+- [ ] **1.4** Collision on every greybox piece. Add a Nav Mesh Bounds Volume.
+- [ ] **1.5** Speed baseline: measure fps on the MacBook Air M4 and an M4 Pro/Max (`stat unit`, Unreal Insights). Write the numbers here.
+- [ ] **1.6** First engine tests in `unreal/Tests/`: wall clipping, fall-through, collision present, textures and materials, Map Check. Read: GD §15.
+- [ ] **1.7** Camera clipping test: the camera never ends up inside or behind walls. Read: GD §15.
 
-- [ ] **First Unreal test scripts** (`unreal/Tests/`):
-  - wall clipping;
-  - fall-through;
-  - collision present;
-  - textures and materials;
-  - Map Check.
-  - See design doc §15.
+**Done when:** all engine tests pass, every room can be walked, and the fps numbers are written here.
 
-**Done when:**
-- All Unreal tests pass.
-- You can walk every room on both floors: both stair arms, both Reactor ramps, the walkway to the Pool.
-- The fps numbers are written in this file.
+## Phase 2: Multiplayer, lobby, host settings
+- [ ] **2.1** Sessions: host, join, public or private. Start with LAN, then Epic Online Services. Read: GD §2.
+- [ ] **2.2** Lobby in the hallway passage outside the mansion; the doors open when enough players have joined. Read: GD §2, §5.
+- [ ] **2.3** Host settings: number of demons, max players, demon pick (host picks or random), vent uses for demons and engineers. Read: GD §2.
+- [ ] **2.4** Player picks an avatar (ready-made first, creator later) and a class. Read: GD §2, §6.
+- [ ] **2.5** Movement replicates. Fixed speeds for players and demons. Read: GD §6, §9.
+- [ ] **2.6** Game state on the server: role (player or demon), class, state (alive, chained, dead, escaped, left). Roles stay private. Read: GD §13.
+- [ ] **2.7** Test with 3 game windows ("Play as Listen Server") and on 2 Macs.
 
-## Phase 2: Multiplayer foundation
-- [ ] **Sessions:** host, join, lobby.
-  - Start with LAN or a local listen server.
-  - Then Epic Online Services (Online Subsystem EOS, free). A player hosts; no paid servers.
-- [ ] Movement replicates (the built-in Character movement does this).
-- [ ] **Game state:**
-  - Roles: Crew or Impostor. Assigned on the server, private to each player.
-  - States: alive, dead (ghost) or left.
-- [ ] Spawn everyone in the Main Hall.
-- [ ] Test with 2 or more game windows ("Play as Listen Server", 3 players) and on 2 Macs.
-
-**Done when:** 3 players see each other move, and each one sees only their own role.
+**Done when:** 3 players join a lobby, the host changes settings, everyone enters, and each player sees only their own role.
 
 ## Phase 3: Core loop
-- [ ] **Tasks framework:** solo, pair and whole-team tasks. One placeholder task of each type. Task progress bar.
-- [ ] **Kill:**
-  - Server-checked: in range, and the cooldown has passed.
-  - The animation plays only on the killer's and victim's screens.
-  - Everyone else sees only the body.
-- [ ] **Blood stain decal:** stays for the rest of the match. The janitor kit can clean it.
-- [ ] Report a body and call an emergency meeting. Everyone is moved to the Main Hall table.
-- [ ] **Meeting UI:**
-  - Discussion timer, then voting.
-  - Show the result, then eject the voted player.
-- [ ] **Graves:**
-  - The Graveyard starts empty.
-  - A grave with the player's name appears in the next free slot when someone dies, is voted out or leaves.
-- [ ] **Escape ending:**
-  - All tasks done → the door under the grand stair opens.
-  - Crew can escape. Impostors get a gun.
-- [ ] Win checks (see design doc §8).
+- [ ] **3.1** Sting: about 15 s after entering, the chosen players become demons, with the transform animation. Read: GD §5, §9.
+- [ ] **3.2** Match timer: 6 min from the transform, +1 min per fixed machine; at 0 with under 6 machines fixed, demons win. Read: GD §5.
+- [ ] **3.3** Machines: 10 fixed spots, press E to fix, shared progress bar with sub-sections, fix time from the player count and number of fixers. Read: GD §7.
+- [ ] **3.4** Space-bar check: a random pop-up; a miss makes a sound and highlights the player to demons for 2 s. Read: GD §7.
+- [ ] **3.5** Demon hit (50 HP), catch at 0 HP, chain to a wall (local animation). Read: GD §8.
+- [ ] **3.6** Rescue: hold E 5 s, back with 50 HP; death after 20 s; the body darkens and stays. Read: GD §8.
+- [ ] **3.7** Spectate mode for dead and escaped players. Read: GD §5, §8.
+- [ ] **3.8** Endgame: 6 machines → start the reactor (Electrical shaft) → call the chopper (Comms) → open both terrace doors → boarding ends that player's match. Read: GD §5.
+- [ ] **3.9** Match end and result screen: all escaped or dead, or the timer at 0. Read: GD §5.
 
-**Done when:** a full match with 4 players runs from lobby to win screen, with no crashes.
+**Done when:** a full 4-player match runs from the lobby to the result screen with no crashes, and all gameplay tests for this phase pass.
 
-## Phase 4: Player tools
-- [ ] **Phone camera:**
-  - A Scene Capture 2D renders to a render target. Save it as a small JPEG (about 512 px).
-  - Send it to the server, which stores the match's photos.
-- [ ] **Storyboard (meeting screen):**
-  - Pin photos, tag them (player, room, time), and draw links between them.
-  - Everyone sees the same board.
-- [ ] **Minimap side panel:**
-  - Use the map plan with a player marker, and switch floors automatically.
-  - Map coords: Unreal X = x × 100, Y = y × 100 (see `map/map-data.js`).
+## Phase 4: Player actions
+- [ ] **4.1** Jump and fall damage: none up to 4 m, then 10 HP per extra metre. Read: GD §6.
+- [ ] **4.2** Prop disguise: F on a hovered prop, max 15 s, cooldown 10 s, inside only. Read: GD §6.
+- [ ] **4.3** Door stun: a shut door stuns a demon for 2 s. Read: GD §6.
+- [ ] **4.4** Cold: body heat drops outside, then HP drains (2.5 min max); indoors and the campfire warm you. Read: GD §12.
+- [ ] **4.5** Classes: Engineer (vents), Mechanic (+20% fix speed), Scientist (sees cursed machines, +25% medkit). Read: GD §6.
+- [ ] **4.6** Pool: a water volume for swimming; swim, float, dive in, climb out by the steps; splashes (Niagara). Read: GD §6.
 
-**Done when:** a photo taken before a meeting can be pinned on the board and seen by all players.
+**Done when:** each action works in a 3-player session and has its test.
 
-## Phase 5: Systems
-- [ ] **Security cameras:**
-  - View screens in Security.
-  - Hack puzzles: a cipher puzzle, and a grid code-matching puzzle with a time limit.
-- [ ] **Vents:** hatches in a few rooms, a pick-exit screen, enter and exit animations.
-- [ ] **Items:**
-  - Vault lockers hold the items, with a pickup and a small inventory.
-  - Items: knife, janitor kit, graveyard kit, invisibility pill, speed pill, torch, camera trap, tracker.
-  - Use the Gameplay Abilities plugin for timed effects.
-- [ ] **Cinema:**
-  - Media Player, Media Texture and Media Sound show a looping video.
-  - The on/off switch is replicated, so everyone sees the same state.
-- [ ] **Pool:**
-  - A water volume (a Physics Volume set to "Water Volume") switches the character to swimming.
-  - Swim, float, dive in, and get out by the steps.
-  - Splash and ripple effects (Niagara). A water material.
+## Phase 5: Demon powers
+- [ ] **5.1** Death blow: an area hit that reveals props, pushes them back, deals 25 HP; cooldown 20 s. Read: GD §9.
+- [ ] **5.2** Shapeshift: look like a player for max 20 s; attacking ends it; cooldown 40 s. Read: GD §9.
+- [ ] **5.3** Curse machine: 50% repair speed until the next sub-section, plus one sound; cooldown 30 s. Read: GD §7, §9.
+- [ ] **5.4** Crows: 1 charge, refills every 15 s, lowers body heat by 25. Read: GD §9, §12.
+- [ ] **5.5** Lights off and curse switch (5 s fix). Read: GD §9, §11.
 
-**Done when:** each system works in a 3-player session.
+**Done when:** each power works in a 3-player session and has its test.
 
-## Phase 6: Layout updates (in `map/map-data.js`)
-- [ ] **Shape quality** (design doc §3):
-  - Add helpers: round corners (arc approximated by short segments), smooth corridor bends, Ramer–Douglas–Peucker simplify, minimum segment 0.5 m.
-  - Apply them to rooms and corridors.
-  - Add `map/tests/shapes.js`.
-- [ ] **Garage:** a new room between the Graveyard and the Cinema routes. Run all checks; keep sightlines blocked.
-- [ ] **Escape door:** under the grand stair (the empty space behind the arms) leads out.
-- [ ] **Vent network:** mark the vent spots and their links in the data.
-- [ ] **Graves:** about 15 grave slots instead of fixed graves.
-- [ ] Rebuild with `node map/build.js`, then re-run the Unreal script and update the 2D plans.
+## Phase 6: NM, shops, Vault safe room
+- [ ] **6.1** NM points: fix 10, rescue 20, kill 15, bring down 5. Shown on the HUD. Read: GD §10.
+- [ ] **6.2** Vault safe room: demons cannot harm anyone inside; 30 s limit per visit; 2 s safety after leaving. Read: GD §10.
+- [ ] **6.3** Player shop and items: flashlight, medkit, stone thrower, flash camera, vision spell, armour, invisibility pill. Use Gameplay Abilities for timed effects. Read: GD §10.
+- [ ] **6.4** Demon shop: speed boost, tracker. Read: GD §10.
 
-**Done when:** `node map/build.js` passes with no errors, and the walk tests pass.
+**Done when:** a player and a demon can each earn NM, buy every item and use it.
 
-## Phase 7: World and sky
-- [ ] **Landscape material:** rock, with snow and ice by height and slope plus random noise. Megascans rock, snow and ice.
-- [ ] **Sky:**
-  - Sky Atmosphere, Volumetric Clouds, Exponential Height Fog and a Sky Light.
-  - Two directional lights: sun and moon. Only one casts shadows at a time.
-- [ ] **Day–night controller:**
-  - The sun and the moon move on opposite arcs (Sun Position Calculator plugin, or our own).
-  - Set the length of one day.
-  - Weather states: clear or cloudy, with smooth blends.
-- [ ] **Railway:**
-  - A spline track from the mountains to near the station.
-  - Rusty wagons and old railway props.
+## Phase 7: Systems
+- [ ] **7.1** Lights: all off at start; one switch per room in the Electrical shaft; a room stays lit 3 min. Dim but readable in the dark. Read: GD §11, §18.
+- [ ] **7.2** Security room: live cameras for every room (Scene Capture 2D → Render Target); a 10 s door lock button. Read: GD §13.
+- [ ] **7.3** Discussion room: the projector shows goals and progress; the desk shows players left and where they are. Read: GD §13.
+- [ ] **7.4** Cinema: Media Player plays videos from a list; same state for everyone. Read: GD §13.
+- [ ] **7.5** Vents: hatches, a pick-exit screen; demons and engineers only, with the host's use limit. Read: GD §13.
+- [ ] **7.6** Phone camera: Scene Capture 2D → a small JPEG (about 512 px), sent to the server and kept for the team. Read: GD §6.
+
+**Done when:** each system works in a 3-player session and has its test.
+
+## Phase 8: Mansion map in Unreal
+- [x] **8.1** Mansion layout designed and approved: 2D plans, 3D view, Unreal data (2026-12-21). Read: GD §3, `map/README.md`.
+- [ ] **8.2** Curved stairs as spline meshes along the centre lines in `map/map-data.js`, with balustrades. Read: `map/README.md` (Art pass).
+- [ ] **8.3** Place the gameplay actors from `map/ue5/layout.json`: machines, vents, light switches, terrace gates, reactor core, chopper exit, Vault safe room, player start. Read: `map/README.md`.
+- [ ] **8.4** One Level Instance per floor (Basement, Ground, Upper, Terrace), plus Outside and Valley. Read: `map/README.md`.
+- [ ] **8.5** Tunnel portal and railway on the Landscape; the garage stair and ramp cut into it. Read: GD §16.
+
+**Done when:** every route in `map/tests/walk.js` can be walked in Unreal, and all engine tests pass.
+
+## Phase 9: World and sky
+- [ ] **9.1** Landscape material: rock, with snow and ice by height and slope plus random noise (Megascans). Read: GD §16.
+- [ ] **9.2** Sky: Sky Atmosphere, Volumetric Clouds, Exponential Height Fog, Sky Light; sun and moon lights, only one casting shadows at a time. Read: GD §16.
+- [ ] **9.3** Day–night controller: opposite sun and moon arcs, day length, clear or cloudy blends; matches start at dusk or night. Read: GD §16.
+- [ ] **9.4** Railway: a spline track from the mountains, rusty wagons and old props. Read: GD §16.
 
 **Done when:** a full day–night loop runs at the target fps on the MacBook Air M4 (Low preset).
 
-## Phase 8: Interiors (palace style)
-- [ ] **Modular kit:** walls, floors, columns, trims in marble, gold and stone, on a 50 cm grid. Replace the greybox room by room.
-- [ ] **Props:** rugs, mats, chandeliers, lamps, curtains, pots, royal furniture.
-- [ ] **Room themes** from design doc §4:
-  - Cinema: velvet and gold.
-  - Vault: stone and steel.
-  - Reactor: industrial.
-  - Garage: hypercar.
-- [ ] **Graveyard:** dead and leafless trees, bushes, falling-leaf effect (Niagara), grave models.
-- [ ] Log every asset in `docs/ASSETS.md`.
+## Phase 10: Interiors, avatars, demon
+- [ ] **10.1** Modular kit: walls, floors, columns, trims in marble, gold, stone and dark wood, on a 50 cm grid. Read: GD §17.
+- [ ] **10.2** Props, including the ones players can turn into. Read: GD §6, §17.
+- [ ] **10.3** Machine models (one look per room, same use). Read: GD §7.
+- [ ] **10.4** Player avatars (free sources) and the avatar creator. Read: GD §2, §19.
+- [ ] **10.5** Our own demon model with blades and chains, plus transform, hit, chain and death blow animations. Read: GD §9.
+- [ ] **10.6** Chopper and helipad; P1-style hypercar with no brand. Read: GD §19.
+- [ ] **10.7** Log every asset in `docs/ASSETS.md`.
 
-**Done when:** every room matches its row in design doc §4.
+**Done when:** every room is dressed and every asset is logged.
 
-## Phase 9: Lighting and performance
-- [ ] **Presets:**
-  - Lumen settings for each preset (Low, Medium, High, Epic).
-  - Low uses a cheaper mode without Lumen.
-- [ ] **Settings menu:**
-  - Preset, resolution scale, upscaler, frame cap, shadows, global illumination, reflections, textures, effects, view distance.
-  - Saved per player.
-- [ ] **Profiling:**
-  - Nanite for high-detail meshes. Streaming and HLOD for distant mountains.
-  - Check texture memory.
-- [ ] **Size check:** the packaged game is under 15 GB.
+## Phase 11: Lighting and performance
+- [ ] **11.1** Presets: Lumen settings per preset; Low uses a cheaper mode without Lumen. Read: GD §18.
+- [ ] **11.2** Settings menu: preset, resolution scale, upscaler, frame cap, shadows, GI, reflections, textures, effects, view distance. Saved per player. Read: GD §18.
+- [ ] **11.3** Darkness tuning: dim rooms dark but readable on every preset. Read: GD §11, §18.
+- [ ] **11.4** Profiling: Nanite, streaming and HLOD for distant mountains, texture memory.
+- [ ] **11.5** Size check: the packaged game is under 15 GB.
 
-**Done when:**
-- 60 fps or more on the MacBook Air M4 (Medium).
-- 120 fps on M4 Pro/Max (High).
+**Done when:** 60 fps or more on the MacBook Air M4 (Medium) and 120 fps on M4 Pro/Max (High).
 
-## Phase 10: Polish and ship
-- [ ] Audio: footsteps, ambience, water, kill, meeting alarm.
-- [ ] Menus, HUD, tutorial.
-- [ ] Playtests with real groups. Fix balance.
-- [ ] **Mac app:**
-  - Package the game.
-  - Ad-hoc sign it (free).
-  - Add a short "how to open" note, because macOS warns once without notarization.
-- [ ] **Release for free** on itch.io, or as a direct download.
+## Phase 12: Polish and ship
+- [ ] **12.1** Audio: footsteps, ambience, machine sounds, skill-check miss, demon, crows, chains, chopper.
+- [ ] **12.2** Menus, HUD (health, heat, timer, NM, machine progress), tutorial.
+- [ ] **12.3** Playtests with real groups. Tune every [tune] number in the GD.
+- [ ] **12.4** Mac app: package, ad-hoc sign (free), and add a short "how to open" note. Read: GD §14.
+- [ ] **12.5** Release for free on itch.io or as a direct download.
