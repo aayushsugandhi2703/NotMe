@@ -101,5 +101,13 @@ const man = readGLB(mansionFile), val = readGLB(valleyFile);
   else console.log(`Grounds in the model: OK (${want.length} new folders, ${steam.length} steam sockets, ${fire.length} fire lights, ${beacons.length} beacons, ${L.foliage.grass.length} grass clusters, ${L.foliage.trees.length} pines)`);
 }
 
+// painting placeholders for Unreal: listed in layout.json with size, yaw and shape; their canvases carry fit UVs
+{
+  const L = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'ue5', 'layout.json'), 'utf8'));
+  const P = L.paintings || [], canv = L.meshes.filter(m => m.painting);
+  if (!P.length || canv.length !== P.length || canv.some(m => m.uv !== 'fit') || P.some(p => !['portrait', 'landscape', 'square'].includes(p.shape))) fail(`painting placeholders: ${P.length} listed, ${canv.length} canvases`);
+  else console.log(`Paintings: OK (${P.length} placeholders listed for Unreal, canvases with 0-1 UVs)`);
+}
+
 console.log(failed ? `\n${failed} problem(s)` : '\nAll checks pass');
 process.exit(failed ? 1 : 0);

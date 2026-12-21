@@ -210,11 +210,13 @@ walk('path loop -> east gate -> station', [[125, 25], [140, 24], [150, 23.5], [1
   if (G.arches.length < 20) bad.push(`only ${G.arches.length} loggia arches`);
   if (!G.meshes.some(m => /Medallion|Trophy|Halberd/.test(m.name) && /Props\/(WP|EP|UWP|UEP)/.test(m.folder))) bad.push('no wall art in the passages');
   if (G.meshes.filter(m => /StatuePedestal/.test(m.name)).length < 10) bad.push('too few statues');
-  // wing rooms: 2 windows on the long side wall, 1 in the middle of the canted bay (north rooms north, south rooms south), both floors
-  ['DISC', 'VAULT', 'KITCH', 'POOL', 'SEC', 'COMMS', 'LNG'].forEach(id => {
-    const ws = G.windowHoles.filter(h => h.type === 'window' && h.host === id), north = M.centroid(G.byId[id].poly)[1] < 28;
-    const ext = north ? Math.min(...G.byId[id].poly.map(p => p[1])) : Math.max(...G.byId[id].poly.map(p => p[1]));
-    if (ws.length !== 3 || !ws.some(h => Math.abs(h.c[1] - ext) < 0.6) || ws.filter(h => Math.abs(h.u[0]) < 0.1).length !== 2) bad.push(`${id} does not have 2 side windows and 1 in its ${north ? 'north' : 'south'} bay`);
+  // wing rooms (v6 fix): ONE window on the outer west/east wall, TWO on the north/south side (beside the bay), both floors; Cinema windows outside only
+  ['CIN', 'DISC', 'VAULT', 'KITCH', 'POOL', 'SEC', 'COMMS', 'LNG'].forEach(id => {
+    const holes = G.windowHoles.filter(h => h.type === 'window' && h.host === id).map(h => ({ c: h.c, u: h.u, blind: false }));
+    const blinds = G.meshes.filter(m => m.blind && m.folder === 'Exterior/Windows').filter(m => G.windows.some(w => w.wall.A.id === id && Math.hypot(w.at[0] - m.pos[0], w.at[1] - m.pos[1]) < 0.4)).map(m => ({ c: m.pos, u: [Math.cos(m.yaw * Math.PI / 180), Math.sin(m.yaw * Math.PI / 180)], blind: true }));
+    const ws = holes.concat(blinds), side = ws.filter(h => Math.abs(h.u[0]) < 0.1), fb = ws.filter(h => Math.abs(h.u[1]) < 0.1);
+    if (ws.length !== 3 || side.length !== 1 || fb.length !== 2) bad.push(`${id}: ${ws.length} windows, ${side.length} on the side wall, ${fb.length} front/back (want 3 = 1 + 2)`);
+    if (id === 'CIN' && holes.length) bad.push('the Cinema has a real window opening (must be outside only)');
   });
   // nothing stands in the way from each upper passage, up the terrace stair, to the helipad (a 0.6 m wide body, 0.25-2.0 m above the feet)
   const skip = /Step|Runner|Nosing|Rod|Floor|Slab|Carpet|Rug|Stringer|Light|Sconce|Cable|ChairRail|Panel|Skirting/;
@@ -228,6 +230,54 @@ walk('path loop -> east gate -> station', [[125, 25], [140, 24], [150, 23.5], [1
   });
   if (bad.length) { failed++; console.log('v6.1 details:\n- ' + bad.slice(0, 10).join('\n- ')); }
   else console.log(`v6.1 details: OK (${Object.keys(per).length} rooms with windows, none over 3; terrace steps inside their walls; 21:9 screen; iron gates; cutaway levels right; wing rooms 2 side + 1 bay window; clear way up both terrace stairs to the helipad; ${G.arches.length} loggia arches; ${G.meshes.filter(m => /StatuePedestal/.test(m.name)).length} statues)`);
+}
+
+// v6 fix list checks
+{
+  const bad = [];
+  // 1. no ceiling slab or ceiling beam over a stair well (between its two floors)
+  G.spaces.filter(st => st.kind === 'stairs' && !st.inRoom && !st.outdoor && st.path).forEach(st => {
+    const lo = Math.min(st.h0, st.h1), hi = Math.max(st.h0, st.h1);
+    for (let k = 1; k < st.path.length - 1; k++) {
+      const p = st.path[k];
+      const slab = G.slabs.find(sl => sl.ceiling && sl.z0 > lo + 0.5 && sl.z0 < hi - 0.1 && M.inPoly(p, sl.poly) && !(sl.holes || []).some(h => M.inPoly(p, h)));
+      const beam = G.meshes.find(m => /^Ceilings\/(Beams|Pipes|Coffers)/.test(m.folder) && m.pos[2] > lo + 0.5 && m.pos[2] < hi - 0.1 && Math.abs(m.pos[0] - p[0]) < m.size[0] / 2 && Math.abs(m.pos[1] - p[1]) < m.size[1] / 2);
+      if (slab || beam) { bad.push(`${st.name}: ${slab ? 'the ' + slab.id + ' ceiling' : 'a ceiling beam'} covers the stair well at (${p})`); break; }
+    }
+  });
+  // 2. every chain spot has a wall behind its plate
+  (M.MAP.chainSpots || []).forEach(c => {
+    if (c.room === 'OUT') return;
+    const off = { N: [0, -0.6], S: [0, 0.6], E: [0.6, 0], W: [-0.6, 0] }[c.wall], q = [c.at[0] + off[0], c.at[1] + off[1]], z = G.floorAt(G.byId[c.room], c.at) + 1.5;
+    if (!G.pieces.some(w => w.type === 'wall' && w.z0 <= z && w.z1 >= z && segD(q[0], q[1], w.p0, w.p1) < 0.15)) bad.push(`chain spot in ${c.room} at (${c.at}) has no wall behind it`);
+  });
+  // 3. nothing on a wall overlaps anything else on the same face
+  const W = G.wallItems; let overlaps = 0, ex = '';
+  for (let i = 0; i < W.length; i++) for (let j = i + 1; j < W.length; j++) {
+    const a = W[i], b = W[j]; if (a.kind === 'door' && b.kind === 'door' || a.kind === 'window' && b.kind === 'window') continue;
+    const d = [b.at[0] - a.at[0], b.at[1] - a.at[1]], dotu = a.u[0] * b.u[0] + a.u[1] * b.u[1], same = Math.abs(dotu) > 0.9 && a.n[0] * b.n[0] + a.n[1] * b.n[1] > 0.5 && Math.abs(a.u[0] * d[1] - a.u[1] * d[0]) < 0.45;
+    if (same && Math.abs(a.u[0] * d[0] + a.u[1] * d[1]) < a.hw + b.hw - 0.02 && a.z0 < b.z1 - 0.05 && a.z1 > b.z0 + 0.05 && !(a.kind === 'pilaster' && b.kind === 'pilaster')) { overlaps++; ex = ex || `${a.kind}/${b.kind} at (${a.at.map(v => v.toFixed(1))})`; }
+  }
+  if (overlaps) bad.push(`${overlaps} wall items overlap, e.g. ${ex}`);
+  // 4. sloped rooms and rooms over the basement have their outer wall behind the stone base (no see-through gaps)
+  let gaps = 0;
+  G.exterior.filter(e => e.level === 0 && !e.arcade && (e.A.slope ? Math.min(e.A.slope.h0, e.A.slope.h1) : e.A.floor) < 1 && e.A.levels.includes(-1)).forEach(e => { for (let t = 0.1; t < e.L; t += 0.5) { const p = [e.p0[0] + e.u[0] * t, e.p0[1] + e.u[1] * t]; if (!G.pieces.some(w => w.type === 'wall' && w.z0 <= 0.8 && w.z1 >= 0.8 && segD(p[0], p[1], w.p0, w.p1) < 0.12)) gaps++; } });
+  if (gaps) bad.push(`${gaps} gaps in outer walls behind the stone base`);
+  // 5. painting placeholders: proper frame + canvas with fit UVs, all listed for Unreal
+  const canv = G.meshes.filter(m => m.name.includes('_Canvas')), fit = canv.filter(m => m.uv === 'fit');
+  if (!canv.length || fit.length !== canv.length || G.paintings.length !== canv.length) bad.push(`paintings: ${canv.length} canvases, ${fit.length} with fit UVs, ${G.paintings.length} listed`);
+  if (G.meshes.some(m => /_Frame\d/.test(m.name))) bad.push('an old solid painting slab is still there');
+  // 6. the track: one smooth bed, at most 2% grade, pieces meet end to end, the ground stays under it
+  const B = G.railBed; let mg = 0; for (let k = 1; k < B.z.length; k++) mg = Math.max(mg, Math.abs(B.z[k] - B.z[k - 1]) / B.step);
+  if (mg > 0.02 + 1e-6) bad.push(`track grade ${(mg * 100).toFixed(1)}% (max 2%)`);
+  const J = G.railJoints.filter(j => j.tag === ''); for (let i = 0; i + 1 < J.length; i++) if (Math.abs(J[i].z1 - J[i + 1].z0) > 0.02) { bad.push(`track pieces ${i} and ${i + 1} step ${(J[i + 1].z0 - J[i].z1).toFixed(2)} m`); break; }
+  let poke = 0; for (let d = 0; d < B.total; d += 1) { const p = B.at(d).p; if (M.terrainHeight(p[0], p[1]) > B.zAt(d) + 0.05) poke++; }
+  if (poke) bad.push(`the ground pokes through the track bed at ${poke} points`);
+  // 7. curved joins: where a side path meets or crosses another path or the plaza, its corners are rounded (curved paving patches)
+  const fil = M.SITE.pathFillets || [];
+  if (fil.length < 16 || fil.some(f => f.length < 8 || M.area(f) < 0.3)) bad.push(`path joins: ${fil.length} curved patches (expected at least 16, all with a curved edge)`);
+  if (bad.length) { failed++; console.log('v6 fixes:\n- ' + bad.join('\n- ')); }
+  else console.log(`v6 fixes: OK (stair wells open, chain spots on walls, ${W.length} wall items with no overlap, no base gaps, ${canv.length} painting placeholders with fit UVs, track grade ${(mg * 100).toFixed(1)}%, pieces meet, ground under the bed, ${fil.length} curved path joins)`);
 }
 
 console.log(failed ? `\n${failed} problem(s)` : '\nAll checks pass');

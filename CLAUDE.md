@@ -20,7 +20,9 @@
   - Every component gets raised detail (extrusions) and box UVs; doors, vents and switches stay separate hinged parts.
   - Each room is entered only by its own doors.
   - No end-to-end sightlines.
-  - At most 3 windows per room, inside and out. Wing rooms: 2 on the long side wall, 1 in the middle of the bay (both floors).
+  - At most 3 windows per room, inside and out. Wing rooms: 1 on the outer side wall, 2 flanking the bay on the north/south side (both floors). Cinema windows are outside only.
+  - Nothing overlaps on a wall face: paintings, clocks, sconces, pilasters, windows and door zones each need clear wall (the wall register in `map-data.js`).
+  - Paths meet with curved joins, never pointy corners.
   - Nothing blocks the way to the terrace: stair mouths, stairs and the way to the helipad stay clear (terrace gates stand folded open).
   - Nothing floats.
   - Open areas get only a low edge.
