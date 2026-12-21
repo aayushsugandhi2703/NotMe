@@ -289,6 +289,8 @@
     switchRooms: ['HALL', 'CIN', 'DISC', 'VAULT', 'KITCH', 'UH', 'GALL', 'POOL', 'SEC', 'COMMS', 'LNG', 'GAR', 'ELEC', 'REACT', 'BOIL'],
     lobbyStart: { at: [36, 42], yaw: 0 },
     helipad: { at: [36, 15], r: 10 },
+    // one-way laundry chute: drop through a hatch in the upper hall, land in the boiler room
+    chutes: [{ name: 'Laundry chute', from: { room: 'UH', at: [48.5, 16] }, to: { room: 'BOIL', at: [48.5, 16], land: [47, 15] } }],
   };
 
   // ============================================================
@@ -739,7 +741,7 @@
     cyl('Reactor_Core', 'Props/Reactor', [36, 6.5], -4, 4.4, 3.0, 'reactor', -1);
     [-3.4, -2.6, -1.8].forEach((z, k) => cyl(`Reactor_Ring${k}`, 'Props/Reactor', [36, 6.5], z, 5.4, 0.2, 'metal', -1));
     [[26, 5], [46, 5]].forEach(([x, y], i) => box(`Reactor_Console${i}`, 'Props/Reactor', [x, y], -4, [3, 1, 1.1], 0, 'console', -1, 0.8));
-    [[42.5, 16], [48, 16]].forEach(([x, y], i) => cyl(`Boiler_Tank${i}`, 'Props/Boiler', [x, y], -4, 2, 3.0, 'metal', -1, 1.1));
+    [[42.5, 16.9], [42.5, 13.1]].forEach(([x, y], i) => cyl(`Boiler_Tank${i}`, 'Props/Boiler', [x, y], -4, 1.6, 3.0, 'metal', -1, 0.8));
     box('Boiler_Furnace', 'Props/Boiler', [45.5, 16.8], -4, [2, 1.2, 2.4], 0, 'panel', -1, 0.8);
     const car = (tag, c, mat) => {
       box(`Car${tag}_Body`, 'Props/Garage', c, -4 + 0.25, [2.0, 4.6, 0.7], 0, mat, -1, 1.6);
@@ -762,6 +764,16 @@
       C([h[0], h[1] - 5], 2.2, 10, 12.5);
       cyl('Terrace_Mast', 'Props/Terrace', [66, 6], 10, 0.25, 6, 'metal', 2, 0.3);
     }
+    // laundry chute (one way down): hatch in the upper hall floor, a shaft through the hall, a mouth in the boiler room
+    (def.chutes || []).forEach((c, i) => {
+      const a = c.from.at, b = c.to.at, top = floorAt(byId[c.from.room], a), bot = floorAt(byId[c.to.room], b);
+      box(`Chute${i}_Hatch`, 'Props/Chute', a, top, [1.4, 1.4, 0.05], 0, 'vent', 1);
+      box(`Chute${i}_HatchRim`, 'Props/Chute', a, top, [1.8, 1.8, 0.03], 0, 'metal', 1);
+      box(`Chute${i}_Shaft`, 'Props/Chute', a, 0, [1.6, 1.6, top - 0.2], 0, 'darkwood', 0, 0.85);
+      box(`Chute${i}_Mouth`, 'Props/Chute', b, bot, [1.6, 1.6, 1.2], 0, 'metal', -1);
+      box(`Chute${i}_Bin`, 'Props/Chute', c.to.land, bot, [1.2, 1.0, 0.5], 0, 'fabric', -1);
+    });
+
     // machines, vents
     (def.machines || []).forEach(m => {
       const [x, y, z] = P3(m.room, m.at), lv = lvOf(m.room);
@@ -955,6 +967,10 @@
     const up = sp.filter(s => s.kind === 'stairs' && adj.TER && adj.TER.has(s.id));
     if (up.length !== 2) errors.push(`terrace needs 2 separate entrances, has ${up.length}`);
     else if (len(sub(up[0].from, up[1].from)) < 15) errors.push('the two terrace entrances are too close');
+    (def.chutes || []).forEach(c => {
+      if (!inside(byId[c.from.room], c.from.at)) errors.push(`${c.name}: hatch is not inside ${c.from.room}`);
+      if (!inside(byId[c.to.room], c.to.land)) errors.push(`${c.name}: landing is not inside ${c.to.room}`);
+    });
     // cinema: no door on the screen wall (east, x = 22); one door at ground level and one at basement level
     (doorsOf.CIN || []).forEach(o => { if (Math.abs(o.at[0] - 22) < 0.05) errors.push('cinema door on the screen wall'); });
     if (!(doorsOf.CIN || []).some(o => o.level === 0) || !(doorsOf.CIN || []).some(o => o.level === -1)) errors.push('cinema needs one door at ground level and one at basement level');

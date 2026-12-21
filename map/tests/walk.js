@@ -42,7 +42,8 @@ walk('porch -> front door -> east curved flight -> upper hall -> east passage ->
 walk('front door -> west curved stair down -> basement hall -> reactor hall',
   [[36, 42], [36, 35], [25.5, 27], [25.5, 25.5], [25.5, 25], [25.92, 22.9], [27.11, 21.11], [28.9, 19.92], [31, 19.5], [32, 19.5], [35, 19.5], [36, 14], [36, 11], [33, 10]]);
 walk('front door -> east curved stair down -> basement hall -> boiler room',
-  [[36, 42], [36, 35], [46.5, 27], [46.5, 25.5], [46.5, 25], [46.08, 22.9], [44.89, 21.11], [43.1, 19.92], [41, 19.5], [40, 19.5], [37, 19.5], [37, 15], [41, 15], [44.5, 13.6]]);
+  [[36, 42], [36, 35], [46.5, 27], [46.5, 25.5], [46.5, 25], [46.08, 22.9], [44.89, 21.11], [43.1, 19.92], [41, 19.5], [40, 19.5], [37, 19.5], [37, 15], [41, 15], [45.5, 15]]);
+walk('laundry chute landing (one way from the upper hall) -> out of the boiler room', [[47, 15, -4], [44, 15], [41, 15], [37, 15], [36, 19]]);
 walk('basement hall -> electrical shaft', [[35, 22, -4], [35, 15], [31, 15], [27, 14]]);
 walk('basement -> cinema lower door -> up the seats -> cinema upper door -> west passage',
   [[35, 28, -4], [26, 28], [23, 28], [23, 18.5], [19, 18.5], [19, 16.5], [19, 14], [19, 9], [5, 9], [4.5, 13], [4.5, 16.5], [4.5, 18.5]]);

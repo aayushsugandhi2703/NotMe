@@ -48,17 +48,19 @@ Builds the final mansion map (`map/README.md`, steps under "Building it in Unrea
 - [ ] **2.5** Movement replicates. Fixed speeds for players and demons. Read: GD §6, §9.
 - [ ] **2.6** Game state on the server: role (player or demon), class, state (alive, chained, dead, escaped, left). Roles stay private. Read: GD §13.
 - [ ] **2.7** Test with 3 game windows ("Play as Listen Server") and on 2 Macs.
+- [ ] **2.8** Proximity voice: EOS voice, volume by distance (silent beyond about 30 m), Grand Hall reverb; kill and chain sounds reach everyone; ghosts talk only to ghosts. Read: GD §13.
 
 **Done when:** 3 players join a lobby, the host changes settings, everyone enters, and each player sees only their own role.
 
 ## Phase 3: Core loop
 - [ ] **3.1** Sting: about 15 s after entering, the chosen players become demons, with the transform animation. Read: GD §5, §9.
-- [ ] **3.2** Match timer: 6 min from the transform, +1 min per fixed machine; at 0 with under 6 machines fixed, demons win. Read: GD §5.
+- [ ] **3.2** Match timer: 6 min from the transform, +1 min per fixed machine; at 0 with under 6 machines fixed, demons win. After 6 machines: pause it and start a 2-minute escape countdown. Read: GD §5.
 - [ ] **3.3** Machines: 10 fixed spots, press E to fix, shared progress bar with sub-sections, fix time from the player count and number of fixers. Read: GD §7.
 - [ ] **3.4** Space-bar check: a random pop-up; a miss makes a sound and highlights the player to demons for 2 s. Read: GD §7.
 - [ ] **3.5** Demon hit (50 HP), catch at 0 HP, chain to a wall (local animation). Read: GD §8.
 - [ ] **3.6** Rescue: hold E 5 s, back with 50 HP; death after 20 s; the body darkens and stays. Read: GD §8.
 - [ ] **3.7** Spectate mode for dead and escaped players. Read: GD §5, §8.
+- [ ] **3.10** Ghost actions: dead and escaped players flicker lights or haunt props (noise), once every 20 s. Read: GD §8.
 - [ ] **3.8** Endgame: 6 machines → start the reactor (Electrical shaft) → call the chopper (Comms) → open both terrace doors → boarding ends that player's match. Read: GD §5.
 - [ ] **3.9** Match end and result screen: all escaped or dead, or the timer at 0. Read: GD §5.
 
@@ -66,7 +68,7 @@ Builds the final mansion map (`map/README.md`, steps under "Building it in Unrea
 
 ## Phase 4: Player actions
 - [ ] **4.1** Jump and fall damage: none up to 4 m, then 10 HP per extra metre. Read: GD §6.
-- [ ] **4.2** Prop disguise: F on a hovered prop, max 15 s, cooldown 10 s, inside only. Read: GD §6.
+- [ ] **4.2** Prop disguise: F on a hovered prop; move and double jump as the prop; after 15 s a noise plus a 2 s position ping to demons, every 10 s; cooldown 10 s; inside only. Read: GD §6.
 - [ ] **4.3** Door stun: a shut door stuns a demon for 2 s. Read: GD §6.
 - [ ] **4.4** Cold: body heat drops outside, then HP drains (2.5 min max); indoors and the campfire warm you. Read: GD §12.
 - [ ] **4.5** Classes: Engineer (vents), Mechanic (+20% fix speed), Scientist (sees cursed machines, +25% medkit). Read: GD §6.
@@ -97,7 +99,7 @@ Builds the final mansion map (`map/README.md`, steps under "Building it in Unrea
 - [ ] **7.3** Discussion room: the projector shows goals and progress; the desk shows players left and where they are. Read: GD §13.
 - [ ] **7.4** Cinema: Media Player plays videos from a list; same state for everyone. Read: GD §13.
 - [ ] **7.5** Vents: hatches, a pick-exit screen; demons and engineers only, with the host's use limit. Read: GD §13.
-- [ ] **7.6** Phone camera: Scene Capture 2D → a small JPEG (about 512 px), sent to the server and kept for the team. Read: GD §6.
+- [ ] **7.6** Phone camera: Scene Capture 2D → a small JPEG (about 512 px), sent to the server and kept for the team. Players can project a photo on the Discussion room or Cinema screen. Read: GD §6, §13.
 
 **Done when:** each system works in a 3-player session and has its test.
 
@@ -107,6 +109,7 @@ Builds the final mansion map (`map/README.md`, steps under "Building it in Unrea
 - [ ] **8.3** Place the gameplay actors from `map/ue5/layout.json`: machines, vents, light switches, terrace gates, reactor core, chopper exit, Vault safe room, player start. Read: `map/README.md`.
 - [ ] **8.4** One Level Instance per floor (Basement, Ground, Upper, Terrace), plus Outside and Valley. Read: `map/README.md`.
 - [ ] **8.5** Tunnel portal and railway on the Landscape; the garage stair and ramp cut into it. Read: GD §16.
+- [ ] **8.6** Laundry chute: hatch in the upper hall, one-way drop to the Boiler room (positions in `map/map-data.js` → `chutes`). Read: GD §3, §13.
 
 **Done when:** every route in `map/tests/walk.js` can be walked in Unreal, and all engine tests pass.
 
@@ -126,6 +129,7 @@ Builds the final mansion map (`map/README.md`, steps under "Building it in Unrea
 - [ ] **10.5** Our own demon model with blades and chains, plus transform, hit, chain and death blow animations. Read: GD §9.
 - [ ] **10.6** Chopper and helipad; P1-style hypercar with no brand. Read: GD §19.
 - [ ] **10.7** Log every asset in `docs/ASSETS.md`.
+- [ ] **10.8** Decayed look: dust sheets over furniture, cracked marble, vines, broken busts and crates. Read: GD §17.
 
 **Done when:** every room is dressed and every asset is logged.
 

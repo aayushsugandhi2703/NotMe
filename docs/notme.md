@@ -1,0 +1,260 @@
+# NotMe: the whole game in one doc
+
+A short, plain guide to everything about NotMe. The full rules live in `docs/GAME-DESIGN.md`, and the full map guide in `map/README.md`.
+Numbers marked *(tune)* are starting values; they will change after playtests.
+
+---
+
+## 1. The game in a minute
+- **What:** a third-person horror survival game for 4–15 players.
+- **Story:** players are trapped in a dark mansion in a snowy mountain valley. A few of them are secretly turned into **demons**.
+- **Players win** by fixing machines, starting the reactor, calling a chopper and escaping from the roof.
+- **Demons win** by catching everyone, or by running out the clock.
+- **Hiding:** players can turn into props (a vase, a bucket…) to hide.
+- **Genre:** like Propnight, but our own design: our own characters, map and art.
+
+| Quick facts | |
+|---|---|
+| View | Third person: the camera sits behind your shoulder |
+| Players | 4–15 per match, 1–3 of them demons |
+| Engine | Unreal Engine 5.9 |
+| Platform | Mac (M4 or newer) |
+| Speed target | 60 fps on a MacBook Air M4, 120 fps on M4 Pro/Max |
+| Size | About 8–12 GB (limit 15 GB) |
+| Cost | $0: only free tools, assets and servers |
+
+---
+
+## 2. How a match works
+1. **Lobby:** everyone waits on the front porch until enough players join.
+2. **Enter:** the front door opens. All lights inside are off.
+3. **The sting:** about 15 s later, the chosen players are stung and turn into demons. Until then, nobody knows who they are.
+4. **The clock:**
+   - It starts at **6 min**.
+   - Each fixed machine adds **+1 min**.
+   - If it hits 0 before 6 machines are fixed, the **demons win**.
+5. **Fix machines:** there are 10. Fixing any **6** unlocks the final mission.
+6. **Start the reactor** in the basement.
+7. **Call the chopper** from the Comms room. This opens the gates to the roof.
+8. **Escape countdown:** once 6 machines are fixed, the main clock pauses and a **2-minute** countdown starts *(tune)*. Start the reactor, call the chopper and get on board before it hits 0. Anyone left behind is lost.
+9. **Escape:** board the chopper on the roof. You are safe, and you watch the rest of the match.
+10. **End:** when everyone has escaped or died, or when a clock runs out.
+
+---
+
+## 3. Lobby and host settings
+- The host creates the match and makes it **public** or **private**.
+- **The host sets:**
+  - the number of demons (1–3);
+  - the max number of players (4–15);
+  - who becomes a demon (picked by the host, or random);
+  - how many times demons and engineers may use vents.
+- **Each player picks:** an avatar (ready-made, or their own) and a class.
+- **Speeds are fixed.** Nobody can change them.
+- A player who leaves mid-match counts as dead.
+
+---
+
+## 4. Playing as a survivor
+- **Health:** 100 HP. Armour adds a 50 HP shield.
+- **Speed:** walk 4.5 m/s, sprint 6.5 m/s.
+- **Jumping:** allowed anywhere. Falls over 4 m cost 10 HP per extra metre *(tune)*.
+- **Hide as a prop:** look at an object and press **F**.
+  - As a prop you can **move anywhere** and **double jump**.
+  - **Don't stay too long:** after **15 s**, your prop makes a noise and demons see where you are for 2 s. This repeats every 10 s until you turn back *(tune)*.
+  - Then a 10 s wait before you can hide again *(tune)*.
+  - Inside only: there are no props outside (but you may walk out as one).
+- **Stun a demon:** shut a door in its face. It is stunned for 2 s.
+- **Swim** in the indoor Pool.
+- **Phone camera:** take photos, for example to catch a demon in disguise. Project a photo on the Discussion room or Cinema screen as evidence.
+
+| Class | Perk |
+|---|---|
+| Engineer | Can use vents |
+| Mechanic | Fixes machines 20% faster *(tune)* |
+| Scientist | Sees cursed machines; medkits heal 25% more *(tune)* |
+
+| Key | Does |
+|---|---|
+| W A S D, Shift | Move, sprint |
+| E | Fix a machine, rescue a player |
+| Space | Hit the fixing check; jump (double jump as a prop) |
+| E (on the chute hatch) | Drop down the laundry chute |
+| F | Turn into a prop and back |
+
+---
+
+## 5. Fixing machines
+- **10 machines**, at fixed spots: 9 in rooms and 1 outside. All are on in every match, and everyone sees the same progress.
+- **Hold E** to fix.
+  - Alone, one takes 30 s (4 players in the match) up to 60 s (15 players).
+  - More fixers means faster.
+- **Progress stays:** you can run away and come back later.
+- **Space-bar check:** a pop-up appears now and then.
+  - Hit it in time: nothing happens.
+  - Miss: the machine makes a loud noise, and demons see you for 2 s.
+- **Reward:** each helper gets 10 points.
+
+---
+
+## 6. Caught and rescued
+- A demon hit takes **50 HP**. At 0 HP you are caught.
+- The demon **chains** you to a wall. Only you and the demon see that animation.
+- A teammate holds **E for 5 s** to free you. You come back with 50 HP, and they get 20 points.
+- No rescue within **20 s**: you die. Your dark body stays on the wall, and you watch the rest of the match.
+- **As a ghost** (dead or escaped): flicker a room's lights or make a prop rattle, once every 20 s *(tune)*. Help survivors, or prank them. Ghosts can't hurt anyone and only talk to other ghosts.
+
+---
+
+## 7. Playing as a demon
+- **Look:** our own demon, with blades and chains.
+- **Speed:** 7.0 m/s, a little faster than survivors.
+
+| Power | What it does | Limit |
+|---|---|---|
+| Hit | 50 HP | – |
+| Death blow | Hits everyone nearby, knocks props out of disguise, 25 HP | Every 20 s |
+| Shapeshift | Look like a survivor | Up to 20 s; attacking ends it |
+| Curse a machine | Slower repair, plus one loud noise | Every 30 s |
+| Lights off | Turn a room dark at its switch, and curse the switch | – |
+| Crows | Lower a survivor's body heat | 1 charge, refills every 15 s |
+| Vents | Travel between hatches | Host's limit |
+
+- **Points:** 15 per kill, 5 per catch.
+
+---
+
+## 8. Points (NM) and shops
+- **Earn:** fix a machine 10, rescue 20; as a demon, kill 15, catch 5.
+- **Shop and safe room:** both shops are in the **Vault**.
+  - Demons cannot hurt anyone inside.
+  - You are safe for 30 s per visit, plus 2 s after you leave.
+
+| Survivor item | Effect | Cost |
+|---|---|---|
+| Flashlight | Light cone | 10 |
+| Medkit | +50 HP | 15 |
+| Stone thrower | Freezes a demon for 2 s | 15 |
+| Flash camera | Blinds a demon for 2 s | 20 |
+| Vision spell | See in the dark for 10 s | 20 |
+| Armour | +50 HP shield | 25 |
+| Invisibility pill | Invisible for 10 s | 30 |
+
+| Demon item | Effect | Cost |
+|---|---|---|
+| Speed boost | +15% speed for 10 s | 15 |
+| Tracker | See one survivor for 6 s, even as a prop | 20 |
+
+---
+
+## 9. Darkness and cold
+- **Dark start:** all lights are off at first.
+  - Each room has a switch in the basement Electrical shaft. A switch lights its room for **3 min**.
+  - Demons can switch rooms off again.
+- **In the dark:** you can still see, dimly. More light means you see further.
+- **Cold:** outside you lose body heat. After **2.5 min** at most, you die. Go indoors or stand by the campfire to warm up.
+
+---
+
+## 10. Room features
+- **Security room:** cameras of every room, and a button that locks a room's door for 10 s.
+- **Discussion room:** a projector shows the goals and progress; a desk shows how many players are left and where.
+- **Cinema:** plays videos on a big 21:9 screen.
+- **Vents:** hidden hatches between rooms, for demons and engineers only.
+- **Laundry chute:** a hatch in the upper hall drops you straight to the Boiler room. One way only: a risky escape when chased.
+- **Proximity voice chat:**
+  - You hear people near you, and they fade with distance (silent beyond about 30 m).
+  - The Grand Hall echoes.
+  - A scream and chain sound when someone is caught or killed reaches **everyone**, however far away.
+
+---
+
+## 11. The mansion
+A wide, gothic mansion facing south, about 72 × 36 m, with four levels.
+
+| Level | Height | Spaces |
+|---|---|---|
+| Basement | −4 m | Basement hall, Garage, Electrical shaft, Reactor hall, Boiler room, the bottom of the Cinema |
+| Ground | 0 m | Grand Hall, Cinema, Discussion room, Vault, Kitchen, front porch |
+| Upper | +5 m | Upper hall, Pool, Security, Comms, Lounge, Gallery room |
+| Roof terrace | +10 m | Helipad and chopper |
+
+**Getting around**
+- **Front door:** about 11 m inside, two curved stairs go **down**, one on each side. They meet in the basement hall.
+- **Further in**, with a 5 m gap, two curved flights go **up**, one to each side.
+- **Wings:** each has two rooms with a wide **5 m passage** between them. Every room has **2 doors**.
+- **Cinema:** its seats step down from the ground floor to the basement. It has one door on each level.
+- **Roof:** two stairs, one from each upper passage, each with a gate. That way one demon can't block both.
+- **Shortcut:** the laundry chute, one way from the upper hall down to the Boiler room.
+- **Ways out:** the front porch, the back door, and the garage stair to the yard. The garage's big shutter is stuck half-closed.
+
+| Room | Level | What's there | Machine |
+|---|---|---|---|
+| Grand Hall | Ground | Curved stairs, chandelier, statues | Yes |
+| Cinema | Basement–ground | Stepped seats, 21:9 screen | Yes |
+| Discussion room | Ground | Projector, player desk | Yes |
+| Vault | Ground | Round vault door, both shops, safe room | Yes |
+| Kitchen | Ground | Counters, pots, buckets to hide as | No |
+| Upper hall | Upper | Chandelier | No |
+| Gallery room | Upper | Paintings, busts | No |
+| Pool | Upper | Indoor pool, glass roof | Yes |
+| Security room | Upper | Camera wall, door-lock button | Yes |
+| Comms room | Upper | Radio to call the chopper | Yes |
+| Lounge | Upper | Sofas, books | No |
+| Garage | Basement | Two cars (one supercar), 2 exits | Yes |
+| Electrical shaft | Basement | Light switch for every room | Yes |
+| Reactor hall | Basement | The reactor (final mission) | No |
+| Boiler room | Basement | Tanks, furnace | No |
+| Outside | Grounds | Power box | Yes |
+
+---
+
+## 12. Outside, the valley and the mountains
+- **Grounds:**
+  - A front courtyard with a fountain and a gate.
+  - A campfire to the west, and a fenced graveyard to the south-east.
+  - Snowy pines, patches of knee-high grass, and a stone path around the mansion.
+- **Valley:** snowy, about 340 m across. Low wooded hills sit nearby.
+- **Mountains:** ranges in every direction, taller the further away (up to about 520 m).
+  - The far peaks are icy; the middle ones have patchy snow.
+  - One big icy peak stands about 1 km away.
+  - From the roof you see layers of mountains.
+- **Railway:** comes out of a stone tunnel in a hill, crosses the valley, and stops at a platform beside the mansion, with three rusty wagons.
+
+---
+
+## 13. Look and mood
+- **Outside:**
+  - A gothic stone mansion with lit windows and slate roofs.
+  - Four corner towers with spires, and a spire over the porch.
+- **Inside:** marble, gold, red velvet and dark wood. The basement is concrete and pipes, with a blue-glowing reactor.
+- **Condition:** partly decayed and abandoned. Dust sheets over furniture, cracked marble, vines creeping in. Broken busts and buckets make hiding as a prop feel natural.
+- **Mood:** dark and scary. Most light comes from room lights, flashlights, the campfire and the windows.
+
+---
+
+## 14. How it's built
+- **Rules run on the server**: one player hosts, with free online play through Epic Online Services. Roles stay private.
+- **Camera:** third person, on a spring arm. It pulls in when a wall is behind you.
+- **Graphics:** Low to Epic presets. Lumen lighting on High and Epic. Everything uses live lighting.
+- **Size:** the target is about 8–12 GB. To stay under 15 GB: 2K textures by default, 4K only on key items, and unused assets deleted.
+- **Free only:** free Fab/Megascans assets and Poly Haven. Every asset is logged in `docs/ASSETS.md`.
+
+---
+
+## 15. Where things are
+| File | What |
+|---|---|
+| `docs/GAME-DESIGN.md` | Full game rules |
+| `docs/BUILD-PLAN.md` | Build steps. Start any task with `Do task X.Y` |
+| `map/README.md` | Full map guide: room sizes, routes, Unreal steps |
+| `map/map-2d.html`, `map/map-3d.html` | Plans and the 3D walk-through |
+| `map/out/mansion-valley.stl` | 3D model with mountains (opens on GitHub) |
+
+---
+
+## 16. Still to decide
+- Should the Kitchen, Lounge, Gallery room, Reactor hall or Boiler room get a machine?
+- What happens after 30 s in the Vault safe room?
+- How far players can customise their avatar.
+- Which videos the Cinema plays.

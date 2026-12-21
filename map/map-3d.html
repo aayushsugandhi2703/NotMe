@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NotMe mansion 3D</title>
-<meta name="claude:search" content="A 3D model of a draft gothic mansion level for a multiplayer horror survival game, in a snowy valley of rolling ground ringed by tall mountains, one big icy peak, and a railway coming out of a tunnel. Orbit around it, cut away floors to see the basement, hall and gallery, or walk through it in third person with the camera behind the player. Like a game level blockout viewer.">
+<meta name="claude:search" content="A 3D model of a draft gothic mansion level for a multiplayer horror survival game, in a snowy valley of rolling ground ringed by tall mountains, one big icy peak, and a railway coming out of a tunnel. Orbit around it, cut away floors to see the basement, hall and gallery, or walk through it in third person with the camera behind the player, and drop down the laundry chute. Like a game level blockout viewer.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -69,6 +69,7 @@ a.btn:focus-visible,button:focus-visible,select:focus-visible{outline:3px solid 
       <dt>W A S D</dt><dd>Move</dd>
       <dt>Shift</dt><dd>Sprint</dd>
       <dt>Space</dt><dd>Jump (drops over 4 m cost health)</dd>
+      <dt>E</dt><dd>On the hatch in the upper hall: drop down the laundry chute</dd>
       <dt>T</dt><dd>Switch orbit and walk</dd>
       <dt>N</dt><dd>Night or day</dd>
       <dt>Esc</dt><dd>Free the mouse</dd>
@@ -321,6 +322,13 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyT' && !e.repeat) setMode(mode === 'fp' ? 'top' : 'fp');
   if (e.code === 'KeyN' && !e.repeat) { night = !night; applyNight(); }
   if (e.code === 'Space' && mode === 'fp' && player.vy === 0 && player.fallFrom === null) { player.vy = 4.2; player.fallFrom = player.feet; }
+  // laundry chute: press E on the hatch in the upper hall to drop to the boiler room (one way)
+  if (e.code === 'KeyE' && mode === 'fp') (D.MAP.chutes || []).forEach(c => {
+    if (Math.hypot(player.x - c.from.at[0], player.z - c.from.at[1]) < 1.4 && Math.abs(player.feet - 5) < 0.6) {
+      player.x = c.to.land[0]; player.z = c.to.land[1]; player.feet = G.floorAt(G.byId[c.to.room], c.to.land); player.vy = 0; player.fallFrom = null;
+      toast('Down the laundry chute: boiler room');
+    }
+  });
   if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
 });
 addEventListener('keyup', e => { keys[e.code] = false; });

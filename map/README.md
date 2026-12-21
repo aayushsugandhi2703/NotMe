@@ -23,7 +23,6 @@
 | `ue5/terrain_heightmap.png` + `.json` | 16-bit heightmap of the valley and the mountain ranges (Landscape), 4 km square, 2017 × 2017 |
 | `out/mansion-layout.glb` | The whole mansion and valley as one model |
 | `out/mansion-valley.stl` | The mansion with the valley and mountains (2.4 km square) as STL, so GitHub shows it in 3D |
-| `out/mansion.stl` | The mansion and grounds only, as STL |
 | `out/plan-*.png` | Plan pictures of every floor, the grounds and the valley |
 | `map-2d.html` (also `index.html` in the artifact), `map-3d.html` | Plans and the 3D view, with a third-person walk |
 
@@ -58,7 +57,8 @@
 6. **Basement:**
    - Both down stairs land in the basement hall.
    - From there: Reactor hall, Electrical shaft, Boiler room, and the basement passage, which leads to the Garage and the Cinema's lower door.
-7. **Ways out:**
+7. **Laundry chute:** a hatch in the upper hall drops you one way to the Boiler room (positions in `map-data.js` → `chutes`). In the 3D view, press E on the hatch.
+8. **Ways out:**
    - Front porch.
    - Back door (north wall of the hall, under the upper hall).
    - Garage stair, from the garage's south wall up to the yard.
@@ -159,6 +159,7 @@ Sizes are W × D in metres. "M" is the machine number on the plans.
 | `BP_ReactorCore` | 1 | reactor hall (36, 6.5, −4) |
 | `BP_ChopperExit` | 1 | helipad (36, 15, 10) |
 | `BP_SafeRoom` | 1 | room `VAULT` |
+| `BP_LaundryChute` | 1 | `chutes` in `map-data.js` (hatch in the upper hall, exit in the Boiler room) |
 | Player start (lobby) | 1 | `playerStart` |
 
 ## Still to decide
