@@ -259,7 +259,8 @@ def spawn_light(l):
 
 
 def spawn_socket(s):
-    # an empty marker where an effect goes: SteamEmitter (a Niagara steam plume on the locomotive), FireLight (a flickering light)
+    # an empty marker where an effect goes: SteamEmitter (a Niagara steam plume on the locomotive), FireLight (a flickering light),
+    # FountainEmitter (a small Niagara water jet on the roof garden fountain)
     a = eas.spawn_actor_from_class(unreal.TargetPoint, unreal.Vector(s["at"][0] * CM, s["at"][1] * CM, s["at"][2] * CM))
     a.tags = [unreal.Name(s["kind"])]
     return finish(a, "Socket_" + s["name"], "Effects")

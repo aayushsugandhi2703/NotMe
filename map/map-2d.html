@@ -124,13 +124,22 @@ svg.valleyv .lbl.big{font-size:20px;stroke-width:5px}
 .lbl.gold{fill:var(--gold)}.lbl.cyan{fill:var(--accent)}.lbl.red{fill:var(--wine)}
 svg.ground .lbl{font-size:2.2px;stroke-width:.5px}svg.ground .lbl.small{font-size:1.7px}svg.ground .lbl.tiny{font-size:1.1px}
 svg.ground .mach text{font-size:1.3px}
+
+/* the gardens in the grounds (v6.3) */
+.hedgebox{fill:light-dark(#9cb27e,#4f6b3a);stroke:light-dark(#4f6b3a,#7fa060);stroke-width:.35}.mazehedge{stroke:light-dark(#2f4636,#6f8f56);stroke-width:1;stroke-linecap:square}
+/* the roof garden on the terrace (v6.2) */
+.hedge{fill:light-dark(#5f7d45,#4f6b3a)}.gardenbed{fill:light-dark(#d9d0bc,#3b362e)}
+.hedgeline,.hedgering{fill:none;stroke:light-dark(#4f6b3a,#7fa060);stroke-width:.45}.exedra{stroke:light-dark(#8d8a84,#9b978f)}
+.glassh{fill:light-dark(#d4ebf2,#2b4652);stroke:light-dark(#4a7f95,#9cc6e0);stroke-width:.12}.glassgrid{stroke:light-dark(#4a7f95,#9cc6e0);stroke-width:.05}
+.kerb{fill:light-dark(#a39d92,#6b655c)}.pergola{fill:none;stroke:light-dark(#5a3a26,#a07a58);stroke-width:.25;stroke-dasharray:.6 .4}
+.rafter{stroke:light-dark(#5a3a26,#a07a58);stroke-width:.12}.belv{fill:none;stroke:light-dark(#8d8a84,#9b978f);stroke-width:.25;stroke-dasharray:.5 .35}
 </style>
 </head>
 <body>
 <header class="band"><div class="wrap top">
   <div>
-    <h1>NotMe mansion v6.1</h1>
-    <p class="sub"><span class="draft">Final</span> The NotMe mansion v6.1, from the Mountain Mansion blueprint: 96 × 56 m with loggias round the upper wings, inside a walled estate with a station on the railway. Plans for every floor, the grounds and the valley.</p>
+    <h1>NotMe mansion v6.3</h1>
+    <p class="sub"><span class="draft">Final</span> The NotMe mansion v6.3, from the Mountain Mansion blueprint: 96 × 56 m with loggias round the upper wings, inside an estate with grand iron railings (a parterre by the plaza, a hedge maze behind the house) with a station on the railway. Plans for every floor, the grounds and the valley.</p>
   </div>
   <a class="btn main" href="map-3d.html">Walk it in 3D</a>
 </div></header>
@@ -254,7 +263,7 @@ svg.ground .mach text{font-size:1.3px}
   const CONFIRM = [
     'Front door; about 14 m in, 2 curved stairs go down; beside the 22 × 24 m balcony opening, 2 curved flights go up.',
     'Each wing: 2 rooms (about 28 × 22.5 m) with a wide (5 m) passage between; every room has 2 doors. Rounded corners, canted bays, an apse behind the hall.',
-    'Upper floor: a balcony with 12 pillars on the curved edge of the opening; a loggia round each wing (open stone arches); Gallery room over the porch.',
+    'Upper floor: a balcony with 12 pillars on the curved edge of the opening; a loggia round each wing (open stone arches); Gallery room over the porch. Roof: a château roof garden round the helipad.',
     'Terrace stairs rise in towers at the inner ends of Security and the Lounge; the wings carry slate mansards.',
     'A stone-and-iron wall rings the estate with 2 openings: the main gate (south) and the east gate to the station. The railway runs through, tunnel to tunnel, with a passing loop.',
     'Cinema steps down from ground to basement: 21:9 screen at the low end, one door on each level. Kitchen, Lounge, Gallery room, Reactor hall, Boiler room, Brewery and Barrel cellar have no machine. At most 3 windows per room.',

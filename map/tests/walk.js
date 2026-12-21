@@ -65,6 +65,23 @@ walk('upper hall -> round the east loggia -> upper hall',
   [[65, 4.8, ZU], [70, 4.8], [76, 4.75], [78.4, 3.3], [82, 3.0], [85.6, 3.3], [88, 4.75], [91, 5.2], [93.5, 9], [93.5, 46], [91, 51], [88, 52.6], [84, 53.5], [80, 52.6], [76, 51.2], [70, 51.2], [65, 51.2]]);
 walk('upper west passage -> out onto the west loggia', [[10, 28, ZU], [2.5, 28], [2.5, 34]]);
 walk('pool: down the west steps, swim across, up the east steps', [[5, 16, ZU], [6.75, 16], [10, 16], [15.75, 16], [21.5, 16], [24.75, 16], [26.5, 16]]);
+walk('terrace -> through a doorway into the winter orangery -> among the citrus trees', [[34, 47, M.ZT], [38, 42], [42.5, 42.5], [42.5, 45.5], [46, 50], [48, 50.5]]);
+walk('terrace -> into the west knot garden by its south opening -> the gazebo', [[37, 25, M.ZT], [34.5, 21], [34.5, 18.5], [34.5, 14.6], [34.5, 11.8]]);
+walk('terrace -> under the west pergola', [[36, 30, M.ZT], [31.5, 30], [29.7, 30.4], [29.7, 33]]);
+// the hedge maze (v6.3): find the way from each entrance to the folly clearing through the maze's own cells, then walk it
+{
+  const Z = M.SITE.maze, open = (c, r, c2, r2) => { if (c2 < 0 || r2 < 0 || c2 >= Z.cols || r2 >= Z.rows) return false;
+    const k = c2 !== c ? `v${Math.min(c, c2)},${r}` : `h${c},${Math.min(r, r2)}`; return !Z.walls.includes(k); };
+  const way = (from, to) => { const prev = new Map([[from.join(), null]]), q = [from];
+    while (q.length) { const [c, r] = q.shift(); if (c === to[0] && r === to[1]) break;
+      [[c + 1, r], [c - 1, r], [c, r + 1], [c, r - 1]].forEach(([a, b]) => { if (!prev.has(`${a},${b}`) && open(c, r, a, b)) { prev.set(`${a},${b}`, [c, r]); q.push([a, b]); } }); }
+    const out = []; let k = to; while (k) { out.unshift(k); k = prev.get(k.join()); } return out; };
+  const ctr = ([c, r]) => [Z.x0 + (c + 0.5) * Z.cw, Z.y0 + (r + 0.5) * Z.ch];
+  walk('back steps -> path -> into the hedge maze by its south entrance -> the chapel clearing',
+    [[34, -14, 0], [34, -20.5], [35.6, -23.6], ctr([Z.south, Z.rows]), ...way([Z.south, Z.rows - 1], [7, 2]).map(ctr)]);
+  walk('lawn -> into the hedge maze by its west entrance -> the chapel clearing', [[Z.x0 - 4, Z.y0 + (Z.west + 0.5) * Z.ch, 0], ctr([-1, Z.west]), ...way([0, Z.west], [6, 1]).map(ctr)]);
+}
+walk('fountain plaza -> the west parterre cross walks -> round the basin -> into a box bed', [[40, 100, 0], [30, 100], [21, 100], [20.0, 99.4], [19.5, 98.3], [19.5, 93.75], [16.6, 93.75]]);
 walk('courtyard -> drive -> path loop -> campfire', [[48, 75], [48, 79], [36, 80], [20, 81], [0, 79], [-15, 73], [-20, 70], [-30, 82], [-34, 87]]);
 walk('path loop -> outside machine (power box)', [[-29, 62], [-38.4, 62]]);
 walk('hall -> back door -> back steps -> yard', [[34, 5], [34, 1], [34, -3], [34, -12], [34, -19]]);
@@ -154,7 +171,7 @@ walk('path loop -> east gate -> station', [[125, 25], [140, 24], [150, 23.5], [1
   const wallLoop = S.wall.concat([S.wall[0]]);
   if (S.gates.length !== 2) bad.push(`the wall has ${S.gates.length} openings, not 2`);
   // walk round the wall: wall colliders must cover it everywhere except the two gates
-  const wallCols = G.colliders.filter(c => c.r === 0.32 && c.z1 === 3.8);
+  const wallCols = G.colliders.filter(c => c.wall);
   let gaps = 0, inGap = false;
   for (let i = 0; i < S.wall.length; i++) { const p = S.wall[i], open = !wallCols.some(c => segD(p[0], p[1], c.a, c.b) < 0.6); if (open && !inGap) gaps++; inGap = open; }
   if (gaps !== 2) bad.push(`walking round the wall finds ${gaps} openings, not 2`);
@@ -226,8 +243,32 @@ walk('path loop -> east gate -> station', [[125, 25], [140, 24], [150, 23.5], [1
           return Math.abs(dx * Math.cos(y) + dy * Math.sin(y)) < m2.size[0] / 2 + 0.3 && Math.abs(-dx * Math.sin(y) + dy * Math.cos(y)) < m2.size[1] / 2 + 0.3 && m2.pos[2] + m2.size[2] / 2 > z + 0.25 && m2.pos[2] - m2.size[2] / 2 < z + 2.0; });
         if (m) { bad.push(`the way to the terrace is blocked by ${m.name} at (${p.map(v => v.toFixed(1))})`); return; } } }
   });
+  // the chateau roof garden (v6.2): two knot gardens with gazebos, the pool, two pergolas, the orangery with 2 doorways (the solid
+  // pavilion is gone, its clock stays), belvederes over both stair tops, cupolas on the 4 hall turrets, urns on the balustrade
+  { const has = re => G.meshes.filter(m => re.test(m.name)).length;
+    const want = [[/^Knot\d_GazeboDome0$/, 2, 'gazebo domes'], [/^Knot\d_Ring\d+$/, 16, 'ring hedges'], [/^Pool_Water$/, 1, 'pool'], [/^Pergola\d_Post/, 20, 'pergola posts'],
+      [/^Orangery_Glass/, 6, 'orangery glass walls'], [/^Orangery_DoorHead/, 2, 'orangery doorways'], [/^Belvedere\d_Entablature$/, 2, 'belvederes'], [/^Cupola_\d_Ring$/, 4, 'cupolas'],
+      [/^Urn\d+_Body$/, 30, 'urns'], [/^Pavilion_ClockFace$/, 1, 'clock'], [/^Exedra_Seat/, 12, 'exedra seats']];
+    want.forEach(([re, n, what]) => { const k = has(re); if (k < n) bad.push(`roof garden: ${k} ${what} (want ${n})`); });
+    if (has(/^Pavilion_(Attic|Mansard)/)) bad.push('the solid pavilion is still on the terrace');
+    const lean = G.meshes.filter(m => /^(Knot|Pool|Pergola|Orangery|Topiary)/.test(m.name) && m.mat !== 'iron' && m.pos[2] - m.size[2] / 2 > M.ZT + 0.05 && !/Dome|Ring|Finial|Roof|Rafter|Ridge|Crest|Gable|Plate|Beam|Vine|Crown|Orange|Lantern|Trunk|Top|Seat|Back|Transom|Bench|Bowl|Stem|Jet|Water|Snow|Topiary\d_Ball/.test(m.name));
+    if (lean.length) bad.push(`roof garden parts float, e.g. ${lean[0].name}`); }
+  // the grounds (v6.3): the gothic boundary wall stands 3.6 m everywhere (no climbing out), grilled windows have bars, buttresses,
+  // the main gate tower; the parterres and the maze are there with no pines in them; maze hedges block the view and its walks fit the camera
+  { const S = M.SITE, Z = S.maze, has = re => G.meshes.filter(m => re.test(m.name)).length;
+    const bars = G.meshes.filter(m => /^Wall_Bar\d+_/.test(m.name)); if (bars.length < 2000 || bars.some(m => m.pos[2] + m.size[2] / 2 < 3.89)) bad.push('the boundary railings are under 3.9 m somewhere, or too sparse');
+    if (has(/^Wall_Spear\d+_/) < 2000 || G.meshes.some(m => /^Wall_Spear/.test(m.name) && m.mat !== 'gold')) bad.push('the railings need gilded spear tips');
+    if (has(/^WallPier\d+$/) < 80 || has(/^WallPier\d+_Urn$/) < 50) bad.push('too few rusticated piers with urns');
+    if (has(/^Wall_Hedge\d+$/) < 60) bad.push('the yew hedge inside the railings is missing');
+    if (has(/^Gatehouse_Overthrow[OI]\d$/) !== 20 || !has(/^Gatehouse_Crest$/) || has(/^Gatehouse_Gate\d$/) !== 2) bad.push('the main gate needs its overthrow, crest and two iron gates');
+    if (has(/^Parterre\d_Bed\d_BorderN$/) !== 8) bad.push('the two parterres need 4 box beds each');
+    if (Z.H < 2.4) bad.push('maze hedges are low enough to see over');
+    if (Math.min(Z.cw, Z.ch) - Z.T < 3.2) bad.push(`maze walks are ${(Math.min(Z.cw, Z.ch) - Z.T).toFixed(2)} m wide (want 3.2 for the camera)`);
+    const inBoxes = p => S.parterres.some(([x, y, w, d]) => p[0] > x && p[0] < x + w && p[1] > y && p[1] < y + d) || (p[0] > Z.x0 && p[0] < Z.x0 + Z.w && p[1] > Z.y0 && p[1] < Z.y0 + Z.d);
+    if (S.trees.some(inBoxes)) bad.push('a pine grows inside a garden');
+    if (G.meshes.filter(m => m.folder === 'Props/OUT' && m.pos[0] > Z.x0 && m.pos[0] < Z.x0 + Z.w && m.pos[1] > Z.y0 && m.pos[1] < Z.y0 + Z.d).length < 6) bad.push('no props to hide as in the maze'); }
   if (bad.length) { failed++; console.log('v6.1 details:\n- ' + bad.slice(0, 10).join('\n- ')); }
-  else console.log(`v6.1 details: OK (${Object.keys(per).length} rooms with windows, none over 3; terrace steps inside their walls; 21:9 screen; iron gates; cutaway levels right; wing rooms 2 side + 1 bay window; clear way up both terrace stairs to the helipad; ${G.arches.length} loggia arches; ${G.meshes.filter(m => /StatuePedestal/.test(m.name)).length} statues)`);
+  else console.log(`v6.1 details: OK (${Object.keys(per).length} rooms with windows, none over 3; terrace steps inside their walls; 21:9 screen; iron gates; cutaway levels right; wing rooms 2 side + 1 bay window; clear way up both terrace stairs to the helipad; roof garden complete; grand iron railings with urn piers and a yew hedge, the gate overthrow, parterres and maze in place; ${G.arches.length} loggia arches; ${G.meshes.filter(m => /StatuePedestal/.test(m.name)).length} statues)`);
 }
 
 console.log(failed ? `\n${failed} problem(s)` : '\nAll checks pass');

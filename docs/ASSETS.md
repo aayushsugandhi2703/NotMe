@@ -45,6 +45,10 @@ Props players can turn into (`MorphableProp`) and set dressing the map now place
 | Headstones, crosses, mausoleum, dead oak (graveyard) | Megascans (scanned graves and trees) | Fab Standard |
 | Clocks (grandfather, wall, pavilion, station) | Free Fab listings; else model in Blender | Fab Standard |
 | Benches, carts, wood piles, lanterns (outside) | Quaternius; Megascans | CC0; Fab Standard |
+| Box hedges, topiary, citrus trees, vines (roof garden) | Megascans foliage on Fab; Poly Haven plants | Fab Standard; CC0 |
+| Stone urns, garden statues, iron gazebo, glass orangery frame (roof garden) | Megascans scanned urns and statues; else model in Blender (the glass is a material) | Fab Standard |
+| Yew and box hedges, topiary (parterre, maze) | Megascans foliage on Fab; Poly Haven plants | Fab Standard; CC0 |
+| Wrought-iron railings, gate overthrow, stone piers and urns; ruined chapel, well (grounds) | Megascans stone and ruins on Fab; Poly Haven metal and stone textures; else model in Blender | Fab Standard; CC0 |
 | Curtains and fabrics (windows) | Poly Haven / ambientCG fabric textures on a simple cloth mesh | CC0 |
 
 ## Licence log

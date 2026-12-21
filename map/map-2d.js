@@ -8,7 +8,7 @@
   const label = (p, text, cls = 'lbl') => `<text class="${cls}" x="${p[0].toFixed(2)}" y="${p[1].toFixed(2)}">${esc(text)}</text>`;
   const VIEW = { '-1': [-18, -3, 118, 70], 0: [-5, -8, 106, 84], site: [-80, -62, 300, 216], valley: [-330, -400, 760, 800], 1: [-5, -8, 106, 68], 2: [-5, -8, 106, 68] };
   const MACHINE_NO = Object.fromEntries(MAP.machines.map((m, i) => [m.room, i + 1]));
-  const LABEL_AT = { HALL: [48, 6], UH: [48, 3.5], POOLB: [15.75, 17], POOL: [15.75, 7.6], TER: [48, 40], CIN: [14, 8], REACT: [38, 12], ELEC: [32, 21], BOIL: [64, 21.5], BC: [48, 26], BWP: [12, 28.6], ENTRY: [48, 65], WP: [12, 28.6], EP: [86, 28.6], UWP: [12, 28.6], UEP: [86, 28.6], GALL: [48, 49.4], SEC: [12, 42], LNG: [84, 42], LGW: [1.75, 40], LGE: [94.25, 40], BREW: [84, 18], CELL: [82, 51.5], BEP: [84, 28.6] };
+  const LABEL_AT = { HALL: [48, 6], UH: [48, 3.5], POOLB: [15.75, 17], POOL: [15.75, 7.6], TER: [48, 27.4], CIN: [14, 8], REACT: [38, 12], ELEC: [32, 21], BOIL: [64, 21.5], BC: [48, 26], BWP: [12, 28.6], ENTRY: [48, 65], WP: [12, 28.6], EP: [86, 28.6], UWP: [12, 28.6], UEP: [86, 28.6], GALL: [48, 49.4], SEC: [12, 42], LNG: [84, 42], LGW: [1.75, 40], LGE: [94.25, 40], BREW: [84, 18], CELL: [82, 51.5], BEP: [84, 28.6] };
   const STAIR_NAME = { SDW: 'Down', SDE: 'Down', SUW: 'Up', SUE: 'Up', GST: 'Up to the yard', RAMP: 'Ramp up', TSW: 'Terrace 1', TSE: 'Terrace 2', PST: 'Porch steps', BST: 'Back steps' };
   const STAIR_LEVEL = { SDW: 0, SDE: 0, SUW: 0, SUE: 0, GST: -1, RAMP: -1, TSW: 1, TSE: 1, PST: 0, BST: 0 };
   const STAIR_AT = { SDW: [36.2, 40], SDE: [59.8, 40], SUW: [45.6, 17], SUE: [50.4, 17], PST: [42, 72], BST: [30, -2.4] };
@@ -30,7 +30,7 @@
     s += `<circle class="plaza" cx="${pz.c[0]}" cy="${pz.c[1]}" r="${pz.r}"/><circle class="fountain" cx="${f.at[0]}" cy="${f.at[1]}" r="${f.r}"/><circle class="fountain" cx="${f.at[0]}" cy="${f.at[1]}" r="${f.r * 0.45}"/>`;
     s += SITE.lamps.map(p => `<circle class="lamp" cx="${p[0]}" cy="${p[1]}" r="0.6"/>`).join('') + SITE.statues.map(p => `<rect class="post" x="${p[0] - 0.55}" y="${p[1] - 0.55}" width="1.1" height="1.1"/>`).join('');
     s += SITE.hedges.map(h => line(h[0], h[1], 'hedge')).join('') + `<rect class="post" x="${SITE.shed[0] - 2}" y="${SITE.shed[1] - 1.5}" width="4" height="3"/>` + label([SITE.shed[0], SITE.shed[1] + 4.2], 'Shed', 'lbl small dim');
-    // the boundary wall (stone base, iron railings, piers), its two gates, the low garden railing round the house
+    // the boundary wall (grand iron railings with urn piers; v6.3), its two gates, the low garden railing round the house
     { const runs = []; let cur = []; SITE.wall.forEach((p, i) => { if (SITE.gates.some(g => i > g.i0 && i < g.i1)) { if (cur.length > 1) runs.push(cur); cur = []; } else cur.push(p); }); if (cur.length > 1) runs.push(cur.concat([SITE.wall[0]]));
       s += runs.map(r => pl(r, 'wall2')).join('') + G.wallPiers.map(q => `<rect class="post" x="${q.p[0] - (q.gate ? 0.9 : 0.5)}" y="${q.p[1] - (q.gate ? 0.9 : 0.5)}" width="${q.gate ? 1.8 : 1}" height="${q.gate ? 1.8 : 1}"/>`).join('');
       SITE.gates.forEach(g => { s += label([g.at[0] + (g.at[0] > 100 ? -9 : 0), g.at[1] + (g.at[0] > 100 ? -4 : 6)], g.name, 'lbl small gold'); }); }
@@ -46,7 +46,18 @@
     const c = SITE.campfire;
     s += `<circle class="fire" cx="${c[0]}" cy="${c[1]}" r="1.3"/>` + label([c[0], c[1] + 4.5], 'Campfire', 'lbl small');
     s += label([48, 119], 'Fountain plaza', 'lbl small dim') + label([122, 129], 'Graveyard', 'lbl small dim');
-    s += label([196, -40], 'Railway (to the tunnel)', 'lbl small dim') + label([100, 88], 'Curved stone path', 'lbl small dim') + label([48, -60], 'Boundary wall: stone base, iron railings', 'lbl small dim');
+    // the gardens in the grounds (v6.3): the two parterres by the plaza and the hedge maze behind the house
+    SITE.parterres.forEach(([x, y, w, d]) => { const cx = x + w / 2, cy = y + d / 2, bw = w / 2 - 2.5, bd = d / 2 - 2.5;
+      s += `<rect class="gardenbed" x="${x}" y="${y}" width="${w}" height="${d}" rx="0.6"/>`;
+      [[x + 1, y + 1], [cx + 1.5, y + 1], [x + 1, cy + 1.5], [cx + 1.5, cy + 1.5]].forEach(([qx, qy]) => { s += `<rect class="hedgebox" x="${qx}" y="${qy}" width="${bw}" height="${bd}" rx="0.4"/>`; });
+      s += `<circle class="hedge" cx="${cx}" cy="${cy}" r="0.9"/>`; });
+    s += label([19, 86.6], 'Parterre', 'lbl tiny') + label([77, 86.6], 'Parterre', 'lbl tiny');
+    { const Z = SITE.maze, { x0, y0, w, d, cw, ch } = Z, L2 = (a, b) => line(a, b, 'mazehedge');
+      s += `<rect class="gardenbed" x="${x0}" y="${y0}" width="${w}" height="${d}"/>`;
+      s += L2([x0, y0], [x0 + w, y0]) + L2([x0 + w, y0], [x0 + w, y0 + d]) + L2([x0, y0 + d], [x0 + Z.south * cw, y0 + d]) + L2([x0 + (Z.south + 1) * cw, y0 + d], [x0 + w, y0 + d]) + L2([x0, y0], [x0, y0 + Z.west * ch]) + L2([x0, y0 + (Z.west + 1) * ch], [x0, y0 + d]);
+      Z.walls.forEach(k => { const [c, r] = k.slice(1).split(',').map(Number); s += k[0] === 'v' ? L2([x0 + (c + 1) * cw, y0 + r * ch], [x0 + (c + 1) * cw, y0 + (r + 1) * ch]) : L2([x0 + c * cw, y0 + (r + 1) * ch], [x0 + (c + 1) * cw, y0 + (r + 1) * ch]); });
+      s += label([x0 + w / 2, y0 - 1.6], 'Hedge maze', 'lbl small'); }
+    s += label([196, -40], 'Railway (to the tunnel)', 'lbl small dim') + label([100, 88], 'Curved stone path', 'lbl small dim') + label([48, -60], 'Boundary wall: iron railings, urn piers, yew hedge', 'lbl small dim');
     return s;
   }
 
@@ -85,6 +96,24 @@
     return `<g class="stairs" data-id="${s.id}"><polygon class="sp ${s.h0 === s.h1 ? 'lobby' : 'stairfill'}" points="${pts(s.poly)}"/>${out.join('')}</g>`;
   }
 
+  // the chateau roof garden on the terrace (v6.2), from MAP.garden
+  function garden() {
+    const g = MAP.garden; let s = '';
+    const R = (r, cls, rx = 0) => `<rect class="${cls}" x="${r[0]}" y="${r[1]}" width="${r[2]}" height="${r[3]}" rx="${rx}"/>`;
+    g.knots.forEach(([x, y, w, d]) => { const cx = x + w / 2, cy = y + d / 2;
+      s += R([x, y, w, d], 'hedge', 0.6) + R([x + 0.6, y + 0.6, w - 1.2, d - 1.2], 'gardenbed', 0.3);
+      s += line([x + 0.9, y + 0.9], [cx - 2.5, cy - 2.4], 'hedgeline') + line([x + w - 0.9, y + 0.9], [cx + 2.5, cy - 2.4], 'hedgeline') + line([x + 0.9, y + d - 0.9], [cx - 2.5, cy + 2.4], 'hedgeline') + line([x + w - 0.9, y + d - 0.9], [cx + 2.5, cy + 2.4], 'hedgeline');
+      s += `<circle class="hedgering" cx="${cx}" cy="${cy}" r="3.2"/><circle class="glassh" cx="${cx}" cy="${cy}" r="1.7"/>` + label([cx, y + d + 1.3], 'Knot garden + gazebo', 'lbl tiny'); });
+    { const [x, y, w, d] = g.pool; s += R([x, y, w, d], 'kerb', 0.5) + R([x + 0.5, y + 0.5, w - 1, d - 1], 'water', 0.3) + `<circle class="kerb" cx="${x + w / 2}" cy="${y + d / 2}" r="0.8"/>` + label([x + w / 2, y + d + 1.2], 'Reflecting pool', 'lbl tiny'); }
+    g.pergolas.forEach(([x, y, w, d]) => { s += R([x, y, w, d], 'pergola'); for (let k = 0; k <= d; k += 1.5) s += line([x, y + k], [x + w, y + k], 'rafter'); s += label([x + w / 2, y + d + 1.1], 'Pergola', 'lbl tiny'); });
+    { const o = g.orangery, [x, y, w, d] = o.rect; s += R([x, y, w, d], 'glassh'); for (let k = 1.5; k < w; k += 1.5) s += line([x + k, y], [x + k, y + d], 'glassgrid');
+      o.doors.forEach(dx => { s += `<rect class="door" x="${dx - o.doorW / 2}" y="${y - 0.15}" width="${o.doorW}" height="0.3"/>`; });
+      s += label([x + w / 2, y + d / 2], 'Winter orangery', 'lbl small') + label([x + w / 2, y + d / 2 + 1.3], 'clock on its south front', 'lbl tiny'); }
+    g.belvederes.forEach(([x, y, w, d]) => { s += R([x - 0.2, y, w + 0.4, d], 'belv') + label([x + w / 2, y - 0.6], 'Belvedere', 'lbl tiny'); });
+    { const { at, r } = g.exedra; s += `<path class="hedgeline exedra" d="M${at[0] - r} ${at[1]} A${r} ${r} 0 0 1 ${at[0] + r} ${at[1]}"/>` + label([at[0], at[1] + 1.3], 'Exedra + statue', 'lbl tiny'); }
+    g.topiary.forEach(q => { s += `<circle class="hedge" cx="${q[0]}" cy="${q[1]}" r="0.75"/>`; });
+    return s;
+  }
   function draw(view) {
     if (view === 'valley') return { svg: valley(), view: VIEW.valley };
     const site = view === 'site', L = site ? 0 : view;
@@ -105,9 +134,10 @@
       if (p.type === 'open') return;
       s += line(p.p0, p.p1, p.type === 'wall' ? 'wall' : p.type === 'rail' ? 'railing' : p.type === 'shutter' ? 'shutter' : p.type === 'gap' ? 'gapline' : 'door');
     });
-    here.filter(x => x.gate && L === 1).forEach(x => { s += line([x.gate[0] - 1.6, x.gate[1]], [x.gate[0] + 1.6, x.gate[1]], 'gate') + label([x.gate[0], x.gate[1] - 1.1], 'Gate', 'lbl small gold'); });
+    // the folding gate stands folded open against its two posts, so the stair is clear
+    here.filter(x => x.gate && L === 1).forEach(x => { [-1, 1].forEach(sg => { s += line([x.gate[0] + sg * 1.55, x.gate[1]], [x.gate[0] + sg * 2.05, x.gate[1]], 'gate'); }); s += label([x.gate[0], x.gate[1] - 1.1], 'Gate (open)', 'lbl small gold'); });
     if (L === 0 || L === 1) G.pillars.forEach(c => { if (L === 1 || G.spaceAt(c, D.ZG).id === 'HALL') s += `<circle class="col" cx="${c[0]}" cy="${c[1]}" r="0.45"/>`; });
-    if (L === 2) { s += `<rect class="water" x="4.75" y="8" width="22" height="16"/>` + label([15.75, 16.4], 'Glass lantern', 'lbl small'); [[0, 25.5, 23.5, 27.5], [72.5, 3, 23.5, 50]].forEach(([x, y, w, d]) => { s += `<rect class="roof" x="${x}" y="${y}" width="${w}" height="${d}"/>`; }); s += label([12, 40], 'Slate mansard', 'lbl small dim') + label([84, 28], 'Slate mansard', 'lbl small dim') + label([48, 52], 'Clock pavilion', 'lbl small dim'); }
+    if (L === 2) { s += `<rect class="water" x="4.75" y="8" width="22" height="16"/>` + label([15.75, 16.4], 'Glass lantern', 'lbl small'); [[0, 25.5, 23.5, 27.5], [72.5, 3, 23.5, 50]].forEach(([x, y, w, d]) => { s += `<rect class="roof" x="${x}" y="${y}" width="${w}" height="${d}"/>`; }); s += label([12, 40], 'Slate mansard', 'lbl small dim') + label([84, 28], 'Slate mansard', 'lbl small dim') ; s += garden(); }
     if (L === -1) {
       s += `<circle class="reactor" cx="48" cy="8" r="2.6"/>` + label([55, 8.6], 'Reactor core', 'lbl small cyan');
       s += `<rect class="screen" x="27.3" y="5.25" width="0.5" height="18"/>` + label([24.6, 14.6], 'Screen 21:9', 'lbl tiny cyan');
