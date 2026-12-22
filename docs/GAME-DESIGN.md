@@ -401,6 +401,7 @@ Every feature comes with a test script. Tests run before each merge and must pas
 | Roof garden and grounds (v6.2–v6.3) | The roof garden is complete (gazebos, pool, pergolas, orangery with 2 doorways, belvederes, cupolas, urns) and nothing in it floats; the boundary railings reach 3.9 m everywhere with gilded tips, urn piers and a yew hedge; the main gate has its overthrow and two iron gates; the parterres and the maze are in place, pine-free, with props in the maze |
 | Façade (v6.4) | Granite skin 0.5 m and never inside a room; wide, deep windows; buttresses, pinnacles, niche statues; a parapet on every cornice; no "+" crosses; no beige wall outside; west and east walls mirror |
 | Grounds and sockets (v6.5) | Statue sockets with sizes; graveyard and maze without sharp corners; path widths 5 m / 3 m; 60+ candles, none on stairs; mounds ≤ 0.6 m and about 12°, flat on paths and under outside parts; one GLB node per socket |
+| Station (v6.6) | Platforms clear of the tracks; footbridge 4.7 m over the rails, steps 0.196 m and under 31°; siding clear of platforms and ramps; buildings off ramps and track beds; nothing at platform height off a platform |
 | Sightlines | No clear line between the tested room pairs |
 | Export | Every GLB primitive has UVs; doors, vents and switches are their own nodes at the hinge; the valley is in its own file; layout.json lists doorways and morphable props |
 | Detail pass | Tilted parts export the right way (icicles hang tip-down); the track and train are in mansion.glb; layout.json has sconce lights and decal spots; cables cross walls only at openings; alcoves have at least 2.4 m headroom |
@@ -431,7 +432,7 @@ Every feature comes with a test script. Tests run before each merge and must pas
   - One big icy peak about 1 km to the north-east.
   - The terrace sees over the near hills to the ranges.
 - **Railway:** a curved through line (curves of 150 m radius or more) out of a stone tunnel in the north-east, past the station with a passing loop, into a second tunnel in the south-east. Ballast, sleepers along the curve, spikes, two semaphore signals.
-- **Station** (outside the wall, by the east gate): a 60 m stone platform, a timber-and-stone building with a ticket window, a snowy canopy on iron posts and trusses, a clock, benches, luggage carts, crates and milk cans. A steam locomotive (boiler bands, spoked drivers, cowcatcher, headlight, glowing firebox, steam from its chimney), its tender and 3 passenger coaches stand at the platform.
+- **Station** (outside the wall, by the east gate; v6.6): a booking hall with a clock tower and two half-timbered wings; a raised concourse under a glazed canopy; platform 1 (the train stands here) and platform 2 with a shelter; a covered footbridge and a barrow crossing; a signal box, lamp room, water tower and crane, coal stage; a goods siding with a stone goods shed and two wagons; gas lamps. The steam train (locomotive, tender, 3 coaches) stands at platform 1.
 - **Main gate:** where the gate road meets the boundary wall: urn piers 1.6 × 5.6 m, a scrolled iron overthrow with a gilt crest, iron gates standing open, lanterns.
 
 ## 17. Look and style  [todo]
@@ -469,6 +470,7 @@ Every feature comes with a test script. Tests run before each merge and must pas
 - Every **[tune]** number, after playtests.
 
 ## Change log
+- 2026-12-22: Mansion v6.6: the station rebuilt from the station proposal (booking hall with clock tower, concourse and canopy, two platforms, footbridge, signal box, water tower, coal stage, goods siding and shed, wagons, 13 gas lamps). New station checks in walk.js.
 - 2026-12-22: Mansion v6.5: statue sockets (73, swappable placeholders); rounded parterres and maze, an irregular graveyard; 5 m loop and near-house paths; 61 candle spots; snow mounds up to 0.6 m; stair side boards off the walls. The pasted notes on the cinema screen and snow were already fine. New checks in walk.js and export.js.
 - 2026-12-22: Mansion v6.4: Gothic Revival walls with Second Empire windows (0.5 m granite skin, buttresses, niches, parapet; wider, deeper windows); no old beige wall left outside; west and east walls mirror. Fixed: façade parts under 0.2 m were never built. New checks in walk.js.
 - 2026-12-22: Mansion v6.3: parterres, a hedge maze, and a grand ironwork boundary wall with an iron overthrow at the main gate. Routes and checks in walk.js.

@@ -11,6 +11,11 @@
 - stairs are 3.5–4 m wide (down stairs 3.6 m, up flights 4 m), at most 31°, risers 0.18–0.20 m;
 - passages are 5 m wide and keep 3.9 m clear (no pillars in them).
 
+**v6.6 (2026-12-22):** the station rebuilt (the user's pick):
+- **Buildings:** a booking hall with a clock tower and two half-timbered wings; a raised concourse under a glazed canopy on cast-iron columns.
+- **Platforms:** platform 1 (brick face, stone coping, ramps) and platform 2 east of the loop with a glazed shelter; a covered lattice footbridge (4.7 m over the rails) and a barrow crossing.
+- **Working parts:** a signal box, lamp room, water tower and water crane, coal stage, a goods siding with a stone goods shed, a crane and two wagons; 13 gas lamps.
+
 **v6.5 (2026-12-22):**
 - **Statues:** 73 sockets (spot, facing, max size). Pedestals and niches stay; figures are placeholders in `Swap/Statues`, so Fab statues can replace them in Unreal (BUILD-PLAN 8.14). Max sizes: hall 1.0 × 1.0 × 2.2 m, niche 1.1 × 0.45 × 2.4 m, outside 1.2 × 1.2 × 2.6 m, gallery bust 0.66 × 0.66 × 1.0 m.
 - **No sharp corners:** rounded parterres; maze with round caps and curved inner turns; an irregular graveyard.
@@ -133,7 +138,7 @@ Sizes are W × D in metres. "M" is the machine number on the plans.
   - About 160 snowy pines in groves (clear of the house, paths, walls and rails), grass tufts over the lawns and the valley, and the irregular curved stone path (3 m wide, the v5 loop scaled to the bigger house) round the mansion, with lamps every 20 m, benches and statues.
   - Fire lamps: iron posts and wall torches at every outside door, the porch, round the plaza, at both gates and the graveyard gate, and along the platform (each a `fire` light and a `FireLight` socket).
 - **Railway:** a curved through line (tightest curve about 190 m, tested ≥ 150 m) out of a stone tunnel in the north-east, past the station with a passing loop (2 tracks, turnouts at both ends), into a second tunnel in the south-east. Gravel ballast with shoulders, sleepers every 0.8 m along the curve, spikes, rails; 2 semaphore signals at the ends of the loop.
-- **Station** (outside the wall, through the east gate): a 60 m curved stone platform with a white edge, a timber-and-stone building (slate roof, chimney, ticket window, doors, name board), a snowy canopy on iron posts and trusses with icicles, a hanging clock, benches, luggage carts with trunks, crates and milk cans, signs.
+- **Station** (outside the wall, by the east gate): a booking hall with a clock tower, two platforms, a footbridge, a signal box, a water tower and a goods shed (v6.6); the steam train stands at platform 1.
 - **Train:** a steam locomotive (boiler with brass bands, smokebox door, headlight, chimney with a `SteamEmitter` socket, dome, sand box, safety valve, whistle, cylinders and rods, 3 spoked drivers a side, pony wheels, cowcatcher, buffers, cab with a glowing firebox), its tender and 3 passenger coaches (windows, doors, bogies) at the platform, heading south.
 - **Valley and mountains:**
   - The grounds are flat. Beyond them, the snowy valley floor rolls gently. The valley is about 350 m across.

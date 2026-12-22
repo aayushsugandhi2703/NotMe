@@ -121,6 +121,7 @@ Builds the final mansion map (`map/README.md`, steps under "Building it in Unrea
 - [x] **8.1g** Mansion v6.3 (2026-12-22): gardens in the grounds (formal parterre by the plaza, hedge maze behind the house with a ruined chapel and a well) and the grand ironwork boundary wall (iron railings with gilded tips, urn piers, a yew hedge inside) with an iron overthrow at the main gate; routes and checks in walk.js. In Unreal: the maze hedges and wall as instanced meshes.
 - [x] **8.1h** Mansion v6.4 (2026-12-22): Gothic walls, Second Empire windows. In Unreal: granite on `facade`, limestone on `dressing`.
 - [x] **8.1i** Mansion v6.5 (2026-12-22): statue sockets, rounded gardens, irregular graveyard, 5 m paths, candles, snow mounds.
+- [x] **8.1j** Mansion v6.6 (2026-12-22): the station rebuilt (two platforms, footbridge, booking hall with clock tower, signal box, water tower, goods shed).
 - [ ] **8.14** `BP_ArtSocket`: on each `StatueSocket`, place a Fab statue (pivot at its bottom centre), scale it to fit `MaxBounds`, face it, and hide the `SwapPlaceholder`.
 - [ ] **8.13** Audio and air: a reverb volume in the Grand Hall and thin fog in the basement (check the cost on the M4 Air). Read: GD §3.
 - [ ] **8.12** Fire lamps and beacons: one Point Light per `layout.json` light with `kind: "fire"` (flicker) or `"beacon"` (pulse), no shadows; grass and pines as foliage from `layout.json` → `foliage`. Check the cost on the M4 Air. Read: GD §16, §18.

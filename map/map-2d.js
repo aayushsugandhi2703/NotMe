@@ -38,8 +38,15 @@
     s += pl(SITE.garden.poly.concat([SITE.garden.poly[0]]), 'fence');
     // the railway: ballast and sleepers on the main line and the passing loop, the platform, the station building
     s += pl(SITE.railway, 'rail2') + pl(SITE.railway, 'sleepers') + pl(SITE.railLoop, 'rail2') + pl(SITE.railLoop, 'sleepers');
-    s += pl(SITE.platform.line, 'platform') + label([SITE.platform.line[15][0] + 9, SITE.platform.line[15][1] + 14], 'Platform', 'lbl small dim');
-    { const st = SITE.station; s += `<rect class="post" x="${st.c[0] - st.size[0] / 2}" y="${st.c[1] - st.size[1] / 2}" width="${st.size[0]}" height="${st.size[1]}"/>` + label([st.c[0], st.c[1] + st.size[1] / 2 + 3.2], 'Station', 'lbl small'); }
+    s += pl(SITE.platform.line, 'platform') + label([SITE.platform.line[15][0] + 9, SITE.platform.line[15][1] + 14], 'Platform 1', 'lbl small dim');
+    // v6.6 station: platform 2 east of the loop, the goods siding and shed, the footbridge, signal box, water tower, coal stage
+    { const P2 = SITE.railLoop.filter(p => p[1] >= 14 && p[1] <= 48).map(p => [p[0] + 4.4, p[1]]); s += `<polyline class="platform" style="stroke-width:4" points="${pts(P2)}"/>` + label([P2[0][0] + 4, P2[0][1] - 2], 'Platform 2', 'lbl tiny dim'); }
+    s += pl(SITE.siding, 'rail2') + pl(SITE.siding, 'sleepers');
+    s += `<rect class="post" x="199.6" y="14" width="7.4" height="22"/>` + label([203.3, 38.5], 'Goods shed', 'lbl tiny dim');
+    s += `<rect class="post" x="180" y="38.8" width="17.6" height="2.4"/>` + label([189, 37.6], 'Footbridge', 'lbl tiny dim');
+    s += `<rect class="post" x="177.5" y="-9.5" width="4" height="5.5"/>` + label([179.5, -11], 'Signal box', 'lbl tiny dim');
+    s += `<rect class="post" x="176" y="63" width="4" height="4"/><rect class="post" x="176" y="70" width="6" height="5"/>` + label([179, 77.5], 'Water tower, coal stage', 'lbl tiny dim');
+    { const st = SITE.station; s += `<rect class="post" x="${st.c[0] - st.size[0] / 2}" y="${st.c[1] - st.size[1] / 2}" width="${st.size[0]}" height="${st.size[1]}"/>` + `<rect class="post" x="174" y="12" width="5.5" height="26" style="opacity:.55"/>` + label([st.c[0], st.c[1] + st.size[1] / 2 + 3.2], 'Station', 'lbl small'); }
     { const m = SITE.graveyard.mausoleum; s += `<polygon class="graveplot" points="${pts(SITE.graveyard.poly)}"/>` + `<rect class="post" x="${m.at[0] - m.size[0] / 2}" y="${m.at[1] - m.size[1] / 2}" width="${m.size[0]}" height="${m.size[1]}"/>`; }
     s += SITE.fire.map(f => `<circle class="fire" cx="${f.at[0]}" cy="${f.at[1]}" r="0.7"/>`).join('');
     s += SITE.graves.map(g => `<rect class="grave" x="${g.at[0] - 0.4}" y="${g.at[1] - 0.15}" width="0.8" height="1.9" transform="rotate(${g.rot} ${g.at[0]} ${g.at[1]})"/>`).join('');

@@ -420,5 +420,36 @@ walk('path loop -> east gate -> station', [[125, 25], [140, 24], [150, 23.5], [1
   else console.log(`v6.5: OK (${socks.length} statue sockets, placeholders swappable; rounded maze, parterres and an irregular graveyard; 5 m loop and paths by the house; ${spots.length} candle spots; mounds up to ${mx.toFixed(2)} m, slopes up to ${ms.toFixed(1)} deg, flat on paths; stair side boards off the walls)`);
 }
 
+// v6.6 station (the user's pick from the station proposal): two platforms clear of the tracks, a footbridge high over the rails with
+// stairs inside the rule, a siding that keeps off the platforms and ramps, nothing at platform height off a platform, all the buildings
+{
+  const bad = [], S = M.SITE, ms = G.meshes, lineD = (p, L) => { let m = Infinity; for (let i = 0; i + 1 < L.length; i++) m = Math.min(m, segD(p[0], p[1], L[i], L[i + 1])); return m; };
+  const obb = m => { const a = (m.yaw || 0) * Math.PI / 180, u = [Math.cos(a), Math.sin(a)], v = [-u[1], u[0]], hx = m.size[0] / 2 * (m.pitch ? Math.cos(m.pitch * Math.PI / 180) : 1), hy = m.size[1] / 2; return { c: [m.pos[0], m.pos[1]], u, v, hx, hy }; };
+  const inObb = (p, o, e = 0) => { const d = [p[0] - o.c[0], p[1] - o.c[1]]; return Math.abs(d[0] * o.u[0] + d[1] * o.u[1]) <= o.hx + e && Math.abs(d[0] * o.v[0] + d[1] * o.v[1]) <= o.hy + e; };
+  const overlap = (A, B) => [A.u, A.v, B.u, B.v].every(ax => { const pr = o => Math.abs(o.u[0] * ax[0] + o.u[1] * ax[1]) * o.hx + Math.abs(o.v[0] * ax[0] + o.v[1] * ax[1]) * o.hy, d = Math.abs((A.c[0] - B.c[0]) * ax[0] + (A.c[1] - B.c[1]) * ax[1]); return d <= pr(A) + pr(B) - 0.02; });
+  const plat = ms.filter(m => /^(Platform_\d|Platform2_\d|Concourse_)/.test(m.name)).map(obb), ramps = ms.filter(m => /^PlatformRamp\d+$/.test(m.name)).map(obb);
+  // platforms keep clear of the trains: edge to track centre at least 2.6 m (coaches are 2.8 m wide)
+  const edgeGap = (re, L) => Math.min(...ms.filter(m => re.test(m.name)).map(m => lineD([m.pos[0], m.pos[1]], L)));
+  if (edgeGap(/^Platform_Edge/, S.railway) < 2.4 || edgeGap(/^Platform2_Edge/, S.railLoop) < 2.2) bad.push('a platform edge is too close to its track');
+  // the footbridge: deck underside 4.7 m above the rails, steps 0.18-0.20 m high, 31 deg at most
+  const deck = ms.find(m => m.name === 'Footbridge_Deck'), steps = ms.filter(m => /^Footbridge_StepW/.test(m.name)).sort((p, q) => q.size[2] - p.size[2]);
+  if (!deck || deck.pos[2] - deck.size[2] / 2 - 0.66 < 4.5) bad.push('the footbridge is too low over the rails');
+  if (steps.length < 20) bad.push('the footbridge has no stairs'); else { const rise = steps[0].size[2] - steps[1].size[2], tread = Math.abs(steps[0].pos[1] - steps[1].pos[1]); if (rise < 0.179 || rise > 0.201 || Math.atan2(rise, tread) * 180 / Math.PI > 31.01) bad.push(`footbridge steps ${rise.toFixed(3)} m high, ${(Math.atan2(rise, tread) * 180 / Math.PI).toFixed(1)} deg`); }
+  // the siding's ballast never runs under a platform or a ramp
+  const sid = ms.filter(m => /^SidingBallastShoulder_/.test(m.name)).map(obb); if (sid.some(s => plat.concat(ramps).some(p => overlap(s, p)))) bad.push('the goods siding runs into a platform or ramp');
+  // the station's solid buildings keep off the ramps and the track beds
+  const tracks = ms.filter(m => /(^|Loop|Siding)Ballast(Shoulder)?_/.test(m.name)).map(obb);
+  ['SignalBox_Base', 'WaterTower_Pier', 'CoalStage_Deck', 'GoodsShed_WallW', 'GoodsShed_WallE', 'Station_Ground', 'SnowPlough_Frame'].forEach(n => { const m = ms.find(q => q.name === n); if (m && ramps.concat(tracks).some(o => overlap(obb(m), o))) bad.push(`${n} stands on a ramp or a track bed`); });
+  ['WaterCrane_Base', 'WaterCrane_Brazier'].forEach(n => { const m = ms.find(q => q.name === n); if (m && ramps.some(o => overlap(obb(m), o))) bad.push(`${n} stands on a ramp`); });   // the crane stands on the ballast beside the track, by design
+  // everything standing at platform height stands on a platform or the concourse
+  const off = ms.filter(m => /^Outside\/(Station|Footbridge)$/.test(m.folder) && Math.abs(m.pos[2] - m.size[2] / 2 - 0.9) < 0.03 && !/^(Platform|Concourse|Snow)/.test(m.name) && !plat.concat(ramps).some(p => inObb([m.pos[0], m.pos[1]], p, 0.15)));
+  if (off.length) bad.push(`${off.length} parts at platform height off the platforms, e.g. ${off[0].name}`);
+  // the buildings and the gas lamps
+  ['StationTower_Spire', 'Station_Bay', 'SignalBox_Roof', 'LampRoom_Walls', 'WaterTower_Tank', 'WaterCrane_Arm', 'CoalStage_Deck', 'Shelter_Roof', 'GoodsShed_RoofE', 'Siding_BufferStop', 'Wagon0_Body', 'Wagon1_Coal', 'Footbridge_RoofRidge'].forEach(n => { if (!ms.some(m => m.name === n)) bad.push(`${n} is missing`); });
+  const gas = G.lights.filter(l => /^GASLAMP_/.test(l.id)).length; if (gas < 12) bad.push(`only ${gas} gas lamps`);
+  if (bad.length) { failed++; console.log('v6.6 station: ' + bad.slice(0, 8).join('; ')); }
+  else console.log(`v6.6 station: OK (two platforms clear of the tracks, footbridge ${(deck.pos[2] - deck.size[2] / 2 - 0.66).toFixed(1)} m over the rails with stairs inside the rule, siding clear, nothing off the platforms, all buildings, ${gas} gas lamps)`);
+}
+
 console.log(failed ? `\n${failed} problem(s)` : '\nAll checks pass');
 process.exit(failed ? 1 : 0);

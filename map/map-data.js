@@ -427,7 +427,8 @@
     railway: catmull([[230, -140], [212, -92], [199, -44], [190, -6], [187, 30], [190, 66], [199, 104], [212, 152], [230, 200]], false, 2),
     railLoop: [],
     platform: null,                               // { line, w }: a 60 m stone platform west of the main track
-    station: { c: [167, 23], size: [10, 18] },    // the station building, between the east gate and the platform
+    station: { c: [168.75, 25], size: [10.5, 26] },   // the station building (v6.6: booking hall with a clock tower, two wings), between the east gate and platform 1
+    siding: [[194.1, 63.4], [196.3, 60.5], [199.5, 57.5], [202.3, 53], [203.3, 47], [203.3, 10]],   // v6.6: the goods siding off the loop's south end, through the goods shed to a buffer stop
     mountains: { c: [50, 37.5], rx: 175, ry: 165 },   // valley edge (about 350 m across): gentle rolling ground inside, foothills and mountains outside
     flat: { x0: -87.5, y0: -75, x1: 212.5, y1: 162.5 },  // the grounds stay flat here; the 3D ground plane covers exactly this
     peaks: [],                                        // { at, h, r, ice }: ice 0 = bare rock, 1 = icy peak
@@ -558,7 +559,7 @@
     const allPaths = () => S.paths.concat([S.loopLine]);
     const nearPath = (p, d) => allPaths().some(pl => lineD(p, pl) < d + (S.widthOf(pl) - S.pathWidth) / 2) || len(sub(p, S.plaza.c)) < S.plaza.r + d;   // d is from a 3 m path's centre; wider paths add their extra half width
     const inBox = (p, b) => p[0] > b[0] && p[0] < b[2] && p[1] > b[1] && p[1] < b[3];
-    const gy = S.graveyard.rect, houseBox = [-14, -16, 110, 80], stationBox = [150, -20, 196, 80];
+    const gy = S.graveyard.rect, houseBox = [-14, -16, 110, 80], stationBox = [150, -20, 212, 82];
     const dressing = () => S.lamps.concat(S.benches.map(b => b.at), S.statues, [S.shed]);
     // pines in groves on a jittered grid, kept clear of the house, paths, walls, rails, the graveyard and the plaza; an avenue on the gate road
     for (let x = -80; x <= 212; x += 8.5) for (let y = -70; y <= 160; y += 8.5) {
@@ -573,7 +574,7 @@
     // grass: tuft clusters over the lawns, the graveyard and the valley floor (instanced in the 3D view, foliage spots for Unreal)
     for (let x = -80; x <= 208; x += 12) for (let y = -68; y <= 156; y += 12) {
       const p = [round(x + (rnd() - 0.5) * 7), round(y + (rnd() - 0.5) * 7)], r = round(3 + rnd() * 3.5);
-      if (inBox(p, [-6, -9, 102, 72]) || nearPath(p, 2.5 + r * 0.3) || lineD(p, S.railway) < 4 + r || lineD(p, S.railLoop) < 4 + r || inBox(p, [160, 12, 174, 34])) continue;
+      if (inBox(p, [-6, -9, 102, 72]) || nearPath(p, 2.5 + r * 0.3) || lineD(p, S.railway) < 4 + r || lineD(p, S.railLoop) < 4 + r || inBox(p, [156, -16, 212, 82])) continue;
       if (lineD(p, S.wall.concat([S.wall[0]])) < 2 + r * 0.5 || len(sub(p, S.campfire)) < 4 + r || gardenBoxes.some(b => inBox(p, b))) continue;
       S.grass.push({ c: p, r });
     }
@@ -586,7 +587,6 @@
       [g.a, g.b].forEach(q => fire(gi ? add(q, mul(norm(sub(q, g.at)), 1.6)) : add(add(q, mul(norm(sub(q, g.at)), 0.6)), mul(inward, 3.4)), 'post')); });
     { const Z = S.maze, fy1 = Z.y0 + 3 * Z.ch; [[Z.x0 + 6 * Z.cw + 0.9, fy1 - 0.9], [Z.x0 + 8 * Z.cw - 0.9, fy1 - 0.9]].forEach(q => fire(q, 'post')); }
     { const g = S.graveyard; [-3, 3].forEach(s => fire(add(add(g.gateAt, mul(g.gateN, 1.2)), mul(g.gateU, s)), 'post')); }   // either side of the gate, just outside
-    S.platform.line.forEach((p, i) => { if (i % 5 === 2) fire(p, 'post'); });
     // a ring of mountains all around: mixed heights; the tallest are icy, mid ones patchy snow, low ones bare rock
     const mt = S.mountains, N = 26;
     for (let k = 0; k < N; k++) {
@@ -3124,61 +3124,266 @@
       const iA = tps[0] ? Math.max(0, tps[0].i - 1) : 0, iB = tps[1] ? Math.min(tr.length - 1, tps[1].i + 1) : tr.length - 1;
       const main = track(tr.slice(iA, iB + 1), '', d => bed.zAt(d));
       { const cl = [0]; for (let i = 1; i < SITE.railLoop.length; i++) cl.push(cl[i - 1] + len(sub(SITE.railLoop[i], SITE.railLoop[i - 1]))); const pAt = d => { let i = 0; while (i < cl.length - 2 && cl[i + 1] < d) i++; return add(SITE.railLoop[i], mul(norm(sub(SITE.railLoop[i + 1], SITE.railLoop[i])), d - cl[i])); }; track(SITE.railLoop, 'Loop', d => gz(pAt(d))); }
-      // the platform: a stone deck with a white edge on the track side, along the curve
-      const PL = SITE.platform.line, pw = SITE.platform.w;
-      PL.slice(0, -1).forEach((a, i) => {
-        const b = PL[i + 1], c = lerp(a, b, 0.5), u = norm(sub(b, a)), n = perp(u), yaw = yawOf(a, b), Ls = len(sub(b, a));
-        M('cube', `Platform_${i}`, FS, [c[0], c[1], 0.45], [Ls + 0.05, pw, 0.9], yaw, 'stone', 0);
-        const e = add(c, mul(n, -(pw / 2 - 0.25))); M('cube', `Platform_Edge${i}`, FS, [e[0], e[1], 0.92], [Ls + 0.05, 0.5, 0.05], yaw, 'hmark', 0);
-        colliders.push({ a, b, r: pw / 2, z0: 0, z1: 0.9 });
-      });
-      // the canopy: iron posts on both sides, trusses across, a slate roof following the curve, snow and icicles
-      for (let i = 3; i < PL.length - 4; i++) {
-        const a = PL[i], b = PL[i + 1], c = lerp(a, b, 0.5), u = norm(sub(b, a)), n = perp(u), yaw = yawOf(a, b), Ls = len(sub(b, a));
-        M('cube', `Canopy_Roof${i}`, FS, [c[0], c[1], 4.35], [Ls + 0.05, pw + 1.4, 0.18], yaw, 'slate', 0);
-        M('cube', `Snow_Canopy${i}`, 'Exterior/Snow', [c[0], c[1], 4.48], [Ls, pw + 1.2, 0.08], yaw, 'snow', 0);
-        if (i % 2 === 1) {
-          [-1, 1].forEach(sg => { const q = add(a, mul(n, sg * (pw / 2 - 0.35))); cyl(`Canopy_Post_${i}_${sg}`, FS, q, 0.9, 0.22, 3.35, 'iron', 0, 0.15); });
-          M('cube', `Canopy_Truss${i}`, FS, [a[0], a[1], 4.1], [0.12, pw + 0.8, 0.3], yaw, 'iron', 0);
-          [-1, 1].forEach(sg => { const q = add(a, mul(n, sg * (pw / 2 - 1.2))); M('cube', `Canopy_Brace${i}_${sg}`, FS, [q[0], q[1], 3.75], [0.08, 1.4, 0.08], yaw, 'iron', 0, { pitch: 0 }); });
-        }
-        [-1, 1].forEach(sg => icicleRow(`CanopyIce${i}_${sg}`, 'Exterior/Icicles', add(a, mul(n, sg * (pw / 2 + 0.7))), add(b, mul(n, sg * (pw / 2 + 0.7))), 4.26, 0, 0.5));
-      }
-      // platform furniture: benches, luggage carts, crates, milk cans, a hanging clock, name boards
-      const pAt = (k, o) => { const a = PL[k], b = PL[k + 1], n = perp(norm(sub(b, a))); return add(a, mul(n, o)); };
-      [6, 12, 20].forEach((k, j) => { const q = pAt(k, 1.4), yaw = yawOf(PL[k], PL[k + 1]); box(`Platform_Bench${j}`, FS, q, 1.32, [2.0, 0.5, 0.08], yaw, 'darkwood', 0); box(`Platform_BenchBack${j}`, FS, add(q, mul(perp(norm(sub(PL[k + 1], PL[k]))), 0.25)), 1.4, [2.0, 0.08, 0.5], yaw, 'darkwood', 0); [-0.85, 0.85].forEach((d, m2) => box(`Platform_BenchLeg${j}${m2}`, FS, add(q, mul(norm(sub(PL[k + 1], PL[k])), d)), 0.9, [0.1, 0.45, 0.42], yaw, 'iron', 0)); });
-      [9, 16].forEach((k, j) => { const q = pAt(k, 0.6), yaw = yawOf(PL[k], PL[k + 1]); box(`Platform_Cart${j}`, FS, q, 1.3, [1.8, 0.9, 0.12], yaw, 'wood', 0); [-0.7, 0.7].forEach((d, m2) => M('cylinder', `Platform_CartWheel${j}${m2}`, FS, [...add(q, mul(norm(sub(PL[k + 1], PL[k])), d)), 1.1], [0.4, 0.4, 0.95], yaw + 90, 'iron', 0, { pitch: 90 })); box(`Platform_Trunk${j}`, FS, q, 1.42, [1.0, 0.6, 0.5], yaw, 'leather', 0); box(`Platform_Case${j}`, FS, add(q, mul(norm(sub(PL[k + 1], PL[k])), 0.6)), 1.42, [0.5, 0.4, 0.35], yaw, 'canvas', 0); });
-      [[4, 0.5], [4, 1.2], [5, 0.8]].forEach(([k, o], j) => box(`Platform_Crate${j}`, FS, pAt(k, o), 0.9 + (j === 2 ? 0.7 : 0), [0.7, 0.7, 0.7], 0, 'wood', 0, j === 2 ? 0 : 0.4));
-      [0.4, 0.9, 1.4].forEach((o, j) => cyl(`Platform_MilkCan${j}`, FS, pAt(24, o), 0.9, 0.35, 0.65, 'steel', 0, 0.2));
-      // the station clock (v6.1): two faces back to back in a brass case, each with marks and hands
-      { const k = 14, q = pAt(k, 0), u = norm(sub(PL[k + 1], PL[k])), yaw = yawOf(PL[k], PL[k + 1]), n = perp(u), cz = 3.45, o = aim([u[0], u[1], 0]);
-        box('Station_ClockBracket', FS, q, 3.85, [0.08, 0.08, 0.5], 0, 'iron', 0);
-        M('cylinder', 'Station_ClockCase', FS, [q[0], q[1], cz], [0.95, 0.95, 0.24], o.yaw, 'brass', 0, { pitch: o.pitch });
-        [-1, 1].forEach(sg => { const f = add(q, mul(u, sg * 0.13)), tag = sg > 0 ? 'A' : 'B';
-          M('cylinder', `Station_ClockFace${tag}`, FS, [f[0], f[1], cz], [0.78, 0.78, 0.03], o.yaw, 'plaster', 0, { pitch: o.pitch });
-          for (let j = 0; j < 12; j++) { const a = j * Math.PI / 6, m = add(add(q, mul(u, sg * 0.15)), mul(n, Math.cos(a) * 0.3)); box(`Station_ClockMark${tag}${j}`, FS, m, cz + Math.sin(a) * 0.3 - 0.025, [0.03, 0.03, 0.05], yaw + 90, 'iron', 0); }
-          [[0.28, 70], [0.2, 160]].forEach(([l, a], j) => { const h = add(q, mul(u, sg * 0.16)), c2 = add(h, mul(n, Math.cos(a * Math.PI / 180) * l / 2)); M('cube', `Station_ClockHand${tag}${j}`, FS, [c2[0], c2[1], cz + Math.sin(a * Math.PI / 180) * l / 2], [l, 0.02, 0.03], yaw + 90, 'iron', 0, { pitch: a }); }); }); }
-      [3, PL.length - 5].forEach((k, j) => { const q = pAt(k, 0), yaw = yawOf(PL[k], PL[k + 1]); [-0.9, 0.9].forEach((d, m2) => cyl(`Station_SignPost${j}${m2}`, FS, add(q, mul(norm(sub(PL[k + 1], PL[k])), d)), 0.9, 0.08, 2.2, 'iron', 0)); box(`Station_Sign${j}`, FS, q, 2.6, [2.2, 0.08, 0.6], yaw, 'paper', 0); });
-      // the station building between the east gate and the platform: stone plinth, timber walls, a pitched snowy slate roof, chimney, ticket window, doors
-      {
-        const { c, size: [w, d] } = SITE.station, z0 = 0.6, h = 3.6;
-        box('Station_Plinth', FS, c, 0, [w + 0.4, d + 0.4, z0], 0, 'stone', 0);
-        box('Station_Walls', FS, c, z0, [w, d, h], 0, 'wood', 0);
-        colliders.push({ a: [c[0], c[1] - d / 2 + w / 2], b: [c[0], c[1] + d / 2 - w / 2], r: w / 2, z0: 0, z1: z0 + h });
-        for (let y = c[1] - d / 2; y <= c[1] + d / 2 + 0.01; y += 2) [-1, 1].forEach(sg => box(`Station_Beam_${round(y)}_${sg}`, FS, [c[0] + sg * (w / 2 + 0.05), y], z0, [0.1, 0.2, h], 0, 'darkwood', 0));
-        [-1, 1].forEach(sg => {
-          M('cube', `Station_Roof${sg > 0 ? 'E' : 'W'}`, FS, [c[0] + sg * (w / 4 + 0.15), c[1], z0 + h + 1.5], [w / 2 / Math.cos(Math.PI / 6) + 0.6, d + 1.2, 0.25], 0, 'slate', 0, { pitch: -sg * 30 });
-          M('cube', `Snow_StationRoof${sg > 0 ? 'E' : 'W'}`, 'Exterior/Snow', [c[0] + sg * (w / 4 + 0.1), c[1], z0 + h + 1.66], [w / 2 / Math.cos(Math.PI / 6) + 0.4, d + 1.0, 0.08], 0, 'snow', 0, { pitch: -sg * 30 });
-          icicleRow(`StationIce${sg}`, 'Exterior/Icicles', [c[0] + sg * (w / 2 + 0.5), c[1] - d / 2 - 0.4], [c[0] + sg * (w / 2 + 0.5), c[1] + d / 2 + 0.4], z0 + h - 0.05, 0, 0.45);
-        });
-        [-1, 1].forEach(sg => M('cube', `Station_Gable${sg > 0 ? 'S' : 'N'}`, FS, [c[0], c[1] + sg * (d / 2 - 0.05), z0 + h + 0.6], [w * 0.62, 0.1, 1.3], 0, 'wood', 0));
-        box('Station_Chimney', FS, [c[0] + 2, c[1] - 4], z0 + h + 1, [0.8, 0.8, 3.2], 0, 'stone', 0); box('Snow_StationChimney', 'Exterior/Snow', [c[0] + 2, c[1] - 4], z0 + h + 4.2, [0.8, 0.8, 0.06], 0, 'snow', 0);
-        [[c[0] - w / 2 - 0.04, c[1]], [c[0] + w / 2 + 0.04, c[1] - 3]].forEach((q, k) => box(`Station_Door${k}`, FS, q, z0, [0.08, 1.6, 2.4], 0, 'darkwood', 0));
-        box('Station_TicketWindow', FS, [c[0] + w / 2 + 0.05, c[1] + 3], z0 + 1.0, [0.06, 1.6, 1.0], 0, 'window', 0);
-        box('Station_TicketSill', FS, [c[0] + w / 2 + 0.25, c[1] + 3], z0 + 0.95, [0.4, 1.8, 0.08], 0, 'stone', 0);
-        [-6, 6].forEach((dy, k) => [-1, 1].forEach(sg => box(`Station_Window${k}${sg}`, FS, [c[0] + sg * (w / 2 + 0.05), c[1] + dy], z0 + 1.2, [0.06, 1.2, 1.4], 0, 'window', 0)));
-        box('Station_NameBoard', FS, [c[0] - w / 2 - 0.08, c[1]], z0 + 2.7, [0.06, 4, 0.6], 0, 'paper', 0);
-      }
+      // ---------- the station (v6.6, the user's pick from the station proposal): two platforms, a concourse under a glazed canopy, a covered
+      //            lattice footbridge and a barrow crossing, a booking hall with a clock tower and two wings, a signal box, a lamp room, a water
+      //            tower and water crane, a coal stage, a goods siding with a stone goods shed and wagons; gas lamps and platform props.
+      //            Gothic stone and iron with raised detail, like the house. Platforms stand 0.9 m high (solid to the walk test, as before).
+      const FB2 = 'Outside/Footbridge', FG = 'Outside/GoodsYard', FSB = 'Outside/SignalBox', FWT = 'Outside/WaterTower', SNS = 'Exterior/Snow', PH = 0.9;
+      const segs = L => L.slice(0, -1).map((a, i) => { const b = L[i + 1]; return { a, b, c: lerp(a, b, 0.5), u: norm(sub(b, a)), n: perp(norm(sub(b, a))), yaw: yawOf(a, b), L: len(sub(b, a)) }; });
+      const offL = (L, d) => L.map((p, i) => { const a = L[Math.max(0, i - 1)], b = L[Math.min(L.length - 1, i + 1)]; return rp(add(p, mul(perp(norm(sub(b, a))), d))); });
+      const lamp = (name, folder, q, z0, h = 3.4) => {   // a gas lamp: fluted post, ladder bar, lantern with glass, a small flickering light
+        cyl(`${name}_Base`, folder, q, z0, 0.32, 0.3, 'iron', 0, 0, { sides: 8 }); cyl(`${name}_Post`, folder, q, z0 + 0.3, 0.12, h - 0.3, 'iron', 0, 0.12, { sides: 8 });
+        M('cube', `${name}_Bar`, folder, [q[0], q[1], z0 + h - 0.35], [0.6, 0.05, 0.05], 0, 'iron', 0);
+        box(`${name}_Lantern`, folder, q, z0 + h, [0.34, 0.34, 0.45], 45, 'lamp', 0); cone(`${name}_Cap`, folder, q, z0 + h + 0.45, 0.46, 0.3, 'iron', 0, { sides: 4 });
+        fireLights.push({ id: `GASLAMP_${name}`, kind: 'fire', x: round(q[0]), y: round(q[1]), z: round(z0 + h + 0.2), level: 0, lumens: 600, radius: 7, color: '#ffc27a' }); };
+      // ----- platform 1 (west of the main line, along its curve) and platform 2 (east of the loop): brick faces with pilasters, stone coping
+      //       overhanging the track by 0.3 m with a white edge, ramps at both ends -----
+      const PL = SITE.platform.line, pw = SITE.platform.w, P1 = segs(PL), front1 = offL(PL, -pw / 2), back1 = offL(PL, pw / 2);
+      const L2 = SITE.railLoop.filter(p => p[1] >= 14 && p[1] <= 48), P2L = offL(L2, -4.4), P2 = segs(P2L), pw2 = 4;
+      const platform = (tag, S2, w, trackSide) => S2.forEach((s, i) => {
+        M('cube', `${tag}_${i}`, FS, [s.c[0], s.c[1], PH / 2 - 0.08], [s.L + 0.05, w, PH - 0.16], s.yaw, 'stone', 0);
+        const f = add(s.c, mul(s.n, trackSide * (w / 2 - 0.1))); M('cube', `${tag}_Face${i}`, FS, [f[0], f[1], (PH - 0.16) / 2], [s.L + 0.05, 0.22, PH - 0.16], s.yaw, 'brick', 0);
+        const cp = add(s.c, mul(s.n, trackSide * (w / 2 - 0.05))); M('cube', `${tag}_Coping${i}`, FS, [cp[0], cp[1], PH - 0.08], [s.L + 0.05, 0.7, 0.16], s.yaw, 'dressing', 0);   // overhangs the face by 0.3 m
+        const ed = add(s.c, mul(s.n, trackSide * (w / 2 + 0.05))); M('cube', `${tag}_Edge${i}`, FS, [ed[0], ed[1], PH + 0.005], [s.L + 0.05, 0.4, 0.01], s.yaw, 'hmark', 0);
+        const top = add(s.c, mul(s.n, -trackSide * 0.35)); M('cube', `${tag}_Paving${i}`, FS, [top[0], top[1], PH - 0.06], [s.L + 0.05, w - 0.7, 0.12], s.yaw, 'path', 0);
+        if (i % 2 === 0) { const pl = add(s.a, mul(s.n, trackSide * (w / 2 + 0.06))); M('cube', `${tag}_Pilaster${i}`, FS, [pl[0], pl[1], (PH - 0.16) / 2], [0.4, 0.15, PH - 0.16], s.yaw, 'brick', 0); }
+        M('cube', `Snow_${tag}_${i}`, SNS, [s.c[0], s.c[1], PH + 0.02], [s.L, 0.6, 0.03], s.yaw, 'snow', 0);
+        colliders.push({ a: s.a, b: s.b, r: w / 2, z0: 0, z1: PH }); });
+      platform('Platform', P1, pw, -1); platform('Platform2', P2, pw2, 1);
+      // ramps (1 in 8) at both ends of both platforms, with a handrail
+      [[P1[0], -1, pw], [P1[P1.length - 1], 1, pw], [P2[0], -1, pw2], [P2[P2.length - 1], 1, pw2]].forEach(([s, end, w], k) => {
+        const e = end < 0 ? s.a : s.b, d = mul(s.u, end), c = add(e, mul(d, 3.6)), th = Math.atan2(PH, 7.2) * 180 / Math.PI;
+        M('cube', `PlatformRamp${k}`, FS, [c[0], c[1], PH / 2 - 0.06], [7.3, w, 0.2], s.yaw, 'stone', 0, { pitch: round(end > 0 ? -th : th) });
+        [-1, 1].forEach(sg => { const r = add(c, mul(s.n, sg * (w / 2 - 0.1))); M('cube', `PlatformRampRail${k}_${sg > 0 ? 'A' : 'B'}`, FS, [r[0], r[1], PH / 2 + 0.95], [7.3, 0.05, 0.05], s.yaw, 'iron', 0, { pitch: round(end > 0 ? -th : th) }); }); });
+      // ----- the concourse: raised paving from the building to platform 1, between y 12 and 38 -----
+      P1.forEach((s, i) => { if (s.c[1] < 12 || s.c[1] > 38) return; const bk = back1[i], x0 = 174, x1 = bk[0] + 0.2, c = [(x0 + x1) / 2, s.c[1]];
+        M('cube', `Concourse_${i}`, FS, [c[0], c[1], PH / 2], [x1 - x0, s.L + 0.08, PH], 0, 'path', 0); colliders.push({ a: [x0 + 0.6, s.a[1]], b: [x0 + 0.6, s.b[1]], r: 0.6, z0: 0, z1: PH }); colliders.push({ a: [x1 - 0.8, s.a[1]], b: [x1 - 0.8, s.b[1]], r: 0.8, z0: 0, z1: PH }); });
+      // ----- the canopy over the concourse and platform 1: cast-iron columns with capitals and fretted brackets, iron beams, a glazed
+      //       ridge-and-furrow roof, a timber valance of dagger boards; snow on the ridges, icicles at the eaves -----
+      P1.forEach((s, i) => { if (s.c[1] < 12.5 || s.c[1] > 37.5) return;
+        const fr = front1[i], xE = fr[0] - 0.6, xW = 174.4, mid = (xE + xW) / 2, half = (xE - xW) / 2;
+        [[xW + half / 2, 1], [mid + half / 2, -1]].forEach(([cx, k], j) => { M('cube', `Canopy_Roof${i}${j ? 'b' : ''}`, FS, [cx, s.c[1], 4.95 + half * 0.105], [half / Math.cos(0.21) + 0.05, s.L + 0.05, 0.06], 0, 'glass', 0, { pitch: round(k * 12) }); });
+        [[xW + half / 2, 1], [mid + half / 2, -1]].forEach(([cx, k], j) => M('cube', `Canopy_Furrow${i}_${j}`, FS, [cx, s.c[1], 4.98 + half * 0.105], [half / Math.cos(0.21) + 0.05, 0.08, 0.1], 0, 'iron', 0, { pitch: round(k * 12) }));
+        M('cube', `Canopy_Ridge${i}`, FS, [mid, s.c[1], 5.0 + half * 0.21 + 0.05], [0.12, s.L + 0.05, 0.12], 0, 'iron', 0); M('cube', `Snow_CanopyRidge${i}`, SNS, [mid, s.c[1], 5.0 + half * 0.21 + 0.13], [0.3, s.L, 0.05], 0, 'snow', 0);
+        [xW, xE].forEach((x, j) => { M('cube', `Canopy_Gutter${i}_${j}`, FS, [x, s.c[1], 4.82], [0.2, s.L + 0.05, 0.16], 0, 'iron', 0);
+          for (let t = -s.L / 2; t < s.L / 2 - 0.05; t += 0.3) M('cube', `Canopy_Valance${i}_${j}_${round(t)}`, FS, [x + (j ? 0.08 : -0.08), s.c[1] + t + 0.15, 4.55], [0.03, 0.22, 0.4], 0, 'plaster', 0);
+          icicleRow(`CanopyIce${i}_${j}`, 'Exterior/Icicles', [x + (j ? 0.12 : -0.12), s.a[1]], [x + (j ? 0.12 : -0.12), s.b[1]], 4.35, 0, 0.6); });
+        if (i % 2 === 0) [175.6, xE - 1.0].forEach((x, j) => { const q = [x, s.a[1]];
+          cyl(`Canopy_Post_${i}_${j}`, FS, q, PH, 0.36, 0.25, 'iron', 0, 0, { sides: 8 }); cyl(`Canopy_Column_${i}_${j}`, FS, q, PH + 0.25, 0.2, 3.5, 'iron', 0, 0.15, { sides: 10 }); cyl(`Canopy_Capital_${i}_${j}`, FS, q, PH + 3.75, 0.34, 0.15, 'iron', 0, 0, { sides: 8 });
+          [-1, 1].forEach(sg => M('cube', `Canopy_Bracket${i}_${j}_${sg > 0 ? 'E' : 'W'}`, FS, [x + sg * 0.55, s.a[1], PH + 3.55], [1.3, 0.05, 0.05], 0, 'iron', 0, { pitch: round(-sg * 38) })); });
+        if (i % 2 === 0) M('cube', `Canopy_Beam${i}`, FS, [mid, s.a[1], 4.78], [xE - xW + 0.2, 0.14, 0.24], 0, 'iron', 0); });
+      // the hanging station clock under the canopy (two faces in a brass case)
+      { const q = [176.8, 25], cz = 3.6; box('Station_ClockBracket', FS, q, 4.2, [0.08, 0.08, 0.6], 0, 'iron', 0);
+        M('cylinder', 'Station_ClockCase', FS, [q[0], q[1], cz], [0.95, 0.95, 0.24], 0, 'brass', 0, { pitch: 90 });
+        [-1, 1].forEach(sg => { const f = [q[0] + sg * 0.13, q[1]], tag = sg > 0 ? 'A' : 'B'; M('cylinder', `Station_ClockFace${tag}`, FS, [f[0], f[1], cz], [0.78, 0.78, 0.03], 0, 'plaster', 0, { pitch: 90 });
+          for (let j = 0; j < 12; j++) { const a = j * Math.PI / 6; M('cube', `Station_ClockMark${tag}${j}`, FS, [q[0] + sg * 0.15, q[1] + Math.cos(a) * 0.3, cz + Math.sin(a) * 0.3], [0.03, 0.03, 0.05], 0, 'iron', 0); }
+          [[0.28, 70], [0.2, 160]].forEach(([l, a], j) => M('cube', `Station_ClockHand${tag}${j}`, FS, [q[0] + sg * 0.16, q[1] + Math.cos(a * Math.PI / 180) * l / 2, cz + Math.sin(a * Math.PI / 180) * l / 2], [l, 0.02, 0.03], 90, 'iron', 0, { pitch: a })); }); }
+      // ----- the covered lattice footbridge (y 40): twin iron columns at each end, lattice girders, a timber deck 4.7 m over the rails,
+      //       a slate roof with a valance; stairs down onto both platforms (24 risers of 0.196 m, 0.33 m treads) -----
+      { const y = 40, DZ = 5.6, xa = 180.0, xb = 197.6, w = 2.4, span = xb - xa, cx = (xa + xb) / 2;
+        box('Footbridge_Deck', FB2, [cx, y], DZ - 0.25, [span, w, 0.25], 0, 'wood', 0);
+        [-1, 1].forEach(sg => { const yy = y + sg * (w / 2 - 0.06);
+          M('cube', `Footbridge_ChordLow${sg > 0 ? 'S' : 'N'}`, FB2, [cx, yy, DZ + 0.05], [span, 0.12, 0.16], 0, 'iron', 0); M('cube', `Footbridge_ChordTop${sg > 0 ? 'S' : 'N'}`, FB2, [cx, yy, DZ + 1.55], [span, 0.12, 0.16], 0, 'iron', 0);
+          for (let x = xa + 0.4, k = 0; x < xb - 0.3; x += 0.8, k++) M('cube', `Footbridge_Lattice${sg > 0 ? 'S' : 'N'}${k}`, FB2, [x, yy, DZ + 0.8], [1.6, 0.06, 0.06], 0, 'iron', 0, { pitch: k % 2 ? 62 : -62 });
+          for (let x = xa + 0.2; x < xb; x += 2.4) M('cube', `Footbridge_Post${sg > 0 ? 'S' : 'N'}${round(x)}`, FB2, [x, yy, DZ + 1.25], [0.1, 0.1, 1.4], 0, 'iron', 0);
+          M('cube', `Footbridge_Roof${sg > 0 ? 'S' : 'N'}`, FB2, [cx, y + sg * 0.85, DZ + 2.0], [1.95, span + 0.6, 0.12], 90, 'slate', 0, { pitch: -sg * 22 });
+          M('cube', `Snow_FootbridgeRoof${sg > 0 ? 'S' : 'N'}`, SNS, [cx, y + sg * 0.85, DZ + 2.09], [1.8, span + 0.5, 0.05], 90, 'snow', 0, { pitch: -sg * 22 });
+          for (let x = xa - 0.2; x < xb + 0.2; x += 0.3) M('cube', `Footbridge_Valance${sg > 0 ? 'S' : 'N'}${round(x)}`, FB2, [x, y + sg * 1.72, DZ + 1.45], [0.22, 0.03, 0.36], 0, 'plaster', 0);
+          icicleRow(`FootbridgeIce${sg}`, 'Exterior/Icicles', [xa, y + sg * 1.76], [xb, y + sg * 1.76], DZ + 1.62, 0, 0.5); });
+        M('cube', 'Footbridge_RoofRidge', FB2, [cx, y, DZ + 2.4], [span + 0.6, 0.2, 0.12], 0, 'iron', 0);
+        [xa + 0.9, xb - 0.9].forEach((x, k) => [-0.7, 0.7].forEach((dy, j) => { const q = [x, y + dy]; cyl(`Footbridge_Column${k}${j}`, FB2, q, PH, 0.24, DZ - PH - 0.25, 'iron', 0, 0.15, { sides: 10 }); cyl(`Footbridge_ColumnCap${k}${j}`, FB2, q, DZ - 0.45, 0.38, 0.2, 'iron', 0, 0, { sides: 8 }); }));
+        // stairs on both platforms, going south from the deck's ends; solid steps with stringers and handrails
+        [[xa, 'W'], [xb - 1.8, 'E']].forEach(([x0, tag]) => { const n = 24, rise = (DZ - PH) / n, tread = 0.33, y0 = y + w / 2;
+          for (let k = 0; k < n; k++) { const top = DZ - k * rise, yc = y0 + k * tread + tread / 2; box(`Footbridge_Step${tag}${k}`, FB2, [x0 + 0.9, yc], PH, [1.8, tread + 0.01, top - PH], 0, 'stone', 0); M('cube', `Footbridge_Nosing${tag}${k}`, FB2, [x0 + 0.9, yc - tread / 2 + 0.03, top + 0.02], [1.8, 0.06, 0.04], 0, 'iron', 0); }
+          const L = n * tread, th = Math.atan2(DZ - PH, L) * 180 / Math.PI;
+          [x0 - 0.04, x0 + 1.84].forEach((x, j) => { M('cube', `Footbridge_Stringer${tag}${j}`, FB2, [x, y0 + L / 2, (DZ + PH) / 2], [0.08, Math.hypot(L, DZ - PH), 0.35], 90, 'iron', 0, { pitch: round(-th) });
+            M('cube', `Footbridge_Handrail${tag}${j}`, FB2, [x, y0 + L / 2, (DZ + PH) / 2 + 1.0], [0.06, Math.hypot(L, DZ - PH), 0.06], 90, 'iron', 0, { pitch: round(-th) }); }); }); }
+      // ----- the barrow crossing: planks across both tracks at the north end of platform 1 -----
+      for (let x = 184.6; x < 195.2; x += 0.36) M('cube', `BarrowCrossing_${round(x)}`, F3, [x, 4, 0.5], [0.3, 2.8, 0.08], 0, 'wood', 0);
+      // ----- the station building: a booking hall with a clock tower (west front) between two wings; stone ground floor with segmental
+      //       windows and keystones, a jettied half-timbered upper floor on brackets, steep slate roofs with bargeboards, dormers, chimneys;
+      //       a porch with steps under the tower, a bay window on the south wing; doors onto the concourse -----
+      { const X0 = 163.5, X1 = 174, Y0 = 12, Y1 = 38, Z0 = PH, GF = 4.9, UF = 8.2, BF = 'Outside/StationHouse', W = X1 - X0, cxB = (X0 + X1) / 2;
+        const wing = [[Y0, 22.5, 'N'], [27.5, Y1, 'S']];
+        box('Station_Plinth', BF, [cxB, (Y0 + Y1) / 2], 0, [W + 0.6, Y1 - Y0 + 0.6, Z0], 0, 'facade', 0);
+        box('Station_PlinthCap', BF, [cxB, (Y0 + Y1) / 2], Z0 - 0.15, [W + 0.75, Y1 - Y0 + 0.75, 0.15], 0, 'dressing', 0);
+        box('Station_Ground', BF, [cxB, (Y0 + Y1) / 2], Z0, [W, Y1 - Y0, GF - Z0], 0, 'facade', 0);
+        colliders.push({ a: [cxB, Y0 + W / 2], b: [cxB, Y1 - W / 2], r: W / 2 + 0.3, z0: 0, z1: UF });
+        box('Station_StringCourse', BF, [cxB, (Y0 + Y1) / 2], GF, [W + 0.7, Y1 - Y0 + 0.7, 0.3], 0, 'dressing', 0);
+        // quoins on the eight outer corners of the ground floor
+        [[X0, Y0], [X1, Y0], [X0, Y1], [X1, Y1], [X0, 22.5], [X1, 22.5], [X0, 27.5], [X1, 27.5]].forEach(([x, y], k) => { for (let z = Z0 + 0.1, q = 0; z < GF - 0.3; z += 0.5, q++) { const l = q % 2 ? 0.35 : 0.6; box(`Station_Quoin${k}_${q}`, BF, [x, y], z, [l + 0.16, l + 0.16, 0.44], 0, 'dressing', 0); } });
+        // ground-floor windows (segmental head, keystone, sill) on both long faces of each wing
+        const win = (tag, x, y, side) => { const out = side * 0.24, q = [x + out, y];
+          box(`${tag}_Surround`, BF, q, Z0 + 0.7, [0.12, 1.5, 2.4], 0, 'dressing', 0); box(`${tag}_Glass`, BF, [x + side * 0.31, y], Z0 + 0.8, [0.04, 1.2, 2.15], 0, 'window_glass', 0);
+          box(`${tag}_Mullion`, BF, [x + side * 0.33, y], Z0 + 0.8, [0.04, 0.06, 2.15], 0, 'dressing', 0); box(`${tag}_Key`, BF, [x + side * 0.3, y], Z0 + 3.05, [0.2, 0.32, 0.45], 0, 'marble', 0);
+          box(`${tag}_Sill`, BF, [x + side * 0.32, y], Z0 + 0.55, [0.26, 1.8, 0.15], 0, 'dressing', 0); box(`Snow_${tag}_Sill`, SNS, [x + side * 0.34, y], Z0 + 0.7, [0.2, 1.7, 0.04], 0, 'snow', 0); };
+        wing.forEach(([a, b, t]) => [-1, 1].forEach(side => [0.2, 0.5, 0.8].forEach((f, k) => win(`Station_Win${t}${side > 0 ? 'E' : 'W'}${k}`, side > 0 ? X1 : X0, a + (b - a) * f, side))));
+        // jettied upper floors on the wings: brackets, a beam, plaster panels with timber studs and braces, windows; stone over the hall
+        wing.forEach(([a, b, t]) => { const L = b - a, cy = (a + b) / 2;
+          box(`Station_Jetty${t}`, BF, [cxB, cy], GF + 0.3, [W + 1.0, L, 0.3], 0, 'darkwood', 0);
+          [-1, 1].forEach(side => { const x = side > 0 ? X1 + 0.45 : X0 - 0.45;
+            for (let y = a + 0.5; y < b - 0.2; y += 1.0) M('cube', `Station_JettyBracket${t}${side}_${round(y)}`, BF, [x - side * 0.2, y, GF + 0.15], [0.5, 0.12, 0.12], 0, 'darkwood', 0, { pitch: round(side * 35) });
+            box(`Station_Plaster${t}${side > 0 ? 'E' : 'W'}`, BF, [x, cy], GF + 0.6, [0.12, L, UF - GF - 0.6], 0, 'plaster', 0);
+            const nS = Math.round(L / 1.2); for (let k = 0; k <= nS; k++) { const y = a + L * k / nS; box(`Station_Stud${t}${side}_${k}`, BF, [x + side * 0.07, y], GF + 0.6, [0.08, 0.14, UF - GF - 0.6], 0, 'darkwood', 0);
+              if (k < nS) { const ym = a + L * (k + 0.5) / nS, ang = Math.atan2(UF - GF - 0.8, L / nS) * 180 / Math.PI; M('cube', `Station_Brace${t}${side}_${k}`, BF, [x + side * 0.08, ym, (GF + 0.6 + UF) / 2], [0.08, Math.hypot(L / nS, UF - GF - 0.8), 0.12], 90, 'darkwood', 0, { pitch: round(k % 2 ? ang : -ang) }); } }
+            [UF - 0.07, GF + 0.67].forEach((z, k) => box(`Station_Rail${t}${side}_${k}`, BF, [x + side * 0.08, cy], z - 0.07, [0.08, L, 0.14], 0, 'darkwood', 0));
+            [0.28, 0.72].forEach((f, k) => { const y = a + L * f; box(`Station_UpWin${t}${side}_${k}`, BF, [x + side * 0.09, y], GF + 1.1, [0.04, 1.3, 1.4], 0, 'window_glass', 0); box(`Station_UpWinFrame${t}${side}_${k}`, BF, [x + side * 0.1, y], GF + 1.0, [0.08, 1.6, 0.12], 0, 'darkwood', 0); }); });
+          // steep slate roof (ridge along the wing), bargeboards with drops, snow, a dormer each side, icicles
+          [-1, 1].forEach(side => { const run = W / 2 + 0.6, th = 38, cx2 = cxB + side * run / 2;
+            M('cube', `Station_Roof${t}${side > 0 ? 'E' : 'W'}`, BF, [cx2, cy, UF + run * Math.tan(th * Math.PI / 180) / 2], [run / Math.cos(th * Math.PI / 180) + 0.2, L + 0.6, 0.25], 0, 'slate', 0, { pitch: round(-side * th) });
+            M('cube', `Snow_StationRoof${t}${side > 0 ? 'E' : 'W'}`, SNS, [cx2, cy, UF + run * Math.tan(th * Math.PI / 180) / 2 + 0.16], [run / Math.cos(th * Math.PI / 180), L + 0.4, 0.06], 0, 'snow', 0, { pitch: round(-side * th) });
+            icicleRow(`StationIce${t}${side}`, 'Exterior/Icicles', [cxB + side * (run + 0.1), a - 0.2], [cxB + side * (run + 0.1), b + 0.2], UF - 0.1, 0, 0.5);
+            const dq = [cxB + side * (W / 2 - 0.6), cy]; box(`Station_Dormer${t}${side}`, BF, dq, UF + 0.6, [1.2, 1.8, 1.5], 0, 'facade', 0); box(`Station_DormerGlass${t}${side}`, BF, [dq[0] + side * 0.62, cy], UF + 0.8, [0.04, 1.1, 1.0], 0, 'window_glass', 0);
+            M('cone', `Station_DormerRoof${t}${side}`, BF, [dq[0], cy, UF + 2.5], [1.7, 2.4, 0.9], 0, 'slate', 0, { sides: 4 }); });
+          // closed gables at both ends of the wing (stone below, plaster with timber above), stepped to the roof line
+          [a, b].forEach((y, ge) => { const gh = (W / 2) * Math.tan(38 * Math.PI / 180); for (let k2 = 0; k2 < 6; k2++) box(`Station_Gable${t}${ge}_${k2}`, BF, [cxB, y + (ge ? -0.1 : 0.1)], UF + gh * k2 / 6, [W * (1 - k2 / 6) + 0.05, 0.2, gh / 6 + 0.02], 0, k2 % 2 ? 'plaster' : 'darkwood', 0); });
+          [Y0, Y1].filter(y => y > a - 0.1 && y < b + 0.1).forEach(y => { const sy = y < 25 ? -1 : 1; for (let k = 0; k < 2; k++) [-1, 1].forEach(side => M('cube', `Station_Barge${t}${k}${side}`, BF, [cxB + side * (W / 4 + 0.15), y + sy * (0.34 + k * 0.08), UF + (W / 2) * Math.tan(38 * Math.PI / 180) / 2], [(W / 2 + 0.6) / Math.cos(38 * Math.PI / 180), 0.08, 0.3], 0, 'darkwood', 0, { pitch: round(-side * 38) }));
+            box(`Station_GableFinial${t}`, BF, [cxB, y + sy * 0.4], UF + (W / 2 + 0.6) * Math.tan(38 * Math.PI / 180) - 0.1, [0.14, 0.14, 1.0], 0, 'iron', 0); }); });
+        // the hall between the wings: stone to the eaves, doors onto the concourse, a stone parapet
+        box('Station_Hall', BF, [cxB, 25], GF, [W, 5, UF - GF], 0, 'facade', 0); box('Station_HallCornice', BF, [cxB, 25], UF, [W + 0.5, 5.4, 0.3], 0, 'dressing', 0); box('Station_HallRoof', BF, [cxB + 1.5, 25], UF + 0.3, [W - 3, 5, 0.25], 0, 'slate', 0); box('Snow_StationHallRoof', SNS, [cxB + 1.5, 25], UF + 0.55, [W - 3.2, 4.8, 0.05], 0, 'snow', 0);
+        box('Station_HallDoorSurround', BF, [X1 + 0.18, 25], Z0, [0.3, 3.4, 3.5], 0, 'dressing', 0); box('Station_HallDoor', BF, [X1 + 0.34, 25], Z0, [0.06, 2.6, 3.0], 0, 'darkwood', 0, { movable: 'door', hinge: [X1 + 0.34, 23.7, Z0] });
+        box('Station_HallDoorKey', BF, [X1 + 0.36, 25], Z0 + 3.2, [0.2, 0.36, 0.5], 0, 'marble', 0);
+        // the clock tower on the west front: quoins, a clock face each side, belfry openings with louvres, a corbel table, a cornice, a slate spire
+        { const tx = 166, ty = 25, TW = 4.4, top = 14.6;
+          box('StationTower_Shaft', BF, [tx, ty], Z0, [TW, TW, top - Z0], 0, 'facade', 0); colliders.push({ a: [tx, ty], b: [tx, ty], r: TW / 2 + 0.3, z0: 0, z1: top });
+          for (let z = UF, q = 0; z < top - 0.6; z += 0.5, q++) [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sy], k) => { const l = q % 2 ? 0.3 : 0.55; box(`StationTower_Quoin${q}_${k}`, BF, [tx + sx * (TW / 2 - l / 2 + 0.06), ty + sy * (TW / 2 + 0.03)], z, [l + 0.12, 0.12, 0.44], 0, 'dressing', 0); });
+          [[1, 0, 'E'], [-1, 0, 'W'], [0, 1, 'S'], [0, -1, 'N']].forEach(([sx, sy, t]) => { const f = [tx + sx * (TW / 2 + 0.06), ty + sy * (TW / 2 + 0.06)], yawF = sx ? 0 : 90;
+            M('cylinder', `StationTower_ClockRing${t}`, BF, [f[0], f[1], 10.6], [2.1, 2.1, 0.16], yawF, 'dressing', 0, { pitch: 90 });
+            M('cylinder', `StationTower_ClockFace${t}`, BF, [f[0] + sx * 0.06, f[1] + sy * 0.06, 10.6], [1.75, 1.75, 0.04], yawF, 'plaster', 0, { pitch: 90 });
+            [[0.7, 35], [0.5, 120]].forEach(([l, a], j) => { const along = sx ? [0, 1] : [1, 0], c2 = add([f[0] + sx * 0.1, f[1] + sy * 0.1], mul(along, Math.cos(a * Math.PI / 180) * l / 2)); M('cube', `StationTower_ClockHand${t}${j}`, BF, [c2[0], c2[1], 10.6 + Math.sin(a * Math.PI / 180) * l / 2], [l, 0.04, 0.05], sx ? 90 : 0, 'iron', 0, { pitch: a }); });
+            [-0.95, 0.95].forEach((o, j) => { const q = [tx + sx * (TW / 2 + 0.03) + (sx ? 0 : o), ty + sy * (TW / 2 + 0.03) + (sx ? o : 0)]; box(`StationTower_Belfry${t}${j}`, BF, q, 12.4, [sx ? 0.06 : 1.0, sx ? 1.0 : 0.06, 1.6], 0, 'vent', 0);
+              for (let k = 0; k < 6; k++) box(`StationTower_Louvre${t}${j}_${k}`, BF, [q[0] + sx * 0.04, q[1] + sy * 0.04], 12.5 + k * 0.25, [sx ? 0.08 : 0.95, sx ? 0.95 : 0.08, 0.05], 0, 'dressing', 0); }); });
+          box('StationTower_Band', BF, [tx, ty], 12.0, [TW + 0.4, TW + 0.4, 0.3], 0, 'dressing', 0);
+          for (let k = 0; k < 9; k++) [-1, 1].forEach(sg => { box(`StationTower_CorbelEW${k}${sg}`, BF, [tx + sg * (TW / 2 + 0.15), ty - TW / 2 + 0.25 + k * 0.49], top - 0.4, [0.3, 0.22, 0.4], 0, 'dressing', 0); box(`StationTower_CorbelNS${k}${sg}`, BF, [tx - TW / 2 + 0.25 + k * 0.49, ty + sg * (TW / 2 + 0.15)], top - 0.4, [0.22, 0.3, 0.4], 0, 'dressing', 0); });
+          box('StationTower_Cornice', BF, [tx, ty], top, [TW + 0.8, TW + 0.8, 0.4], 0, 'dressing', 0); box('Snow_StationTowerCornice', SNS, [tx, ty], top + 0.4, [TW + 0.7, TW + 0.7, 0.05], 0, 'snow', 0);
+          M('cone', 'StationTower_Spire', BF, [tx, ty, top + 0.4 + 2.6], [TW * 1.35, TW * 1.35, 5.2], 45, 'slate', 0, { sides: 4 });
+          [[1, 0], [-1, 0]].forEach(([sx], k) => { box(`StationTower_Lucarne${k}`, BF, [tx + sx * 1.1, ty], top + 1.2, [0.7, 0.9, 1.0], 0, 'slate', 0); box(`StationTower_LucarneGlass${k}`, BF, [tx + sx * 1.47, ty], top + 1.35, [0.04, 0.5, 0.6], 0, 'window', 0); });
+          cyl('StationTower_Finial', BF, [tx, ty], top + 5.6, 0.1, 1.4, 'iron', 0, 0, { sides: 6 }); ball('StationTower_FinialBall', BF, [tx, ty], top + 6.5, 0.28, 'gold', 0); icicleRow('StationTowerIce', 'Exterior/Icicles', [tx - TW / 2 - 0.4, ty - TW / 2 - 0.4], [tx + TW / 2 + 0.4, ty - TW / 2 - 0.4], top - 0.05, 0, 0.5);
+          // the entrance porch under the tower (west): a pointed doorway with a hood mould, steps (5 risers of 0.18 m), lanterns, a name board
+          box('Station_Porch', BF, [X0 - 0.3, ty], Z0, [0.6, 3.6, 3.9], 0, 'dressing', 0); box('Station_EntranceDoor', BF, [X0 - 0.62, ty], Z0, [0.06, 2.0, 2.9], 0, 'darkwood', 0, { movable: 'door', hinge: [X0 - 0.62, ty - 1.0, Z0] });
+          [-1, 1].forEach(sg => M('cube', `Station_HoodMould${sg > 0 ? 'S' : 'N'}`, BF, [X0 - 0.66, ty + sg * 0.6, Z0 + 3.5], [0.1, 1.5, 0.14], 90, 'marble', 0, { pitch: round(sg * 30) }));
+          for (let k = 0; k < 5; k++) box(`Station_EntranceStep${k}`, BF, [X0 - 0.6 - 0.33 * (5 - k) + 0.165, ty], 0, [0.34, 4.2 + (5 - k) * 0.3, 0.18 * (k + 1)], 0, 'stone', 0);
+          [-1, 1].forEach(sg => { const q = [X0 - 0.7, ty + sg * 2.4]; M('cube', `Station_EntranceLampArm${sg}`, BF, [q[0] - 0.15, q[1], Z0 + 2.9], [0.4, 0.05, 0.05], 0, 'iron', 0); box(`Station_EntranceLamp${sg}`, BF, [q[0] - 0.35, q[1]], Z0 + 2.5, [0.25, 0.25, 0.4], 0, 'lamp', 0);
+            fireLights.push({ id: `GASLAMP_Entrance${sg}`, kind: 'fire', x: round(q[0] - 0.35), y: round(q[1]), z: round(Z0 + 2.7), level: 0, lumens: 500, radius: 6, color: '#ffc27a' }); });
+          box('Station_NameBoard', BF, [X0 - 0.36, ty], Z0 + 4.05, [0.06, 3.6, 0.6], 0, 'paper', 0); box('Station_NameBoardFrame', BF, [X0 - 0.33, ty], Z0 + 3.98, [0.04, 3.8, 0.74], 0, 'darkwood', 0); }
+        // the stationmaster's bay window (south wing, west face)
+        box('Station_Bay', BF, [X0 - 0.85, 32.5], Z0, [1.7, 5, GF - Z0], 0, 'facade', 0); box('Station_BayCornice', BF, [X0 - 0.85, 32.5], GF, [1.9, 5.2, 0.3], 0, 'dressing', 0); M('cube', 'Station_BayRoof', BF, [X0 - 0.75, 32.5, GF + 0.55], [1.9, 5.2, 0.12], 0, 'slate', 0, { pitch: 28 });
+        [30.6, 32.5, 34.4].forEach((y, k) => { box(`Station_BayGlass${k}`, BF, [X0 - 1.72, y], Z0 + 0.6, [0.04, 1.3, 2.6], 0, 'window_glass', 0); box(`Station_BayMullion${k}`, BF, [X0 - 1.74, y + 0.68], Z0 + 0.5, [0.1, 0.14, 2.8], 0, 'dressing', 0); });
+        // chimney stacks with oversailing caps and pots
+        [[cxB + 2.2, 15.5], [cxB + 2.2, 34.5]].forEach((q, k) => { box(`Station_Chimney${k}`, BF, q, UF + 1.5, [0.9, 0.9, 4.0], 0, 'facade', 0); box(`Station_ChimneyCap${k}`, BF, q, UF + 5.3, [1.2, 1.2, 0.25], 0, 'dressing', 0);
+          [-0.22, 0.22].forEach((d, j) => cyl(`Station_ChimneyPot${k}${j}`, BF, [q[0] + d, q[1]], UF + 5.55, 0.26, 0.6, 'terracotta', 0, 0, { sides: 8 })); });
+        // poster boards and a fire-bucket board on the concourse wall
+        [17, 20, 31].forEach((y, k) => { box(`Station_PosterFrame${k}`, BF, [X1 + 0.06, y], Z0 + 1.0, [0.06, 1.1, 1.5], 0, 'darkwood', 0); box(`Station_Poster${k}`, BF, [X1 + 0.1, y], Z0 + 1.08, [0.02, 0.95, 1.34], 0, 'paper', 0); });
+        box('Station_BucketBoard', BF, [X1 + 0.06, 35.2], Z0 + 1.2, [0.06, 1.6, 0.25], 0, 'velvet', 0); [-0.55, 0, 0.55].forEach((d, k) => cyl(`Station_FireBucket${k}`, BF, [X1 + 0.25, 35.2 + d], Z0 + 0.95, 0.3, 0.32, 'velvet', 0, 0, { sides: 8 })); }
+      // ----- the signal box at the north end: brick base with arched windows, a timber cab with windows on three sides, a lever frame,
+      //       a hipped slate roof with deep eaves and a valance, a chimney, an outside stair with a landing -----
+      { const x0 = 177.5, x1 = 181.5, y0 = -9.5, y1 = -4, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, w = x1 - x0, d = y1 - y0;
+        box('SignalBox_Base', FSB, [cx, cy], 0, [w, d, 3.5], 0, 'brick', 0); colliders.push({ a: [cx, y0 + 1.5], b: [cx, y1 - 1.5], r: 2.2, z0: 0, z1: 6.3 });
+        [y0 + 1.2, cy, y1 - 1.2].forEach((y, k) => { box(`SignalBox_LockWin${k}`, FSB, [x1 + 0.03, y], 1.0, [0.06, 0.8, 1.3], 0, 'vent', 0); box(`SignalBox_LockArch${k}`, FSB, [x1 + 0.08, y], 2.3, [0.12, 1.0, 0.25], 0, 'dressing', 0); box(`SignalBox_LockSill${k}`, FSB, [x1 + 0.1, y], 0.9, [0.16, 1.0, 0.1], 0, 'dressing', 0); });
+        box('SignalBox_Band', FSB, [cx, cy], 3.5, [w + 0.3, d + 0.3, 0.25], 0, 'dressing', 0);
+        box('SignalBox_Cab', FSB, [cx, cy], 3.75, [w, d, 0.65], 0, 'wood', 0); box('SignalBox_CabTop', FSB, [cx, cy], 5.9, [w, d, 0.4], 0, 'wood', 0);
+        [[x1 + 0.03, cy, 0.04, d - 0.3], [cx, y0 - 0.03, w - 0.3, 0.04], [cx, y1 + 0.03, w - 0.3, 0.04]].forEach(([x, y, sx, sy], k) => { box(`SignalBox_Window${k}`, FSB, [x, y], 4.4, [sx, sy, 1.5], 0, 'window_glass', 0);
+          const n = Math.round(Math.max(sx, sy) / 0.47); for (let j = 0; j <= n; j++) { const t = -0.5 + j / n; box(`SignalBox_Glazing${k}_${j}`, FSB, [x + (sx > 0.1 ? t * sx : 0.02 * Math.sign(x - cx)), y + (sy > 0.1 ? t * sy : 0.02 * Math.sign(y - cy))], 4.4, [sx > 0.1 ? 0.05 : 0.06, sy > 0.1 ? 0.05 : 0.06, 1.5], 0, 'plaster', 0); } });
+        for (let k = 0; k < 10; k++) box(`SignalBox_Lever${k}`, FSB, [x1 - 0.9, y0 + 0.8 + k * 0.42], 4.05, [0.05, 0.08, 1.0], 0, k % 4 === 0 ? 'machine' : k % 3 ? 'velvet' : 'iron', 0);
+        box('SignalBox_Frame', FSB, [x1 - 0.9, cy], 3.8, [0.5, d - 0.8, 0.25], 0, 'iron', 0);
+        box('SignalBox_Eaves', FSB, [cx, cy], 6.3, [w + 1.2, d + 1.2, 0.15], 0, 'darkwood', 0); M('cone', 'SignalBox_Roof', FSB, [cx, cy, 7.25], [(w + 1.2) * 1.42, (d + 1.2) * 1.42, 1.75], 45, 'slate', 0, { sides: 4 });
+        M('cone', 'Snow_SignalBoxRoof', SNS, [cx, cy, 7.35], [(w + 1.0) * 1.42, (d + 1.0) * 1.42, 1.6], 45, 'snow', 0, { sides: 4 });
+        for (let t = -(w + 1.2) / 2; t < (w + 1.2) / 2; t += 0.3) [-1, 1].forEach(sg => box(`SignalBox_Valance${sg}_${round(t)}`, FSB, [cx + t + 0.15, cy + sg * (d / 2 + 0.62)], 5.95, [0.22, 0.03, 0.35], 0, 'plaster', 0));
+        box('SignalBox_Chimney', FSB, [x0 + 0.6, y0 + 0.7], 6.3, [0.6, 0.6, 2.4], 0, 'brick', 0);
+        box('SignalBox_NameBoard', FSB, [cx, y1 + 0.62], 6.35, [2.4, 0.05, 0.4], 0, 'paper', 0);
+        // the outside stair (west side, 13 risers of 0.27 m would be too steep for players; it is a service stair: 18 risers of 0.194 m)
+        { const n = 18, rise = 3.5 / n, tread = 0.27, xs = x0 - 0.9; for (let k = 0; k < n; k++) box(`SignalBox_Step${k}`, FSB, [xs, y1 - 0.3 - k * tread], 0, [1.0, tread, (k + 1) * rise], 0, 'wood', 0);
+          box('SignalBox_Landing', FSB, [xs, y1 - 0.3 - n * tread - 0.5], 0, [1.0, 1.0, 3.5], 0, 'wood', 0); [xs - 0.5, xs + 0.5].forEach((x, j) => M('cube', `SignalBox_StairRail${j}`, FSB, [x, y1 - 0.3 - n * tread / 2, 2.6], [0.05, Math.hypot(n * tread, 3.5), 0.05], 90, 'iron', 0, { pitch: round(-Math.atan2(3.5, n * tread) * 180 / Math.PI) })); } }
+      // ----- the lamp room on platform 1's north end: a small brick hut with a lean-to roof -----
+      { const s = P1.find(t => t.c[1] > 4) || P1[1], q = add(s.c, mul(s.n, pw / 2 - 1.2)), yw = s.yaw; box('LampRoom_Walls', FS, q, PH, [3.5, 2.0, 2.6], yw, 'brick', 0, 1.2); box('LampRoom_Door', FS, add(q, mul(s.n, -1.02)), PH, [0.9, 0.05, 2.0], yw, 'darkwood', 0);
+        M('cube', 'LampRoom_Roof', FS, [q[0], q[1], PH + 2.8], [3.9, 2.6, 0.12], yw, 'slate', 0); box('Snow_LampRoomRoof', SNS, q, PH + 2.87, [3.6, 2.3, 0.05], yw, 'snow', 0); }
+      // ----- the water tower (stone pier with a blind arch, a riveted iron tank with ribs and a walkway rail, a ladder) and the water crane -----
+      { const x0 = 176, x1 = 180, y0 = 63, y1 = 67, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, w = 4;
+        box('WaterTower_Pier', FWT, [cx, cy], 0, [w, w, 5.0], 0, 'facade', 0); colliders.push({ a: [cx, cy], b: [cx, cy], r: 2.3, z0: 0, z1: 7.8 });
+        box('WaterTower_Arch', FWT, [x1 + 0.03, cy], 0, [0.06, 1.6, 3.4], 0, 'vent', 0); box('WaterTower_ArchHead', FWT, [x1 + 0.08, cy], 3.4, [0.14, 1.9, 0.4], 0, 'dressing', 0);
+        for (let z = 0.2, q = 0; z < 4.8; z += 0.5, q++) [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sy], k) => box(`WaterTower_Quoin${q}_${k}`, FWT, [cx + sx * (w / 2 - 0.2), cy + sy * (w / 2 - 0.2)], z, [q % 2 ? 0.5 : 0.62, q % 2 ? 0.62 : 0.5, 0.44], 0, 'dressing', 0));
+        box('WaterTower_Cap', FWT, [cx, cy], 5.0, [w + 0.4, w + 0.4, 0.3], 0, 'dressing', 0);
+        box('WaterTower_Tank', FWT, [cx, cy], 5.3, [w + 0.2, w + 0.2, 2.5], 0, 'iron', 0);
+        for (let k = 0; k < 5; k++) [-1, 1].forEach(sg => { box(`WaterTower_RibX${k}${sg}`, FWT, [cx - w / 2 + 0.1 + k * (w / 4), cy + sg * (w / 2 + 0.13)], 5.3, [0.08, 0.06, 2.5], 0, 'metal', 0); box(`WaterTower_RibY${k}${sg}`, FWT, [cx + sg * (w / 2 + 0.13), cy - w / 2 + 0.1 + k * (w / 4)], 5.3, [0.06, 0.08, 2.5], 0, 'metal', 0); });
+        [5.95, 6.65, 7.35].forEach((z, k) => box(`WaterTower_Band${k}`, FWT, [cx, cy], z, [w + 0.32, w + 0.32, 0.07], 0, 'metal', 0));
+        box('WaterTower_Walkway', FWT, [cx, cy], 7.8, [w + 1.0, w + 1.0, 0.1], 0, 'iron', 0); box('Snow_WaterTower', SNS, [cx, cy], 7.9, [w + 0.1, w + 0.1, 0.05], 0, 'snow', 0);
+        for (let t = -(w + 1) / 2; t <= (w + 1) / 2 + 0.01; t += 0.6) [-1, 1].forEach(sg => { cyl(`WaterTower_RailPost${sg}_${round(t)}`, FWT, [cx + t, cy + sg * (w + 1) / 2], 7.9, 0.04, 0.9, 'iron', 0, 0, { sides: 4 }); cyl(`WaterTower_RailPostB${sg}_${round(t)}`, FWT, [cx + sg * (w + 1) / 2, cy + t], 7.9, 0.04, 0.9, 'iron', 0, 0, { sides: 4 }); });
+        [-1, 1].forEach(sg => { box(`WaterTower_RailTop${sg}`, FWT, [cx, cy + sg * (w + 1) / 2], 8.8, [w + 1, 0.05, 0.05], 0, 'iron', 0); box(`WaterTower_RailTopB${sg}`, FWT, [cx + sg * (w + 1) / 2, cy], 8.8, [0.05, w + 1, 0.05], 0, 'iron', 0); });
+        [-0.25, 0.25].forEach((d, j) => box(`WaterTower_LadderRail${j}`, FWT, [x1 + 0.35, cy + d], 0, [0.05, 0.05, 8.8], 0, 'iron', 0)); for (let z = 0.4; z < 8.7; z += 0.4) box(`WaterTower_Rung${round(z)}`, FWT, [x1 + 0.35, cy], z, [0.04, 0.5, 0.04], 0, 'iron', 0);
+        // the water crane at platform 1's south end: base, fluted column, swinging arm, a leather hose, a frost brazier beside it
+        const q = [187.45, 62.8]; box('WaterCrane_Base', FWT, q, 0, [0.7, 0.7, 0.3], 0, 'iron', 0, 0.4); cyl('WaterCrane_Column', FWT, q, 0.3, 0.32, 3.1, 'iron', 0, 0, { sides: 10 }); cyl('WaterCrane_Cap', FWT, q, 3.4, 0.45, 0.2, 'iron', 0, 0, { sides: 8 });
+        M('cube', 'WaterCrane_Arm', FWT, [q[0] + 1.05, q[1], 3.5], [2.2, 0.22, 0.22], 0, 'iron', 0); cyl('WaterCrane_Hose', FWT, [q[0] + 2.05, q[1]], 1.9, 0.22, 1.5, 'leather', 0, 0, { sides: 8 });
+        cyl('WaterCrane_Brazier', FWT, [187.3, 60.3], 0, 0.5, 0.9, 'iron', 0, 0.3, { sides: 8 }); cyl('WaterCrane_BrazierFire', FWT, [187.3, 60.3], 0.9, 0.42, 0.12, 'fire', 0, 0, { sides: 8 });
+        fireLights.push({ id: 'FIRE_Brazier', kind: 'fire', x: 187.3, y: 60.3, z: 1.3, level: 0, lumens: 900, radius: 7, color: '#ff8a3a' }); }
+      // ----- the coal stage: a timber deck on posts, a coal heap, baskets, a small jib crane; a snow plough beside it -----
+      { const x0 = 176, x1 = 182, y0 = 70, y1 = 75, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+        box('CoalStage_Deck', FG, [cx, cy], 1.1, [x1 - x0, y1 - y0, 0.15], 0, 'wood', 0); colliders.push({ a: [x0 + 0.8, cy], b: [x1 - 0.8, cy], r: 2.6, z0: 0, z1: 1.25 });
+        [[x0 + 0.2, y0 + 0.2], [x1 - 0.2, y0 + 0.2], [x0 + 0.2, y1 - 0.2], [x1 - 0.2, y1 - 0.2], [cx, y0 + 0.2], [cx, y1 - 0.2]].forEach((q, k) => box(`CoalStage_Post${k}`, FG, q, 0, [0.25, 0.25, 1.1], 0, 'darkwood', 0));
+        [[cx - 1.2, cy, 2.6], [cx + 1.1, cy - 0.6, 2.0], [cx + 0.6, cy + 1.2, 1.6]].forEach(([x, y, d], k) => cone(`CoalStage_Heap${k}`, FG, [x, y], 1.25, d, d * 0.45, 'coal', 0, { sides: 7 }));
+        [[x1 - 0.6, y0 + 0.7], [x1 - 0.6, y0 + 1.5], [x1 - 1.3, y0 + 0.7]].forEach((q, k) => cyl(`CoalStage_Basket${k}`, FG, q, 1.25, 0.5, 0.45, 'wood', 0, 0, { sides: 8, morph: true }));
+        cyl('CoalStage_JibPost', FG, [x1 - 0.3, y1 - 0.3], 1.25, 0.18, 2.6, 'iron', 0, 0, { sides: 8 }); M('cube', 'CoalStage_Jib', FG, [x1 + 0.6, y1 - 0.3, 3.7], [2.0, 0.12, 0.12], 0, 'iron', 0, { pitch: 10 });
+        box('Snow_CoalStage', SNS, [cx, cy], 1.25, [x1 - x0 - 0.4, y1 - y0 - 0.4, 0.04], 0, 'snow', 0);
+        M('cone', 'SnowPlough_Wedge', FG, [x0 - 1.6, cy, 1.0], [2.4, 2.8, 2.0], 0, 'iron', 0, { sides: 3, pitch: 90 }); box('SnowPlough_Frame', FG, [x0 - 1.6, cy + 1.8], 0, [1.6, 2.4, 1.0], 0, 'chopper', 0, 1.0); }
+      // ----- platform 2: a glazed timber waiting shelter with a bench, benches, a name board, a picket fence at the back -----
+      { const s = P2[Math.floor(P2.length / 2)], c = add(s.c, mul(s.n, -(pw2 / 2 - 1.1))), yaw = s.yaw;
+        box('Shelter_Floor', FS, c, PH, [6.5, 1.9, 0.08], yaw, 'wood', 0);
+        [-3.1, -1.55, 0, 1.55, 3.1].forEach((t, k) => [-0.85, 0.85].forEach((o, j) => { const q = add(add(c, mul(s.u, t)), mul(s.n, o)); box(`Shelter_Post${k}${j}`, FS, q, PH, [0.12, 0.12, 2.5], yaw, 'darkwood', 0); }));
+        box('Shelter_Back', FS, add(c, mul(s.n, -0.85)), PH, [6.3, 0.06, 2.5], yaw, 'window_glass', 0); [-1, 1].forEach(sg => box(`Shelter_End${sg}`, FS, add(c, mul(s.u, sg * 3.1)), PH, [0.06, 1.6, 2.5], yaw, 'window_glass', 0));
+        box('Shelter_Dado', FS, add(c, mul(s.n, -0.85)), PH, [6.3, 0.1, 0.9], yaw, 'wood', 0); box('Shelter_Bench', FS, add(c, mul(s.n, -0.5)), PH + 0.45, [5.6, 0.45, 0.08], yaw, 'darkwood', 0);
+        M('cube', 'Shelter_Roof', FS, [c[0], c[1], PH + 2.7], [7.0, 2.6, 0.12], yaw, 'slate', 0, { pitch: 0 }); box('Snow_ShelterRoof', SNS, c, PH + 2.78, [6.8, 2.4, 0.05], yaw, 'snow', 0);
+        for (let t = -3.4; t < 3.5; t += 0.3) { const q = add(add(c, mul(s.u, t)), mul(s.n, 1.3)); box(`Shelter_Valance${round(t)}`, FS, q, PH + 2.3, [0.22, 0.03, 0.35], yaw, 'plaster', 0); }
+        colliders.push({ a: add(c, mul(s.u, -3.2)), b: add(c, mul(s.u, 3.2)), r: 1.0, z0: PH, z1: PH + 2.6 });
+        P2.forEach((s2, i) => { const f = add(s2.a, mul(s2.n, -(pw2 / 2 + 0.05))); if (i % 1 === 0) for (let t = 0; t < s2.L; t += 0.3) { const q = add(f, mul(s2.u, t)); box(`Platform2_Picket${i}_${round(t)}`, FS, q, PH, [0.06, 0.04, 1.0], s2.yaw, 'plaster', 0); }
+          M('cube', `Platform2_FenceRail${i}`, FS, [f[0] + s2.u[0] * s2.L / 2, f[1] + s2.u[1] * s2.L / 2, PH + 0.75], [s2.L, 0.05, 0.08], s2.yaw, 'wood', 0); }); }
+      // ----- gas lamps along both platforms (back edge), platform name boards, benches, barrows, churns, mail sacks -----
+      P1.forEach((s, i) => { if (i % 4 === 1 && (s.c[1] < 11 || s.c[1] > 44)) lamp(`GasLampP1_${i}`, FS, add(s.c, mul(s.n, pw / 2 - 0.4)), PH); });
+      [15, 22, 29, 36].forEach((y, k) => lamp(`GasLampConcourse_${k}`, FS, [176.4, y], PH, 3.1));
+      P2.forEach((s, i) => { if (i % 4 === 1) lamp(`GasLampP2_${i}`, FS, add(s.c, mul(s.n, -(pw2 / 2 - 0.4))), PH); });
+      [[P1[2], 1], [P1[P1.length - 3], 1], [P2[1], 1]].forEach(([s, side], k) => { const q = add(s.c, mul(s.n, side * (k < 2 ? pw / 2 - 0.6 : -(pw2 / 2 - 0.6))));
+        [-0.9, 0.9].forEach((d, j) => cyl(`Station_SignPost${k}${j}`, FS, add(q, mul(s.u, d)), PH, 0.08, 2.2, 'iron', 0, 0, { sides: 6 })); box(`Station_SignBoard${k}`, FS, q, PH + 2.2, [2.2, 0.08, 0.55], s.yaw, 'paper', 0); box(`Station_SignBoardFrame${k}`, FS, q, PH + 2.15, [2.35, 0.1, 0.65], s.yaw, 'darkwood', 0); });
+      const pAt = (k, o) => { const s = P1[Math.min(k, P1.length - 1)]; return add(s.c, mul(s.n, o)); };
+      [6, 23, 27].forEach((k, j) => { const s = P1[k], q = pAt(k, 1.4); box(`Platform_Bench${j}`, FS, q, PH + 0.42, [2.0, 0.5, 0.08], s.yaw, 'darkwood', 0, 0, MORPH); box(`Platform_BenchBack${j}`, FS, add(q, mul(s.n, 0.25)), PH + 0.5, [2.0, 0.06, 0.55], s.yaw, 'darkwood', 0);
+        [-0.85, 0.85].forEach((d, m2) => box(`Platform_BenchLeg${j}${m2}`, FS, add(q, mul(s.u, d)), PH, [0.08, 0.5, 0.42], s.yaw, 'iron', 0)); });
+      [9, 21].forEach((k, j) => { const s = P1[k], q = pAt(k, 0.6); box(`Platform_Cart${j}`, FS, q, PH + 0.4, [1.8, 0.9, 0.12], s.yaw, 'wood', 0, 0, MORPH); [-0.7, 0.7].forEach((d, m2) => M('cylinder', `Platform_CartWheel${j}${m2}`, FS, [...add(q, mul(s.u, d)), PH + 0.25], [0.5, 0.5, 0.08], s.yaw + 90, 'iron', 0, { pitch: 90 }));
+        box(`Platform_CartTrunk${j}`, FS, q, PH + 0.52, [0.9, 0.6, 0.45], s.yaw, 'leather', 0, 0, MORPH); });
+      [0.4, 0.9, 1.4].forEach((o, j) => cyl(`Platform_MilkCan${j}`, FS, pAt(24, o), PH, 0.35, 0.65, 'steel', 0, 0.2, { sides: 10, morph: true }));
+      [[4, 0.5], [4, 1.2], [5, 0.8]].forEach(([k, o], j) => box(`Platform_Crate${j}`, FS, pAt(k + 3, o), PH + (j === 2 ? 0.7 : 0), [0.7, 0.7, 0.7], 0, 'wood', 0, j === 2 ? 0 : 0.4, MORPH));
+      [0, 1, 2].forEach(j => ball(`Platform_MailSack${j}`, FS, add(pAt(20, 0.9), [0.45 * j - 0.45, 0]), PH, 0.55, 'paper', 0, MORPH));
+      // ----- the goods siding and goods shed: stone walls with buttresses, arched ends over the track (voussoirs), roundels in the gables,
+      //       a slate roof with vents, a timber loading dock inside with a hand crane; two wagons on the siding; a buffer stop -----
+      track(SITE.siding, 'Siding', () => 0);
+      { const Lb = SITE.siding, e = Lb[Lb.length - 1]; box('Siding_BufferBeam', FG, [e[0], e[1] - 0.6], 0.3, [2.4, 0.4, 0.5], 0, 'velvet', 0); [-0.7, 0.7].forEach((d, j) => cyl(`Siding_Buffer${j}`, FG, [e[0] + d, e[1] - 0.3], 0.45, 0.25, 0.3, 'steel', 0, 0, { sides: 8 }));
+        box('Siding_BufferStop', FG, [e[0], e[1] - 1.2], 0, [2.6, 0.8, 0.9], 0, 'darkwood', 0, 0.8); }
+      { const x0 = 199.6, x1 = 207, y0 = 14, y1 = 36, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, H = 6, w = x1 - x0, tx = SITE.siding[SITE.siding.length - 1][0];
+        [-1, 1].forEach(sg => { const x = sg < 0 ? x0 + 0.25 : x1 - 0.25; box(`GoodsShed_Wall${sg > 0 ? 'E' : 'W'}`, FG, [x, cy], 0, [0.5, y1 - y0, H], 0, 'facade', 0); colliders.push({ a: [x, y0], b: [x, y1], r: 0.25, z0: 0, z1: H });
+          for (let y = y0 + 2.75; y < y1 - 1; y += 5.5) { box(`GoodsShed_Buttress${sg}_${round(y)}`, FG, [x + sg * 0.55, y], 0, [0.6, 0.9, 2.6], 0, 'facade', 0); box(`GoodsShed_ButtressUp${sg}_${round(y)}`, FG, [x + sg * 0.45, y], 2.6, [0.4, 0.7, 2.0], 0, 'facade', 0);
+            M('cube', `GoodsShed_ButtressCap${sg}_${round(y)}`, FG, [x + sg * 0.62, y, 4.65], [0.5, 0.74, 0.14], 0, 'dressing', 0, { pitch: round(-sg * 30) }); } });
+        box('GoodsShed_Cornice', FG, [cx, cy], H, [w + 0.4, y1 - y0 + 0.4, 0.3], 0, 'dressing', 0);
+        [y0, y1].forEach((y, k) => { const sy = k ? 1 : -1, yy = y + sy * -0.25, aw = 3.8, ah = 4.6;
+          [[x0, tx - aw / 2], [tx + aw / 2, x1]].forEach(([a, b], j) => { box(`GoodsShed_End${k}${j}`, FG, [(a + b) / 2, yy], 0, [b - a, 0.5, H], 0, 'facade', 0); colliders.push({ a: [a, yy], b: [b, yy], r: 0.25, z0: 0, z1: H }); });
+          box(`GoodsShed_EndHead${k}`, FG, [tx, yy], ah, [aw, 0.5, H - ah], 0, 'facade', 0);
+          for (let i = 0; i <= 8; i++) { const a = Math.PI * (1 - i / 8) * 0.8 + Math.PI * 0.1, px = tx + Math.cos(a) * (aw / 2 + 0.2), pz = ah - 0.4 + Math.sin(a) * 0.6; M('cube', `GoodsShed_Voussoir${k}_${i}`, FG, [px, y + sy * 0.05, pz], [0.36, 0.3, 0.6], 0, i === 4 ? 'marble' : 'dressing', 0, { pitch: round((a - Math.PI / 2) * 180 / Math.PI) }); }
+          const gh = w / 2 * Math.tan(30 * Math.PI / 180); for (let k2 = 0; k2 < 6; k2++) { const zt = H + gh * (1 - k2 / 6) * 0.5, wd = w * (1 - k2 / 6); box(`GoodsShed_Gable${k}_${k2}`, FG, [cx, yy], H + gh * k2 / 6, [wd, 0.5, gh / 6 + 0.02], 0, 'facade', 0); }
+          M('cylinder', `GoodsShed_Roundel${k}`, FG, [cx, y + sy * 0.05, H + 1.2], [0.9, 0.9, 0.12], 90, 'dressing', 0, { pitch: 90 }); M('cylinder', `GoodsShed_RoundelGlass${k}`, FG, [cx, y + sy * 0.1, H + 1.2], [0.66, 0.66, 0.04], 90, 'window', 0, { pitch: 90 }); });
+        [-1, 1].forEach(sg => { const run = w / 2 + 0.5, th = 30; M('cube', `GoodsShed_Roof${sg > 0 ? 'E' : 'W'}`, FG, [cx + sg * run / 2, cy, H + run * Math.tan(th * Math.PI / 180) / 2], [run / Math.cos(th * Math.PI / 180) + 0.2, y1 - y0 + 0.6, 0.22], 0, 'slate', 0, { pitch: round(-sg * th) });
+          M('cube', `Snow_GoodsShedRoof${sg > 0 ? 'E' : 'W'}`, SNS, [cx + sg * run / 2, cy, H + run * Math.tan(th * Math.PI / 180) / 2 + 0.15], [run / Math.cos(th * Math.PI / 180), y1 - y0 + 0.4, 0.05], 0, 'snow', 0, { pitch: round(-sg * th) });
+          icicleRow(`GoodsShedIce${sg}`, 'Exterior/Icicles', [cx + sg * (run + 0.1), y0], [cx + sg * (run + 0.1), y1], H - 0.05, 0, 0.5); });
+        [19, 25, 31].forEach((y, k) => { box(`GoodsShed_Vent${k}`, FG, [cx, y], H + w / 2 * Math.tan(30 * Math.PI / 180) - 0.1, [1.2, 1.6, 0.7], 0, 'slate', 0); });
+        // the loading dock inside along the west wall, with a hand crane
+        box('GoodsShed_Dock', FG, [x0 + 1.3, cy], 0, [1.6, y1 - y0 - 1.2, 1.1], 0, 'wood', 0); colliders.push({ a: [x0 + 1.3, y0 + 1], b: [x0 + 1.3, y1 - 1], r: 0.8, z0: 0, z1: 1.1 });
+        cyl('GoodsShed_CranePost', FG, [x0 + 1.6, cy], 1.1, 0.3, 3.4, 'iron', 0, 0, { sides: 8 }); M('cube', 'GoodsShed_CraneJib', FG, [x0 + 2.8, cy, 4.2], [2.6, 0.16, 0.16], 0, 'iron', 0, { pitch: 8 }); cyl('GoodsShed_CraneHook', FG, [x0 + 3.9, cy], 2.6, 0.04, 1.4, 'iron', 0, 0, { sides: 4 });
+        [[x0 + 1.0, y0 + 3], [x0 + 1.3, y0 + 4.2], [x0 + 1.0, y1 - 4]].forEach((q, k) => box(`GoodsShed_Crate${k}`, FG, q, 1.1, [0.8, 0.8, 0.7], 0, 'wood', 0, 0, MORPH));
+        // the side door with a small canopy (east)
+        box('GoodsShed_SideDoor', FG, [x1 + 0.03, cy], 0, [0.06, 2.4, 2.8], 0, 'darkwood', 0); M('cube', 'GoodsShed_SideCanopy', FG, [x1 + 0.6, cy, 3.2], [1.2, 3.0, 0.1], 0, 'slate', 0, { pitch: -15 }); }
+      // two goods wagons in the shed: a covered van and an open wagon with coal
+      [[30, 'van'], [19, 'open']].forEach(([y, kind], j) => { const x = SITE.siding[SITE.siding.length - 1][0], q = [x, y], z = 0.57;
+        box(`Wagon${j}_Frame`, FG, q, z + 0.3, [2.3, 6.4, 0.25], 0, 'iron', 0); colliders.push({ a: [x, y - 2.8], b: [x, y + 2.8], r: 1.3, z0: 0, z1: 3.2 });
+        [-2.1, 2.1].forEach((dy, k) => [-0.72, 0.72].forEach((dx, m2) => M('cylinder', `Wagon${j}_Wheel${k}${m2}`, FG, [x + dx, y + dy, z + 0.45], [0.9, 0.9, 0.12], 0, 'iron', 0, { pitch: 90 })));
+        [-3.25, 3.25].forEach((dy, k) => [-0.75, 0.75].forEach((dx, m2) => M('cylinder', `Wagon${j}_Buffer${k}${m2}`, FG, [x + dx, y + dy, z + 0.55], [0.26, 0.26, 0.3], 90, 'steel', 0, { pitch: 90 })));
+        if (kind === 'van') { box(`Wagon${j}_Body`, FG, q, z + 0.55, [2.5, 6.2, 2.3], 0, 'wagon', 0); M('cylinder', `Wagon${j}_Roof`, FG, [x, y, z + 2.85], [0.5, 2.6, 6.3], 90, 'rust', 0, { pitch: 90 });
+          [-1, 1].forEach(sg => { box(`Wagon${j}_Door${sg}`, FG, [x + sg * 1.27, y], z + 0.7, [0.05, 1.8, 2.0], 0, 'wood', 0); for (let k = 0; k < 4; k++) box(`Wagon${j}_Strap${sg}${k}`, FG, [x + sg * 1.28, y - 2.6 + k * 1.75], z + 0.6, [0.04, 0.12, 2.2], 0, 'iron', 0); }); }
+        else { [-1, 1].forEach(sg => { box(`Wagon${j}_Side${sg}`, FG, [x + sg * 1.18, y], z + 0.55, [0.14, 6.2, 1.1], 0, 'wood', 0); box(`Wagon${j}_End${sg}`, FG, [x, y + sg * 3.03], z + 0.55, [2.4, 0.14, 1.1], 0, 'wood', 0); });
+          box(`Wagon${j}_Coal`, FG, q, z + 0.6, [2.2, 6.0, 0.9], 0, 'coal', 0); [-1.5, 0, 1.5].forEach((dy, k) => cone(`Wagon${j}_CoalHeap${k}`, FG, [x, y + dy], z + 1.5, 1.8, 0.45, 'coal', 0, { sides: 6 })); } });
       // the train at the platform, heading south: a steam locomotive, its tender, 3 passenger coaches
       let dHead = 0; for (let d = 0, best = 1e9; d < main.total; d += 0.5) { const q = main.at(d); if (Math.abs(q.p[1] - 57) < best) { best = Math.abs(q.p[1] - 57); dHead = d; } }
       const car = (dc, Lc, build2) => { const m = main.at(dc), z = bed.zAt(dc) + 0.57, yaw = Math.atan2(m.u[1], m.u[0]) * 180 / Math.PI; build2(m, z, yaw); colliders.push({ a: sub(m.p, mul(m.u, Lc / 2 - 1.4)), b: add(m.p, mul(m.u, Lc / 2 - 1.4)), r: 1.4, z0: z - 0.6, z1: z + 4 }); };

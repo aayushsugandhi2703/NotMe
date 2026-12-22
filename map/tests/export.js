@@ -89,7 +89,7 @@ const man = readGLB(mansionFile), val = readGLB(valleyFile);
   const ice = G.meshes.find(m => m.mat === 'ice' && m.pitch === 180), F = M.meshFrame(ice);
   if (!ice || F(0, 0, 0.5)[2] >= F(0, 0, -0.5)[2]) fail('icicles do not hang tip-down (pitch not applied)');
   else console.log(`Tilted parts: OK (${G.meshes.filter(m => m.pitch).length} pitched meshes; icicle tips point down)`);
-  const rail = man.nodes.find(n => n.name === 'Outside/Railway'), parts = ['Loco_Boiler', 'Tender_Body', 'Coach0_Body', 'Canopy_Roof3', 'Signal0_Post'].filter(n => G.meshes.some(m => m.name === n));
+  const rail = man.nodes.find(n => n.name === 'Outside/Railway'), parts = ['Loco_Boiler', 'Tender_Body', 'Coach0_Body', /^Canopy_Roof/, 'Signal0_Post'].filter(n => G.meshes.some(m => typeof n === 'string' ? m.name === n : n.test(m.name)));
   if (!rail || parts.length < 5 || G.meshes.filter(m => m.name.startsWith('Sleeper_')).length < 100) fail('the railway (track, train, canopy, signals) is not in mansion.glb');
   else console.log(`Railway: OK (${G.meshes.filter(m => m.name.startsWith('Sleeper_')).length} sleepers, locomotive, tender, 3 coaches, canopy, 2 signals in mansion.glb)`);
   const L = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'ue5', 'layout.json'), 'utf8'));
