@@ -80,9 +80,10 @@ function trapezoids(rings) {
 }
 function addSlab(P, s) {
   const caps = (A, B, Cc) => { P.tri(s.mat, [A[0], A[1], s.z1], [B[0], B[1], s.z1], [Cc[0], Cc[1], s.z1]); P.tri(s.mat, [A[0], A[1], s.z0], [Cc[0], Cc[1], s.z0], [B[0], B[1], s.z0]); };
-  if (s.outer) {   // a rug band: its exact outline and holes
-    const rings = [s.outer].concat(s.inner || []);
-    trapezoids(rings).forEach(([a, b, c, d]) => { const ar = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]); if (Math.abs(ar) > 1e-9) caps(a, b, c); const ar2 = (c[0] - a[0]) * (d[1] - a[1]) - (c[1] - a[1]) * (d[0] - a[0]); if (Math.abs(ar2) > 1e-9) caps(a, c, d); });
+  if (s.outer) {   // a rug: its exact outline and holes; v6.7: top UVs 0-1 across the rug's bounds (uv: 'fit'), so one rug texture covers it
+    const rings = [s.outer].concat(s.inner || []), bd = s.bounds, fuv = p => [(p[0] - bd[0]) / ((bd[2] - bd[0]) || 1), (p[1] - bd[1]) / ((bd[3] - bd[1]) || 1)];
+    const cap2 = (A, B, Cc) => { if (s.uv === 'fit' && bd) { P.tri(s.mat, [A[0], A[1], s.z1], [B[0], B[1], s.z1], [Cc[0], Cc[1], s.z1], [fuv(A), fuv(B), fuv(Cc)]); P.tri(s.mat, [A[0], A[1], s.z0], [Cc[0], Cc[1], s.z0], [B[0], B[1], s.z0], [fuv(A), fuv(Cc), fuv(B)]); } else caps(A, B, Cc); };
+    trapezoids(rings).forEach(([a, b, c, d]) => { const ar = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]); if (Math.abs(ar) > 1e-9) cap2(a, b, c); const ar2 = (c[0] - a[0]) * (d[1] - a[1]) - (c[1] - a[1]) * (d[0] - a[0]); if (Math.abs(ar2) > 1e-9) cap2(a, c, d); });
     rings.forEach(ring => ring.forEach((p, i) => { const q = ring[(i + 1) % ring.length]; P.quad(s.mat, [p[0], p[1], s.z0], [q[0], q[1], s.z0], [q[0], q[1], s.z1], [p[0], p[1], s.z1]); }));
     return;
   }
@@ -152,6 +153,7 @@ function addTerrain(P, t, runs, GG) {
       p.pos.push(x, z, y); p.nor.push(nm[0], nm[2], nm[1]); p.uv.push(x / 10, y / 10); p.col.push(...terrCol(x, y, z, nm[2])); }   // the same rule as the coarse valley
     for (let b = 0; b < q.ny; b++) for (let a = 0; a < q.nx; a++) { const k = base + b * Wq + a; p.idx.push(k, k + 1, k + Wq, k + 1, k + Wq + 1, k + Wq); } });
   // the flat ground over the cut cells, as strips with holes over the basement
+  runs = null;   // v6.7 (the user's pick): no snowy ground sheet or snow-mound tiles over the grounds; the Unreal Landscape (terrain_heightmap.png, holes) is the ground there
   if (runs) runs.forEach(([x0, y0, x1, y1]) => {
     const ax = Math.max(x0, cut[0]), bx = Math.min(x1, cut[2]);
     if (bx - ax < 1e-6 || y0 < cut[1] - 1e-6 || y1 > cut[3] + 1e-6) return;
@@ -230,12 +232,13 @@ const kb = n => (n / 1024).toFixed(0) + ' KB';
   // mansion: one node per folder (Walls, Floors, Props/HALL ...); each door leaf, vent hatch and switch is its own node at its hinge
   const groups = {}, nodes = [];
   const group = name => groups[name] || (groups[name] = { name, prims: new Prims() });
-  g.slabs.forEach(s => addSlab(group(s.id === 'RUG' ? 'Props/Rugs' : s.part === 'Floor' ? 'Floors' : s.ceiling ? 'Ceilings' : 'Slabs').prims, s));
+  g.slabs.forEach(s => { const gr = group(s.id === 'RUG' ? 'Props/Rugs' : s.part === 'Floor' ? 'Floors' : s.ceiling ? 'Ceilings' : 'Slabs'); addSlab(gr.prims, s); gr.soft = (gr.soft ?? true) && s.collide === false; });   // (v6.7: rugs have no collision)
   g.meshes.forEach(m => {
     if (/^Valley\//.test(m.folder)) return;   // v6.7: the forest and hill boulders go to valley.glb
     if (m.movable && m.hinge) { const P = new Prims(m.hinge); addMesh(P, m); nodes.push({ name: m.name, prims: P, origin: m.hinge, extras: { movable: m.movable, swing: m.swing || 0 } }); return; }
-    addMesh(group(m.folder).prims, m);
+    const gr = group(m.folder); addMesh(gr.prims, m); gr.soft = (gr.soft ?? true) && m.collide === false;   // v6.7: a folder of parts with no collision (tree canopies)
   });
+  Object.values(groups).forEach(gr => { if (gr.soft) gr.extras = { collision: 'none' }; });   // v6.7: importers can skip collision for these nodes
   const all = Object.values(groups).concat(nodes);
   // sockets (statues, candle lights, fire, steam, the fountain) as empty nodes, so tools reading the GLB find them too
   (g.sockets || []).forEach(s => all.push({ name: s.name, empty: true, origin: s.at, extras: { kind: s.kind, ...(s.maxBounds ? { maxBounds: s.maxBounds } : {}), ...(s.yaw !== undefined ? { yaw: s.yaw } : {}), ...(s.facing !== undefined ? { facing: s.facing } : {}) } }));

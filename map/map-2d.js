@@ -140,8 +140,8 @@
       if (x.voidPoly && L === 1) s += `<polygon class="void" points="${pts(x.voidPoly)}"/>` + label([48, 30], 'Open to the hall below', 'lbl small dim');
     });
     if (L === 2) { const h = MAP.helipad, oct = Array.from({ length: 8 }, (_, k) => [h.at[0] + h.r * Math.cos((k + 0.5) * Math.PI / 4), h.at[1] + h.r * Math.sin((k + 0.5) * Math.PI / 4)]); s += `<polygon class="helipad" points="${pts(oct)}"/>` + label([h.at[0], h.at[1] + 1.4], 'H', 'hmark'); }
-    if (L === 1) G.slabs.filter(x => x.part === 'Water').forEach(w => { s += `<polygon class="water" points="${pts(w.poly)}"/>`; });
-    if (!site) G.slabs.filter(x => x.id === 'RUG' && x.level === L && /_(Backing|Field)\d+$/.test(x.part)).forEach(r => { s += `<path class="rug${/Field/.test(r.part) ? ' rugf' : ''}" fill-rule="evenodd" d="${shapePath({ poly: r.outer, holes: r.inner })}"/>`; });   // v6.7: the rugs
+    if (L === 1) s += `<polygon class="basin" points="${pts(G.poolWater)}"/>`;   // v6.7: the empty pool basin (water added in Unreal)
+    if (!site) G.slabs.filter(x => x.id === 'RUG' && x.level === L).forEach(r => { s += `<path class="rug rugf" fill-rule="evenodd" d="${shapePath({ poly: r.outer, holes: r.inner })}"/>`; });   // v6.7: the rugs (one piece each)
     here.filter(x => x.kind === 'stairs').forEach(x => { s += stairs(x); });
     G.plan.filter(p => p.level === L).forEach(p => {
       if (p.type === 'open') return;

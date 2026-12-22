@@ -150,6 +150,7 @@ const built = Object.values(groups).map(gr => {
   const mesh = new THREE.Mesh(mergeGeometries(gr.geos, false), mat(gr.mat));
   mesh.userData = { level: gr.level, ceiling: gr.ceiling }; scene.add(mesh); return mesh;
 });
+// v6.7: water, fire, flames and steam are effect spots in layout.json only; the preview draws no pretend effects (Unreal adds Niagara and water)
 
 // ---------- ground around the mansion (holes over the sunken stairs) and the valley ----------
 const R = SITE.flat; // the flat grounds; lines up with the 12.5 m terrain grid
@@ -176,7 +177,8 @@ const FLAT_POS = [];   // the flat sheet and the mound tiles (triangles), made i
   const tcol = (x, y, z, steep) => {
     const ice = D.iceAt(x, y, z), patch = Math.sin(x * 0.021 + Math.cos(y * 0.017) * 2) * Math.cos(y * 0.019 + Math.sin(x * 0.013) * 2);
     // icy peaks white, patchy snow mixed, bare rock grey-brown, low ground snowy with dark pine patches
-    const c = ice > 0.45 && steep < 1.4 ? [0.93, 0.95, 0.97] : ice > 0.15 && patch > -0.2 ? [0.78, 0.8, 0.82] : z > 70 || steep > 0.7 ? [0.42, 0.39, 0.36] : z > 40 && patch > 0 ? [0.55, 0.52, 0.5] : z > 3 && patch > 0.25 ? [0.24, 0.31, 0.25] : [0.82, 0.85, 0.88];
+    // v6.7 (the user's pick): no snow or ice look; a neutral stand-in for the Unreal Landscape: earth on the flat, rock on the steep and high ground
+    const c = z > 70 || steep > 0.7 ? [0.42, 0.39, 0.36] : z > 40 && patch > 0 ? [0.5, 0.47, 0.44] : patch > 0.25 ? [0.42, 0.44, 0.36] : [0.52, 0.5, 0.45];
     const grain = 0.88 + 0.24 * (0.5 + 0.5 * Math.sin(x * 0.9 + Math.sin(y * 0.7) * 3) * Math.cos(y * 0.8 + Math.cos(x * 0.5) * 2));   // break up flat colour
     return [c[0] * grain, c[1] * grain, c[2] * grain]; };
 
@@ -234,22 +236,8 @@ const grass = (() => {
   } });
   im.userData = { level: 0 }; scene.add(im); built.push(im); return im;
 })();
-// falling leaves around the trees
-const leaves = (() => {
-  const N = 500, pos = new Float32Array(N * 3); let sd = 3; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
-  for (let i = 0; i < N; i++) { const t = SITE.trees[i % SITE.trees.length]; pos[i * 3] = t[0] + (r() - 0.5) * 12; pos[i * 3 + 1] = r() * 11; pos[i * 3 + 2] = t[1] + (r() - 0.5) * 12; }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  const p = new THREE.Points(g, new THREE.PointsMaterial({ color: '#b07a3a', size: 0.25 }));
-  p.userData = { level: 0 }; scene.add(p); built.push(p); return p;
-})();
-// steam from the locomotive's chimney and safety valve (the SteamEmitter sockets; Niagara in Unreal)
-const steam = (() => {
-  const src = (G.sockets || []).filter(s => s.kind === 'steam'), N = 240, pos = new Float32Array(N * 3), life = new Float32Array(N);
-  for (let i = 0; i < N; i++) life[i] = Math.random();
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  const p = new THREE.Points(g, new THREE.PointsMaterial({ color: '#e8eef4', size: 1.1, transparent: true, opacity: 0.35, depthWrite: false }));
-  p.userData = { level: 0, src, life }; scene.add(p); built.push(p); return p;
-})();
+
+
 // room names (orbit view)
 const labels = G.spaces.filter(s => s.kind === 'room' || ['ENTRY', 'UH', 'TER', 'WP', 'EP', 'UWP', 'UEP'].includes(s.id)).map(s => {
   const c = document.createElement('canvas'); c.width = 512; c.height = 96;
@@ -396,9 +384,7 @@ function placeCamera() {
 function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); [fpCam, topCam].forEach(c => { c.aspect = w / h; c.updateProjectionMatrix(); }); }
 addEventListener('resize', resize); resize();
 const clock = new THREE.Clock();
-const fire = roomLights.find(p => p.userData.id === 'FIRE'), fireMat = matCache.fire, beaconMats = [matCache.beacon_amber, matCache.beacon_green].filter(Boolean);
-const sp = steam.geometry.attributes.position, sl = steam.userData.life, ss = steam.userData.src;
-const lp = leaves.geometry.attributes.position;
+const fire = roomLights.find(p => p.userData.id === 'FIRE');
 function frame() {
   const dt = Math.min(0.05, clock.getDelta()), t = clock.elapsedTime;
   if (mode === 'fp') {
@@ -410,15 +396,6 @@ function frame() {
   } else orbit.update();
   if (!reduce) {
     if (fire) fire.intensity = 34 + Math.sin(t * 13) * 4 + Math.sin(t * 7.3) * 3;
-    if (fireMat && night) fireMat.emissiveIntensity = 0.95 + Math.sin(t * 11) * 0.12 + Math.sin(t * 6.1) * 0.08;   // flickering flames
-    beaconMats.forEach((m, k) => { if (night) m.emissiveIntensity = 0.35 + 0.65 * Math.max(0, Math.sin(t * 3 + k * Math.PI)); });   // pulsing beacons
-    if (ss.length) for (let i = 0; i < sl.length; i++) {   // steam: puffs rise, drift with the wind and fade, then start again at a socket
-      sl[i] += dt * 0.22; const s0 = ss[i % ss.length].at, a = sl[i] % 1;
-      sp.setXYZ(i, s0[0] + a * 6 + Math.sin(i * 1.7 + t) * a, s0[2] + a * 7, s0[1] + Math.cos(i * 2.3) * a * 1.5);
-    }
-    sp.needsUpdate = true;
-    for (let i = 0; i < lp.count; i++) { let y = lp.getY(i) - dt * 0.8; if (y < 0) y = 11; lp.setY(i, y); lp.setX(i, lp.getX(i) + Math.sin(t + i) * dt * 0.3); }
-    lp.needsUpdate = true;
   }
   renderer.render(scene, mode === 'fp' ? fpCam : topCam);
   requestAnimationFrame(frame);

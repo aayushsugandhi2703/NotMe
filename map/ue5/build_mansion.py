@@ -15,6 +15,8 @@ What it makes (all in the Outliner folder "MansionBlockout", tagged "MansionBloc
   Door leaves, vent hatches and light switches are Movable and attached to a "Hinge_" TargetPoint at their hinge:
   rotate the hinge in a Blueprint to open them. Terrace gate panels also carry a "Fold0".."Fold3" tag (folding gate, stands open). Small props carry the tag "MorphableProp".
   The valley is a separate model (map/out/valley.glb) or the heightmap Landscape, so it can be culled indoors.
+  Water, fire, flames and steam are not geometry (players pass through them): each is an "EffectSpot" marker (Outliner folder Effects)
+  for a Niagara system or a water body; the empty pool's basin and water level are in layout.json "pool". Tree canopies have no collision.
 Running it again deletes what it built last time and builds fresh. Nothing else is touched.
 Units: layout is metres; Unreal uses centimetres (x100).
 """
@@ -168,6 +170,8 @@ def spawn_shape(d, mats):
                                     unreal.Rotator(roll=0.0, pitch=float(d.get("pitch", 0)), yaw=float(d["yaw"])))  # map axes = Unreal axes
     a.set_actor_scale3d(unreal.Vector(sx, sy, sz))  # basic shapes are 1 m, so scale = size in metres
     a.static_mesh_component.set_material(0, mats[d["mat"]])
+    if d.get("collide") is False:
+        a.static_mesh_component.set_collision_profile_name("NoCollision")  # v6.7: seen, not bumped into (tree canopies)
     finish(a, d["name"], d["folder"])
     tags = list(a.get_editor_property("tags"))
     if d.get("morph"):
@@ -231,7 +235,10 @@ def spawn_slab(s, mats, use_gs):
                 mesh, unreal.GeometryScriptPrimitiveOptions(), unreal.Transform(), verts,
                 (s["z1"] - s["z0"]) * CM, 0, True, unreal.GeometryScriptPrimitiveOriginMode.BASE)
             comp.set_material(0, mats[s["mat"]])
-            set_collision(comp)
+            if s.get("collide") is False:
+                comp.set_collision_profile_name("NoCollision")  # v6.7: a rug: you walk across it (the floor under it is the collision)
+            else:
+                set_collision(comp)
             finish(actor, label, folder)
             return True
         except Exception as e:
@@ -241,7 +248,7 @@ def spawn_slab(s, mats, use_gs):
     for k, (x0, y0, x1, y1) in enumerate(s["strips"]):
         spawn_shape({"shape": "cube", "name": "{}_{}".format(label, k), "folder": folder,
                      "pos": [(x0 + x1) / 2, (y0 + y1) / 2, (s["z0"] + s["z1"]) / 2],
-                     "size": [x1 - x0 + 0.01, y1 - y0 + 0.01, s["z1"] - s["z0"]], "yaw": 0, "mat": s["mat"]}, mats)
+                     "size": [x1 - x0 + 0.01, y1 - y0 + 0.01, s["z1"] - s["z0"]], "yaw": 0, "mat": s["mat"], "collide": s.get("collide")}, mats)
     return False
 
 
@@ -275,6 +282,18 @@ def spawn_socket(s):
     if s["kind"] == "statue":
         tags += [unreal.Name("StatueSocket"), unreal.Name("MaxBounds=" + ",".join(str(v) for v in s["maxBounds"]))]
     a.set_editor_property("tags", tags)   # after finish(), which sets the tags too
+    return a
+
+
+def spawn_effect(e):
+    # v6.7: an empty marker where water, fire, a flame or steam goes (no geometry in the model: players pass through these). Tags:
+    # EffectSpot + its kind (water, jet, fire, flame, candle, steam) + the old part's name; Size=w,d,h in metres. Put a Niagara system or
+    # a water body here.
+    x, y, z = e["at"]
+    a = eas.spawn_actor_from_class(unreal.TargetPoint, unreal.Vector(x * CM, y * CM, z * CM))
+    finish(a, "Effect_" + e["name"], "Effects")
+    a.set_editor_property("tags", [unreal.Name(TAG), unreal.Name("EffectSpot"), unreal.Name(e["kind"]), unreal.Name(e["name"]),
+                                   unreal.Name("Size=" + ",".join(str(v) for v in e["size"]))])
     return a
 
 
@@ -403,6 +422,8 @@ def main():
                 spawn_light(l)
             for so in data.get("sockets", []):
                 spawn_socket(so)
+            for ef in data.get("effects", []):
+                spawn_effect(ef)
             for r in data["rooms"]:
                 task.enter_progress_frame(1, "Labels")
                 spawn_room_label(r)

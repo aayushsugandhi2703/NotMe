@@ -250,7 +250,7 @@ walk('path loop -> east gate -> station', [[125, 25], [140, 24], [150, 23.5], [1
   });
   // the chateau roof garden (v6.2): two knot gardens with gazebos, the pool, two pergolas, the orangery with 2 doorways (the solid
   // pavilion is gone, its clock stays), belvederes over both stair tops, cupolas on the 4 hall turrets, urns on the balustrade
-  { const has = re => G.meshes.filter(m => re.test(m.name)).length;
+  { const has = re => G.meshes.filter(m => re.test(m.name)).length + (G.effects || []).filter(e => re.test(e.name)).length;   // (v6.7: the fountain's water is an effect spot)
     const want = [[/^Knot\d_GazeboDome0$/, 2, 'gazebo domes'], [/^Knot\d_Ring\d+$/, 16, 'ring hedges'], [/^Pool_Water$/, 1, 'pool'], [/^Pergola\d_Post/, 20, 'pergola posts'],
       [/^Orangery_Glass/, 6, 'orangery glass walls'], [/^Orangery_DoorHead/, 2, 'orangery doorways'], [/^Belvedere\d_Entablature$/, 2, 'belvederes'], [/^Cupola_\d_Ring$/, 4, 'cupolas'],
       [/^Urn\d+_Body$/, 30, 'urns'], [/^Pavilion_ClockFace$/, 1, 'clock'], [/^Exedra_Seat/, 12, 'exedra seats']];
@@ -402,7 +402,7 @@ walk('path loop -> east gate -> station', [[125, 25], [140, 24], [150, 23.5], [1
   if (S.widthOf(S.loopLine) !== 5 || [0, 2, 7, 8, 10].some(i => S.widthOf(S.paths[i]) !== 5) || S.paths.some((p, i) => ![0, 2, 7, 8, 10].includes(i) && S.widthOf(p) !== 3)) bad.push('path widths are not 5 m by the house and 3 m further out');
   { const Z = S.maze, mb = [Z.x0 - Z.T / 2, Z.y0 - Z.T / 2, Z.x0 + Z.w + Z.T / 2, Z.y0 + Z.d + Z.T / 2], gap = Math.min(...S.loopLine.map(p => Math.hypot(Math.max(mb[0] - p[0], 0, p[0] - mb[2]), Math.max(mb[1] - p[1], 0, p[1] - mb[3])))) - 2.5; if (gap < 1.15) bad.push(`the loop's edge is only ${gap.toFixed(2)} m from the maze`); }
   // candles: 60+ spots, none on stairs, every flame on its candle
-  const spots = G.meshes.filter(m => /CandleStandShaft|CandleTray|CandelabrumBase|CandleDish/.test(m.name)), flames = G.meshes.filter(m => /CandleFlame/.test(m.name) && !/^Grave_/.test(m.name)), cands = G.meshes.filter(m => /_Candle\d/.test(m.name));
+  const spots = G.meshes.filter(m => /CandleStandShaft|CandleTray|CandelabrumBase|CandleDish/.test(m.name)), flames = (G.effects || []).filter(e => e.kind === 'candle' && !/^Grave_/.test(e.name)).map(e => ({ pos: e.at, size: e.size }))   /* v6.7: flames are effect spots on the candle tips */, cands = G.meshes.filter(m => /_Candle\d/.test(m.name));
   if (spots.length < 60) bad.push(`only ${spots.length} candle spots`);
   const onStairs = spots.filter(m => G.spaces.some(s => s.kind === 'stairs' && s.levels.includes(m.level) && M.inside(s, [m.pos[0], m.pos[1]]))); if (onStairs.length) bad.push(`${onStairs.length} candles on stairs`);
   const floating = flames.filter(f => !cands.some(c => Math.hypot(c.pos[0] - f.pos[0], c.pos[1] - f.pos[1]) < 0.01 && Math.abs((c.pos[2] + c.size[2] / 2) - (f.pos[2] - f.size[2] / 2)) < 0.02)); if (floating.length) bad.push(`${floating.length} candle flames float`);
@@ -451,12 +451,14 @@ walk('path loop -> east gate -> station', [[125, 25], [140, 24], [150, 23.5], [1
     if (r.cover < (hasStair ? 0.6 : 0.85)) bad.push(`the ${s.name} rug covers only ${Math.round(r.cover * 100)}%`); });
   const rs = G.slabs.filter(s => s.id === 'RUG'), rugTop = Math.max(...rs.map(s => s.z1 - G.rugs.find(r => r.id === s.rug).floor));
   // a rug piece never fills the stair wells or the void over the hall: joined to its holes the right way round, it is never larger than its rug
-  const sArea = P => Math.abs(P.reduce((s, p, i) => s + p[0] * P[(i + 1) % P.length][1] - P[(i + 1) % P.length][0] * p[1], 0) / 2), rugArea = id => rs.filter(s => s.rug === id && /_Backing\d+$/.test(s.part)).reduce((a, s) => a + sArea(s.poly), 0);
+  const sArea = P => Math.abs(P.reduce((s, p, i) => s + p[0] * P[(i + 1) % P.length][1] - P[(i + 1) % P.length][0] * p[1], 0) / 2), rugArea = id => G.rugs.find(r => r.id === id).area * 1.03;   // (v6.7: one piece per rug; its outline never encloses more than the rug)
   const filled = rs.filter(s => sArea(s.poly) > rugArea(s.rug) + 0.5); if (filled.length) bad.push(`${filled.length} rug pieces fill their holes, e.g. ${filled[0].part}`);
   const triArea = P => { let a = 0; for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length]; a += p[0] * q[1] - q[0] * p[1]; } return a / 2; };
   ['HALL', 'UH', 'BC'].forEach(id => { const s = G.byId[id]; (s.holes || []).forEach(h => { const c = [h.reduce((a, p) => a + p[0], 0) / h.length, h.reduce((a, p) => a + p[1], 0) / h.length]; if (inP(c, h) && rs.some(r => r.rug === id && inP(c, r.poly))) bad.push(`a rug covers the open well in ${s.name}`); }); });
   if (rugTop > 0.035) bad.push(`rugs ${rugTop.toFixed(3)} m high`); if (rs.some(s => s.holes && s.holes.length)) bad.push('a rug slab still has holes');
   if (rs.some(s => s.poly.some(p => stairsP.some(st => st.levels.includes(G.rugs.find(r => r.id === s.rug).level) && inP(p, st.poly))))) bad.push('a rug runs onto a stair');
+  // v6.7: one piece per rug for Unreal: 1 cm, its main colour, UVs across the rug, no collision; no loose rug parts
+  if (G.meshes.some(m => m.folder === 'Props/Rugs') || rs.some(s => Math.abs(s.z1 - s.z0 - 0.01) > 1e-6 || s.uv !== 'fit' || !s.bounds || s.collide !== false) || new Set(rs.map(s => s.rug)).size !== G.rugs.length) bad.push('rugs are not one flat piece each (1 cm, fit UVs, no collision)');
   const leaves = G.meshes.filter(m => /^DoorLeaf_/.test(m.name)); if (leaves.some(m => m.pos[2] - m.size[2] / 2 - m.hinge[2] < 0.035)) bad.push('a door leaf would drag on a rug');
   // smooth track: the passing loop and the goods siding turn at most 5° per piece
   if (turn(S.railLoop) > 5 || turn(S.siding) > 5) bad.push(`track kinks: loop ${turn(S.railLoop).toFixed(1)}°, siding ${turn(S.siding).toFixed(1)}°`);

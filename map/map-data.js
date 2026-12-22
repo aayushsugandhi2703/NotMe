@@ -636,27 +636,27 @@
     wall: { color: '#b8ab98' }, ceiling: { color: '#6d6358' }, frame: { color: '#c9a24a' }, rail: { color: '#d8cdb8' }, step: { color: '#9b8f80' },
     lobby: { color: '#7d7062' }, gallery: { color: '#8a6f5a' }, stair: { color: '#a09484' }, terrace: { color: '#8f8a82' }, balcony: { color: '#8a8378' },
     beam: { color: '#9e9282' }, facade: { color: '#5f5c58' }, dressing: { color: '#b7af9f' }, niche: { color: '#45423e' },   // v6.4: granite walls, limestone dressings
-    wood: { color: '#5a3a26' }, darkwood: { color: '#3a2618' }, velvet: { color: '#7a1f2b' }, gold: { color: '#d9b24c', glow: 0.3 }, marble: { color: '#e4ddd0' },
-    fabric: { color: '#5e2a36' }, rug: { color: '#6b1f24' }, rug_navy: { color: '#1f2a44' }, rug_green: { color: '#2f4a3a' }, rug_terra: { color: '#8a4a32' }, rug_jute: { color: '#8a7350' }, rug_jute_dark: { color: '#5e4c33' }, rug_ivory: { color: '#d9cba8' }, rug_gold: { color: '#b8913a' }, rug_back: { color: '#2a2420' }, glass: { color: '#cfe8f5', glow: 0.6, opacity: 0.5 }, lamp: { color: '#ffe2a8', glow: 3 },
-    screen: { color: '#9fd3e6', glow: 2 }, bigscreen: { color: '#dfe9f2', glow: 2 }, console: { color: '#2b2f36' }, metal: { color: '#7c838c' }, steel: { color: '#aab2bb' },
-    reactor: { color: '#7fe0ff', glow: 3 }, panel: { color: '#3c4048' }, switch: { color: '#ffcf5a', glow: 1.5 },
+    wood: { color: '#5a3a26' }, darkwood: { color: '#3a2618' }, velvet: { color: '#7a1f2b' }, gold: { color: '#d9b24c' }, marble: { color: '#e4ddd0' },
+    fabric: { color: '#5e2a36' }, rug: { color: '#6b1f24' }, rug_navy: { color: '#1f2a44' }, rug_green: { color: '#2f4a3a' }, rug_terra: { color: '#8a4a32' }, rug_jute: { color: '#8a7350' }, rug_jute_dark: { color: '#5e4c33' }, rug_ivory: { color: '#d9cba8' }, rug_gold: { color: '#b8913a' }, rug_back: { color: '#2a2420' }, glass: { color: '#cfe8f5', opacity: 0.5 }, lamp: { color: '#ffe2a8' },
+    screen: { color: '#9fd3e6' }, bigscreen: { color: '#dfe9f2' }, console: { color: '#2b2f36' }, metal: { color: '#7c838c' }, steel: { color: '#aab2bb' },
+    reactor: { color: '#7fe0ff' }, panel: { color: '#3c4048' }, switch: { color: '#ffcf5a' },
     car: { color: '#c8452f' }, tyre: { color: '#151515' }, shutter: { color: '#6e737a' },
-    water: { color: '#3fa7d6', glow: 0.3, opacity: 0.7 }, tile: { color: '#d4dde0' }, pine: { color: '#26332a' }, slate: { color: '#2c3138' }, window: { color: '#ffc870', glow: 2.5 },
-    machine: { color: '#2e8b57', glow: 1.2 }, vent: { color: '#1d2126' }, gate: { color: '#c9a24a' }, helipad: { color: '#3b3d40' }, hmark: { color: '#f2f2f2' },
+    water: { color: '#3fa7d6', opacity: 0.7 }, tile: { color: '#d4dde0' }, pine: { color: '#26332a' }, slate: { color: '#2c3138' }, window: { color: '#dfe7ec', opacity: 0.25 },
+    machine: { color: '#2e8b57' }, vent: { color: '#1d2126' }, gate: { color: '#c9a24a' }, helipad: { color: '#3b3d40' }, hmark: { color: '#f2f2f2' },
     chopper: { color: '#2d3b45' }, rotor: { color: '#1a1d20' },
     stone: { color: '#8d8a84' }, path: { color: '#9a958c' }, grave: { color: '#a3a19b' }, dirt: { color: '#4a3d30' },
-    bark: { color: '#4a3526' }, leaf: { color: '#6a4a24' }, leaf2: { color: '#8a5a22' }, grass: { color: '#5d6b3a' }, fire: { color: '#ff8a3c', glow: 4 }, log: { color: '#3e2a1c' },
+    bark: { color: '#4a3526' }, leaf: { color: '#6a4a24' }, leaf2: { color: '#8a5a22' }, grass: { color: '#5d6b3a' }, fire: { color: '#ff8a3c' }, log: { color: '#3e2a1c' },
     railsteel: { color: '#5d5048' }, sleeper: { color: '#3a2e26' }, wagon: { color: '#7a4a32' }, ground: { color: '#cfd5da' }, snow: { color: '#eef2f5' },
     plaster: { color: '#d9d1c2' }, concrete: { color: '#8f8c86' }, rust: { color: '#7a4a2e' }, terracotta: { color: '#b0603a' }, brass: { color: '#b8913a' }, wax: { color: '#efe6cf' },
     copper: { color: '#b56a3c' }, leather: { color: '#4a2a1c' }, mahogany: { color: '#4e2318' }, canvas: { color: '#c9b99a' }, plant: { color: '#3f6b3a' },
     paint: { color: '#c8c0a8' }, hardhat: { color: '#e0b020' }, extinguisher: { color: '#b3262b' }, paper: { color: '#a8865a' },
-    iron: { color: '#2b2b30' }, ice: { color: '#d9eefb', glow: 0.2, opacity: 0.85 }, ash: { color: '#3a3632' }, coal: { color: '#1c1c1c' }, ballast: { color: '#6e6a64' },
+    iron: { color: '#2b2b30' }, ice: { color: '#d9eefb', opacity: 0.85 }, ash: { color: '#3a3632' }, coal: { color: '#1c1c1c' }, ballast: { color: '#6e6a64' },
     cable: { color: '#111214' }, rope: { color: '#d8cfc0' }, float: { color: '#c0392b' },
-    window_glass: { color: '#ffd9a0', glow: 1.2, opacity: 0.55 }, hedge: { color: '#3f5a2c' }, yew: { color: '#26381f' }, orangery_glass: { color: '#d8eef5', glow: 0.5, opacity: 0.32 }, curtain: { color: '#5a1d2a' }, grille: { color: '#2b2b30', opacity: 0.6 },
-    beacon_amber: { color: '#ffb14a', glow: 3 }, beacon_green: { color: '#5cff8a', glow: 3 }, windsock: { color: '#e8642c' },
-    beam: { color: '#fff3c4', glow: 0.6, opacity: 0.12 }, steam: { color: '#ffffff', opacity: 0.16 },
-    glass_red: { color: '#b0182c', glow: 0.8, opacity: 0.8 }, glass_blue: { color: '#1f5fa8', glow: 0.8, opacity: 0.8 }, glass_gold: { color: '#d4a62a', glow: 0.8, opacity: 0.8 },
-    glass_green: { color: '#2e7d4f', glow: 0.6, opacity: 0.8 }, glass_purple: { color: '#6a3d9a', glow: 0.8, opacity: 0.8 },
+    window_glass: { color: '#dfe7ec', opacity: 0.25 }, lantern_glass: { color: '#e6ecef', opacity: 0.3 }, hedge: { color: '#3f5a2c' }, yew: { color: '#26381f' }, orangery_glass: { color: '#d8eef5', opacity: 0.32 }, curtain: { color: '#5a1d2a' }, grille: { color: '#2b2b30', opacity: 0.6 },
+    beacon_amber: { color: '#ffb14a' }, beacon_green: { color: '#5cff8a' }, windsock: { color: '#e8642c' },
+    beam: { color: '#fff3c4', opacity: 0.12 }, steam: { color: '#ffffff', opacity: 0.16 },
+    glass_red: { color: '#b0182c', opacity: 0.8 }, glass_blue: { color: '#1f5fa8', opacity: 0.8 }, glass_gold: { color: '#d4a62a', opacity: 0.8 },
+    glass_green: { color: '#2e7d4f', opacity: 0.8 }, glass_purple: { color: '#6a3d9a', opacity: 0.8 },
   };
 
   // ============================================================
@@ -807,6 +807,7 @@
     for (const i of order) { if (taken[i]) continue; const r = Math.min(E[i] * R - BW - 0.5, meds.length ? 1.1 : 3.0); if (r < 0.45) continue; const cx = i % W, cy = (i - cx) / W; meds.push({ c: rp([ox + (cx + 0.5) * R, oy + (cy + 0.5) * R]), r: round(r) });
       const rad = 2 * r + 3.4, sup = Math.ceil(rad / R); for (let y = Math.max(0, cy - sup); y < Math.min(Hh, cy + sup); y++) for (let x = Math.max(0, cx - sup); x < Math.min(W, cx + sup); x++) if (Math.hypot(x - cx, y - cy) * R < rad) taken[y * W + x] = 1;
       if (meds.length >= 12) break; }
+    if (opts.simple) return { margin: round(lo), cover: best.n / floorCells, area: best.n * R * R, outline: rugGroup(rugLoops(F, W, Hh, ox, oy)), meds: [] };   // v6.7: one piece per rug
     return { margin: round(lo), cover: best.n / floorCells, area: best.n * R * R, outline: rugGroup(rugLoops(F, W, Hh, ox, oy)), binding: band(0, 0.06), border: band(0.06, 0.06 + BW), guard: band(0.06 + BW * 0.3, 0.06 + BW * 0.42), field: band(0.06 + BW, null), inner: band(0.06 + BW + 0.45, 0.06 + BW + 0.6), meds }; }
 
   // ============================================================
@@ -1747,7 +1748,8 @@
         M('cube', `Cinema_Panel${k}`, F2, [x, y + o, z + 1.2], [1.6, 0.08, 2.4], 0, 'fabric', 0);
         M('cube', `Cinema_PanelFrame${k}`, F2, [x, y + o * 0.8, z + 1.2], [1.76, 0.05, 2.56], 0, 'gold', 0);
       }));
-      [8, cy, 20.5].forEach((y, k) => { const mount = [14, y, top - 0.4], tgt = [27.7, y, sb + SHT / 2], o = aim([mount[0] - tgt[0], mount[1] - tgt[1], mount[2] - tgt[2]]); M('cone', `Cinema_Spot${k}`, F2, mount, [0.45, 0.45, 0.6], o.yaw, 'iron', 0, { pitch: o.pitch }); box(`Cinema_SpotRod${k}`, F2, [14, y], top - 0.2, [0.05, 0.05, 0.2], 0, 'iron', 0); });
+      // (v6.7: under the pool basin the ceiling is lower, the coffered basin soffit at BASIN - 0.4: the spots there hang from it, not up in the pool)
+      [8, cy, 20.5].forEach((y, k) => { const ceil = inPoly([14, y], POOL_BASIN) ? BASIN - 0.7 : top, mount = [14, y, ceil - 0.4], tgt = [27.7, y, sb + SHT / 2], o = aim([mount[0] - tgt[0], mount[1] - tgt[1], mount[2] - tgt[2]]); M('cone', `Cinema_Spot${k}`, F2, mount, [0.45, 0.45, 0.6], o.yaw, 'iron', 0, { pitch: o.pitch }); box(`Cinema_SpotRod${k}`, F2, [14, y], ceil - 0.2, [0.05, 0.05, 0.2], 0, 'iron', 0); });
       [[0.1, 8], [0.1, 10.6], [0.1, 18], [0.1, 20.6]].forEach(q => painting('CIN', q, 0.9, 1.3, 2.0));
       box('Cinema_BoothWindow', F2, [0.14, cy], ZG + 4.2, [0.05, 2.4, 0.9], 0, 'glass', 0);
       [[1.6, 9], [1.6, 19.5]].forEach(q => plant('CIN', q, false));
@@ -1903,10 +1905,7 @@
       [[9.5, 8.2], [21.5, 8.2], [15.5, 23.8]].forEach(q => small(P0, q, 'cylinder', [0.5, 0.5, 0.5], 'marble'));
       [[26.9, 11], [26.9, 14]].forEach(q => put(P0, q, 0.4, (p, lv, z) => { box(nm(P0, 'TowelRack'), F2, p, z, [0.3, 1.2, 1.2], 0, 'wood', lv, 0.4); box(nm(P0, 'Towel'), F2, p, z + 0.5, [0.34, 1.0, 0.6], 0, 'canvas', lv, 0, MORPH); }));
       [[26.6, 7.8], [26.6, 24.4], [5.6, 8.6], [13.4, 5.2], [14.6, 5.2]].forEach(q => plant(P0, q, true));
-      [[[13, 10.12], [13.6, 10.12]], [[18, 21.88], [18.6, 21.88]]].forEach((rails, k) => {
-        rails.forEach((q, j) => cyl(`Pool_LadderRail${k}${j}`, F2, q, BASIN + 0.2, 0.05, ZU + 0.9 - BASIN - 0.2, 'brass', 1));
-        for (let z = BASIN + 0.5; z < ZU - 0.1; z += 0.32) box(`Pool_LadderRung${k}_${round(z)}`, F2, lerp(rails[0], rails[1], 0.5), z, [0.6, 0.04, 0.04], 0, 'brass', 1);
-      });
+      // (v6.7, the user's pick: no ladders in the pool; the west and east steps lead in and out)
       [13, 19].forEach((y, k) => { box(`Pool_LaneRope${k}`, F2, [15.75, y], wz - 0.01, [10.8, 0.03, 0.03], 0, 'rope', 1); for (let x = 10.6; x < 21.1; x += 0.5) ball(`Pool_Float${k}_${round(x)}`, F2, [x, y], wz - 0.07, 0.14, 'float', 1); });
       [[4.6, 11], [4.6, 21], [26.9, 21.5], [26, 8.6]].forEach(q => put(P0, q, 0.2, (p, lv, z) => { cyl(nm(P0, 'LanternPost'), F2, p, z, 0.1, 1.6, 'iron', lv); box(nm(P0, 'Lantern'), F2, p, z + 1.6, [0.3, 0.3, 0.4], 0, 'lamp', lv); cone(nm(P0, 'LanternCap'), F2, p, z + 2.0, 0.4, 0.25, 'iron', lv); }));
       [[17, 11, 0.25], [15, 9, 0.55], [12, 6, 0.9]].forEach(([w, d, h], k) => box(`Pool_Steam${k}`, F2, [15.75, 16], wz + h, [w, d, 0.02], 0, 'steam', 1));
@@ -2417,7 +2416,7 @@
     SITE.trees.forEach((t, i) => {
       const s = 0.8 + ((i * 37) % 10) / 20;
       cyl(`Pine_${i}_Trunk`, 'Outside/Trees', t, 0, 0.7 * s, 3 * s, 'bark', 0, 0.45);
-      [[4.4, 2.4, 4.2], [3.4, 4.6, 3.8], [2.2, 6.8, 3.2]].forEach(([d, z, h], k) => M('cone', `Pine_${i}_C${k}`, 'Outside/Trees', [t[0], t[1], z * s + h * s / 2], [d * s, d * s, h * s], 0, k === 2 ? 'snow' : 'pine', 0, { sides: 10 }));
+      [[4.4, 2.4, 4.2], [3.4, 4.6, 3.8], [2.2, 6.8, 3.2]].forEach(([d, z, h], k) => M('cone', `Pine_${i}_C${k}`, 'Outside/TreeCanopies', [t[0], t[1], z * s + h * s / 2], [d * s, d * s, h * s], 0, k === 2 ? 'snow' : 'pine', 0, { sides: 10, collide: false }));   /* v6.7: canopies are seen, not bumped into */
     });
     // the graveyard: 4 rows of 6 headstones (slabs, crosses, obelisks) with mounds, a mausoleum, a low iron fence with stone corner posts and a gate
     {
@@ -2602,8 +2601,7 @@
         const fp = add(p, mul(W2, 0.55)); fireLights.push({ id: `FIRE_${i}`, kind: 'fire', x: round(fp[0]), y: round(fp[1]), z: round(z + 0.35), level: 0, lumens: 1200, radius: 8, color: '#ff9a4a' });
       }
     });
-    // grass: a few tufts per cluster in the model (the 3D view and Unreal foliage fill the clusters densely)
-    SITE.grass.forEach((g, i) => { for (let k = 0; k < 5; k++) { const a = (k * 2.4 + i) % (2 * Math.PI), r = g.r * (0.2 + (((i + k) * 37) % 10) / 14), q = add(g.c, [Math.cos(a) * r, Math.sin(a) * r]); cone(`Grass_${i}_${k}`, 'Outside/Grass', q, 0, 0.5 + ((i + k) % 3) * 0.15, 0.6 + ((i * 7 + k) % 4) * 0.12, 'grass', 0, { sides: 5 }); } });
+    // grass (v6.7): no placeholder tufts in the model; the clusters are foliage spots only (layout.json foliage.grass), for grass with no collision in Unreal
     // ---------- v6.7: campfires (7 more, the user's pick): a ring of real stones, a log teepee with flames and a light, a kettle on a tripod,
     //            log benches, a wood stack and a lantern post; the forest camps outside the wall sit on the ground there ----------
     const rock = (name, folder, q, z, d, yaw, lv, snow, lowPoly) => { M('sphere', name, folder, [q[0], q[1], z + d * 0.22], [d * 1.25, d, d * 0.72], yaw, 'stone', lv, { sides: lowPoly ? 5 : 6, lat: lowPoly ? 2 : 3 });
@@ -2905,7 +2903,12 @@
         if (lv === 1) lowerButts.forEach(p => { const d = dot(sub(p, at(0, 0)), e.u); if (Math.abs(dot(sub(p, at(0, 0)), n)) < 0.3 && clearT(d) && !spots.some(s2 => Math.abs(s2 - d) < 1.2)) spots.push(d); });
         spots.filter(clearT).forEach((t, j) => {
           if (lv === 0) {
-            const trench = sp.find(s => s.open === 'cut' && s.outdoor && inside(s, at(t, 0.5)));
+            const overT = (dt, dn) => sp.find(s => s.open === 'cut' && s.outdoor && inside(s, at(t + dt, dn))), trench = overT(0, 0.5);
+            // v6.7: a buttress straddling a trench's edge would hang a corner over it: none there, nor at its mirror (the west and east walls match);
+            // one wholly over a trench keeps its corbels, and its mirror stays
+            const cutAt = p => sp.find(s => s.open === 'cut' && s.outdoor && inside(s, p)), mir = p => [96 - p[0], p[1]], edges = [-0.55, 0.55].flatMap(dt => [0.1, 0.6, 1.2].map(dn => at(t + dt, dn)));
+            const ownEdge = !trench && edges.some(p => cutAt(p)), mirEdge = !cutAt(mir(at(t, 0.5))) && edges.some(p => cutAt(mir(p)));
+            if (ownEdge || mirEdge) return;
             if (!trench && (!yardOk(at(t, 1.2)) || !yardOk(at(t, 0.5)))) return;
             if (trench) { run(`ButtressCorbel_${id}_${j}_0`, t - 0.45, t + 0.45, -SK, -0.75, -0.3, SK + 0.7, 'dressing', FB); run(`ButtressCorbel_${id}_${j}_1`, t - 0.35, t + 0.35, -SK, -1.15, -0.75, SK + 0.4, 'dressing', FB); }
             lowerButts.push(at(t, 0));
@@ -3808,16 +3811,12 @@
           const a = (m.yaw || 0) * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a), hx = m.size[0] / 2 + 0.15, hy = m.size[1] / 2 + 0.15;
           cuts.push({ poly: [[-hx, -hy], [hx, -hy], [hx, hy], [-hx, hy]].map(([u, v]) => [m.pos[0] + u * c - v * sn, m.pos[1] + u * sn + v * c]) }); });
         const keep = s.slope ? (p => dot(sub(p, s.slope.from), s.slope.u) < -0.6) : undefined;   // a room with a sloped floor: the rug only on its flat part
-        const pass = /^(WP|EP|UWP|UEP|BWP|BEP)$/.test(id), r = rugShape({ poly: s.poly, holes: s.holes }, { cuts, keep, mMin: pass ? 0.25 : 0.3, round: pass ? 0.8 : 1.2 }), [FLD, BRD] = PAL[STY[id]];
-        const sl = (part, gs, z0, z1, mat) => gs.forEach((g, k) => slabs.push({ id: 'RUG', part: `Rug_${id}_${part}${k}`, poly: g.holes.length ? keyhole(g.poly, g.holes) : g.poly, outer: g.poly, inner: g.holes, z0: fl + z0, z1: fl + z1, mat, level: lv, rug: id }));   // poly: one outline (Unreal); outer/inner: the exact shape (GLB, 3D view)
-        sl('Backing', r.outline, 0, 0.004, 'rug_back'); sl('Binding', r.binding, 0.004, 0.024, 'rug_ivory'); sl('Border', r.border, 0.004, 0.028, BRD); sl('Guard', r.guard, 0.028, 0.031, 'rug_ivory'); sl('Field', r.field, 0.004, 0.02, FLD); sl('Inner', r.inner, 0.02, 0.024, 'rug_gold');
-        r.meds.forEach((md, k) => { if (md.r > 1.4) { cyl(`Rug_${id}_Medallion${k}`, 'Props/Rugs', md.c, fl + 0.02, md.r * 2, 0.006, 'rug_gold', lv, 0, { sides: 24 }); cyl(`Rug_${id}_MedallionIn${k}`, 'Props/Rugs', md.c, fl + 0.026, md.r * 1.44, 0.004, BRD, lv, 0, { sides: 24 }); cyl(`Rug_${id}_MedallionEye${k}`, 'Props/Rugs', md.c, fl + 0.03, md.r * 0.7, 0.001, 'rug_ivory', lv, 0, { sides: 16 }); }
-          else { box(`Rug_${id}_Lozenge${k}`, 'Props/Rugs', md.c, fl + 0.02, [md.r * 1.41, md.r * 1.41, 0.006], 45, 'rug_gold', lv); box(`Rug_${id}_LozengeIn${k}`, 'Props/Rugs', md.c, fl + 0.026, [md.r * 0.7, md.r * 0.7, 0.004], 45, BRD, lv); } });
-        // fringe on the short ends of the passage runners
-        if (pass) r.outline.forEach(g => { const xs = g.poly.map(p => p[0]), ys = g.poly.map(p => p[1]), alongX = Math.max(...xs) - Math.min(...xs) > Math.max(...ys) - Math.min(...ys);
-          const lo2 = alongX ? Math.min(...ys) + 0.8 : Math.min(...xs) + 0.8, hi2 = alongX ? Math.max(...ys) - 0.8 : Math.max(...xs) - 0.8;
-          [alongX ? [Math.min(...xs), -1] : [Math.min(...ys), -1], alongX ? [Math.max(...xs), 1] : [Math.max(...ys), 1]].forEach(([e, sg], k) => { for (let v = lo2, j = 0; v <= hi2 + 1e-6; v += 0.1, j++) {
-            const q = alongX ? [e + sg * 0.06, v] : [v, e + sg * 0.06]; box(`Rug_${id}_Fringe${k}_${j}`, 'Props/Rugs', q, fl, alongX ? [0.14, 0.03, 0.006] : [0.03, 0.14, 0.006], 0, STY[id] === 'jute' ? 'rug_jute' : 'rug_ivory', lv); } }); });
+        const pass = /^(WP|EP|UWP|UEP|BWP|BEP)$/.test(id), r = rugShape({ poly: s.poly, holes: s.holes }, { cuts, keep, mMin: pass ? 0.25 : 0.3, round: pass ? 0.8 : 1.2, simple: true }), [FLD] = PAL[STY[id]];
+        // v6.7 (the user's pick, for Unreal): ONE piece per rug: its outline (holes round stairs and wells kept), 1 cm thick, in its main
+        // colour, UVs 0-1 across the rug (uv: 'fit', bounds) so one rug texture covers it, no collision; the pattern comes from the material
+        r.outline.forEach((g, k) => { const xs = g.poly.map(p => p[0]), ys = g.poly.map(p => p[1]);
+          slabs.push({ id: 'RUG', part: `Rug_${id}_Rug${k}`, poly: g.holes.length ? keyhole(g.poly, g.holes) : g.poly, outer: g.poly, inner: g.holes, z0: fl, z1: fl + 0.01, mat: FLD, level: lv, rug: id,
+            uv: 'fit', bounds: [round(Math.min(...xs)), round(Math.min(...ys)), round(Math.max(...xs)), round(Math.max(...ys))], collide: false }); });
         rugs.push({ id, cover: r.cover, area: r.area, margin: r.margin, floor: fl, level: lv, pieces: r.outline.length }); });
     }
 
@@ -3848,7 +3847,7 @@
     });
     (SITE.pathFillets || []).forEach((poly, i) => slabs.push({ id: 'PATH', part: `Fillet${i}`, poly, z0: 0, z1: 0.06, mat: 'path', level: 0 }));   // curved path joins
     (SITE.roundSlabs || []).forEach(s => slabs.push({ id: 'PATH', part: s.part, poly: s.poly.map(rp), z0: 0, z1: s.z1, mat: 'path', level: 0 }));   // v6.5: rounded garden gravel
-    slabs.push({ id: 'POOL', part: 'Water', poly: POOL_BASIN, z0: BASIN + POOL_DEPTH - 0.02, z1: BASIN + POOL_DEPTH, mat: 'water', level: 1 });
+    // (v6.7: the pool is empty, no solid water slab; layout.json `pool` gives the basin and the water level for real water in Unreal)
     // strips (rectangles) cover a slab minus its holes: used by Unreal when Geometry Script is off
     slabs.forEach(sl => {
       if (!sl.holes || !sl.holes.length) { sl.strips = strips(sl.poly, 0.5); return; }
@@ -3959,12 +3958,33 @@
 
     const allX = sp.flatMap(s => s.poly.map(p => p[0])), allY = sp.flatMap(s => s.poly.map(p => p[1]));
     const bounds = { x0: Math.floor(Math.min(...allX)) - 1, y0: Math.floor(Math.min(...allY)) - 1, x1: Math.ceil(Math.max(...allX)) + 1, y1: Math.ceil(Math.max(...allY)) + 1 };
+    // v6.7: what a player passes through is not a part (nor is snow, ice or tree foliage: the user adds those in Unreal). Water, fire, flames and steam become effect spots (layout.json `effects`) for real
+    // water and Niagara in Unreal; the pool's floats and lane ropes (nothing to float on now) and icicles hanging at body height go
+    const effects = [];
+    { const keep = [], kindOf = m => {
+        if (/^Pool_(Float|LaneRope|Steam)/.test(m.name)) return 'drop';   // (the pool is empty: no floats, ropes or steam)
+        // valley forest: no canopy cones (foliage.forest holds every tree); no bare branch lower than 2.2 m, where you would walk into it
+        if (/^Valley\/Forest/.test(m.folder) && (/^Fir_\d+_C\d/.test(m.name) || (/Branch/.test(m.name) && m.pos[2] - m.size[2] / 2 - terrainHeight(m.pos[0], m.pos[1]) < 2.2))) return 'drop';
+        // the user's pick: no snow or ice in the model (snow on everything, on stones and trees, icicles) and no tree canopies (trunks stay,
+        // foliage.trees keeps every tree's spot): Unreal adds snow, ice and foliage with its own materials and foliage tools
+        if (m.mat === 'snow' || m.folder === 'Exterior/Icicles' || m.folder === 'Outside/TreeCanopies') return 'drop';
+        if (m.mat === 'steam' || /^Pool_Steam/.test(m.name)) return 'steam';
+        if (m.mat === 'water') return /Jet/.test(m.name) ? 'jet' : 'water';
+        if (m.mat === 'fire' && !/Lantern/.test(m.name)) return /CandleFlame/.test(m.name) ? 'candle' : /Flame/.test(m.name) ? 'flame' : 'fire';
+        if (m.mat === 'lamp' && /Flame/.test(m.name)) return /CandleFlame/.test(m.name) ? 'candle' : 'flame';
+        if (m.folder === 'Exterior/Icicles') { const p = [m.pos[0], m.pos[1]], tip = m.pos[2] - m.size[2] / 2, s = spaceAt(p, tip), f = s ? floorAt(s, p) : -1e9; if (s && f <= tip && tip - f < 2.2) return 'drop'; }   // the floor right under its tip
+        return null; };
+      meshes.forEach(m => { const k = kindOf(m); if (!k) { keep.push(m); return; } if (k !== 'drop') effects.push({ kind: k, name: m.name, at: m.pos.slice(), size: m.size.slice(), level: m.level }); });
+      // lanterns made of 'fire' are lantern glass (their lights stay); thin cables have no collision
+      keep.forEach(m => { if (m.mat === 'fire') m.mat = 'lantern_glass'; if (/^CableWire_/.test(m.name)) m.collide = false; });
+      meshes.length = 0; keep.forEach(m => meshes.push(m));
+      for (let i = slabs.length - 1; i >= 0; i--) if (slabs[i].mat === 'snow') slabs.splice(i, 1); }   // the snow strips on the platforms
     // v6.5 mounds: the house (and outdoor steps and trenches), and everything that stands on the ground outside, stay flat
     MOUND.src = { house: sp.filter(s => s.levels.some(l => l <= 0)).map(s => s.poly),
-      parts: meshes.filter(m => (/^Outside\//.test(m.folder) && !/^Outside\/(Grass|Trees|Pines|Mountains|Railway)/.test(m.folder) || m.folder === 'Props/OUT' || m.folder === 'Swap/Statues' && m.level === 0) && m.pos[2] - m.size[2] / 2 < 0.4)
+      parts: meshes.filter(m => (/^Outside\//.test(m.folder) && !/^Outside\/(Grass|Trees|TreeCanopies|Pines|Mountains|Railway)/.test(m.folder) || m.folder === 'Props/OUT' || m.folder === 'Swap/Statues' && m.level === 0) && m.pos[2] - m.size[2] / 2 < 0.4)
         .map(m => [m.pos[0], m.pos[1], Math.hypot(m.size[0], m.size[1]) / 2 + 1.2]) };
     MOUND.grid = null;
-    return { spaces: sp, byId, pieces, plan, frames, meshes, slabs, lights, columns, switches, poolWater: POOL_BASIN, pathStrips, windows, exterior, skipped, pillars: PILLARS, voidPoly: VOID, cables, alcoves, decals, sockets, paintSpots, paintings, wallItems, blindInner, railJoints, railBed: railBed(), wallPiers, windowHoles, arches, colliders, decks, rugs, errors, warnings, doorCount, doorsOf, adj, spaceAt, floorAt, yardOk, materials: MATERIALS, bounds, levels: LEVELS, site: SITE };
+    return { spaces: sp, byId, pieces, plan, frames, meshes, slabs, lights, columns, switches, poolWater: POOL_BASIN, pathStrips, windows, exterior, skipped, pillars: PILLARS, voidPoly: VOID, cables, alcoves, decals, sockets, paintSpots, paintings, wallItems, blindInner, railJoints, railBed: railBed(), wallPiers, windowHoles, arches, colliders, decks, rugs, effects, errors, warnings, doorCount, doorsOf, adj, spaceAt, floorAt, yardOk, materials: MATERIALS, bounds, levels: LEVELS, site: SITE };
   }
 
   // ============================================================
@@ -4215,6 +4235,8 @@
       machines: def.machines.map(m => ({ ...m, z: m.room === 'OUT' ? 0 : g.floorAt(g.byId[m.room], m.at) })),
       vents: def.vents, switches: g.switches,
       // sockets for effects: SteamEmitter (Niagara steam on the locomotive), FireLight (flickering point lights); foliage spots for grass and pines
+      effects: g.effects,   // v6.7: water, fire, flames and steam: spots for real water and Niagara (no geometry in the model)
+      pool: { basin: POOL_BASIN, floor: BASIN, waterLevel: round(BASIN + POOL_DEPTH), depth: POOL_DEPTH },   // v6.7: the empty basin: where to add water (a water body, no collision)
       sockets: g.sockets, foliage: { grass: SITE.grass, trees: SITE.trees, forest: SITE.forest, boulders: SITE.boulders, stones: SITE.stones },   // v6.7: the forest and boulders are in valley.glb; their spots for Unreal foliage
       // empty doorways (centre on the floor, width, height, yaw) so Blueprint doors can snap in; leaves in meshes carry movable + hinge
       // painting placeholders: where art goes in Unreal (canvas centre, size, yaw, facing, shape); the canvas meshes have 0-1 UVs

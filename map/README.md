@@ -19,6 +19,8 @@
 - **Forest and stones:** 5,693 trees on the hills (in `valley.glb`, 8 sectors; spots in `layout.json` foliage), boulders, stones in the grounds from tiny to heavy, 7 new campfires.
 - **Electrical shaft:** an L (136 m²): breakers and a transformer on the north wall, the full switch board on the west wall.
 
+**Effects (v6.7):** water, fire, flames and steam are not geometry, since players pass through them. Each is a spot in `ue5/layout.json` `effects` (an `EffectSpot` marker in Unreal) for Niagara or a water body; the empty pool is `pool`. Snow, ice and tree foliage are not in the model either: add them in Unreal (trunks stay; every tree's spot is in `foliage.trees`). Glass is clear and nothing glows (the lights in `layout.json` light the rooms); valley trees are trunks and branches only (`foliage.forest` has every tree). Rugs are one 1 cm piece each (UVs 0–1 across the rug, no collision): give them a rug material. The grounds' ground is the Landscape from `ue5/terrain_heightmap.png`; `valley.glb` leaves that area open.
+
 **v6.6 (2026-12-22):** the station rebuilt (the user's pick):
 - **Buildings:** a booking hall with a clock tower and two half-timbered wings; a raised concourse under a glazed canopy on cast-iron columns.
 - **Platforms:** platform 1 (brick face, stone coping, ramps) and platform 2 east of the loop with a glazed shelter; a covered lattice footbridge (4.7 m over the rails) and a barrow crossing.
