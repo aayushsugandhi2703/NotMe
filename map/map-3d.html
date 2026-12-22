@@ -153,45 +153,51 @@ const built = Object.values(groups).map(gr => {
 
 // ---------- ground around the mansion (holes over the sunken stairs) and the valley ----------
 const R = SITE.flat; // the flat grounds; lines up with the 12.5 m terrain grid
+const GG = D.groundGrid(12.5, D.TERRAIN.center[0] - D.TERRAIN.size / 2, D.TERRAIN.center[1] - D.TERRAIN.size / 2, 1.25, -0.03), PATCH = GG.patches;   // v6.7: one ground layout shared with valley.glb (patches, flat sheet, edges)
+const FLAT_POS = [];   // the flat sheet and the mound tiles (triangles), made into a mesh with the valley's material below
 // the ground sheet: 1 m strips with holes over every basement space and the sunken stairs (map-data.js groundRuns), so no ground runs through the basement
 {
   const pos = [];
-  D.groundRuns(G.spaces).forEach(([x0, y0, x1, y1]) => pos.push(x0, -0.03, y0, x1, -0.03, y0, x1, -0.03, y1, x0, -0.03, y0, x1, -0.03, y1, x0, -0.03, y1));
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
-  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: '#ccd4db', side: THREE.DoubleSide }));
-  m.userData = { level: 0, ground: true }; scene.add(m); built.push(m);
+  D.groundRuns(G.spaces, 1, PATCH).forEach(([x0, y0, x1, y1]) => pos.push(x0, -0.03, y0, x1, -0.03, y0, x1, -0.03, y1, x0, -0.03, y0, x1, -0.03, y1, x0, -0.03, y1));
+  for (const v of pos) FLAT_POS.push(v);   // v6.7: drawn with the valley's own material and colours (below), so the flat grounds don't show as a plain rectangle
   // v6.5: the snow mounds (1 m cells with their corner heights; the strips above leave them out)
-  const mp = []; D.moundCells().forEach(([x, y, a, b, c, d]) => mp.push(x, a - 0.03, y, x + 1, b - 0.03, y, x, c - 0.03, y + 1, x + 1, b - 0.03, y, x + 1, d - 0.03, y + 1, x, c - 0.03, y + 1));
-  const mg = new THREE.BufferGeometry(); mg.setAttribute('position', new THREE.Float32BufferAttribute(mp, 3)); mg.computeVertexNormals();
-  const mm = new THREE.Mesh(mg, new THREE.MeshLambertMaterial({ color: '#d4dbe1', side: THREE.DoubleSide })); mm.userData = { level: 0, ground: true }; scene.add(mm); built.push(mm);
+  const mp = []; D.moundCells().filter(([x, y]) => !PATCH.some(q => x + 1 > q.x0 && x < q.x1 && y + 1 > q.y0 && y < q.y1)).forEach(([x, y, a, b, c, d]) => mp.push(x, a - 0.03, y, x + 1, b - 0.03, y, x, c - 0.03, y + 1, x + 1, b - 0.03, y, x + 1, d - 0.03, y + 1, x, c - 0.03, y + 1));
+  for (const v of mp) FLAT_POS.push(v);
   // dark earth under the grounds, so no sky shows through the edges of the cut-outs
   const earth = new THREE.Mesh(new THREE.PlaneGeometry(R.x1 - R.x0, R.y1 - R.y0), new THREE.MeshLambertMaterial({ color: '#2a241f' }));
   earth.rotation.x = -Math.PI / 2; earth.position.set((R.x0 + R.x1) / 2, D.ZB - 1, (R.y0 + R.y1) / 2); earth.userData = { level: 0, ground: true }; scene.add(earth); built.push(earth);
 }
 {
-  const T = D.TERRAIN, cell = 12.5, n = Math.round(T.size / cell), x0 = T.center[0] - T.size / 2, y0 = T.center[1] - T.size / 2, W = n + 1, PATCH = D.terrainPatches(cell, x0, y0, 1);
+  const T = D.TERRAIN, cell = 12.5, n = Math.round(T.size / cell), x0 = T.center[0] - T.size / 2, y0 = T.center[1] - T.size / 2, W = n + 1;
   const pos = new Float32Array(W * W * 3), col = new Float32Array(W * W * 3), uv = new Float32Array(W * W * 2), idx = [];
   const H = new Float32Array(W * W);
-  for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) H[j * W + i] = D.terrainHeight(x0 + i * cell, y0 + j * cell);
-  const h = (i, j) => H[Math.min(n, Math.max(0, j)) * W + Math.min(n, Math.max(0, i))];
-  for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) {
-    const k = (j * W + i) * 3, z = h(i, j), x = x0 + i * cell, y = y0 + j * cell;
-    pos[k] = x; pos[k + 1] = z; pos[k + 2] = y; uv[(j * W + i) * 2] = x / 9; uv[(j * W + i) * 2 + 1] = y / 9;
-    const steep = Math.hypot(h(i + 1, j) - h(i - 1, j), h(i, j + 1) - h(i, j - 1)) / (2 * cell);
+  for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) H[j * W + i] = GG.coarseZ(i, j);   // v6.7: at the flat sheet's edge, the sheet's height (no step)
+  // the ground's colour (v6.7: one rule for the valley and the fine patches round the tunnel mouths, so they match)
+  const tcol = (x, y, z, steep) => {
     const ice = D.iceAt(x, y, z), patch = Math.sin(x * 0.021 + Math.cos(y * 0.017) * 2) * Math.cos(y * 0.019 + Math.sin(x * 0.013) * 2);
     // icy peaks white, patchy snow mixed, bare rock grey-brown, low ground snowy with dark pine patches
     const c = ice > 0.45 && steep < 1.4 ? [0.93, 0.95, 0.97] : ice > 0.15 && patch > -0.2 ? [0.78, 0.8, 0.82] : z > 70 || steep > 0.7 ? [0.42, 0.39, 0.36] : z > 40 && patch > 0 ? [0.55, 0.52, 0.5] : z > 3 && patch > 0.25 ? [0.24, 0.31, 0.25] : [0.82, 0.85, 0.88];
     const grain = 0.88 + 0.24 * (0.5 + 0.5 * Math.sin(x * 0.9 + Math.sin(y * 0.7) * 3) * Math.cos(y * 0.8 + Math.cos(x * 0.5) * 2));   // break up flat colour
-    col[k] = c[0] * grain; col[k + 1] = c[1] * grain; col[k + 2] = c[2] * grain;
+    return [c[0] * grain, c[1] * grain, c[2] * grain]; };
+
+  const h = (i, j) => H[Math.min(n, Math.max(0, j)) * W + Math.min(n, Math.max(0, i))], nor = new Float32Array(W * W * 3);
+  // normals (v6.7): near a patch or the flat sheet, the shared normal (so the pieces shade alike where they meet); far off, from the grid
+  const nearPatch = (i, j) => PATCH.some(q => i >= q.i0 - 2 && i <= q.i1 + 2 && j >= q.j0 - 2 && j <= q.j1 + 2), flatEdge = (i, j) => GG.flatSkip(i - 1, j - 1) || GG.flatSkip(i, j - 1) || GG.flatSkip(i - 1, j) || GG.flatSkip(i, j);
+  for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) {
+    const k = (j * W + i) * 3, z = h(i, j), x = x0 + i * cell, y = y0 + j * cell;
+    pos[k] = x; pos[k + 1] = z; pos[k + 2] = y; uv[(j * W + i) * 2] = x / 9; uv[(j * W + i) * 2 + 1] = y / 9;
+    let nv; if (flatEdge(i, j)) nv = [0, 0, 1]; else if (nearPatch(i, j)) nv = D.terrainNormal(x, y); else { const gx = (h(i + 1, j) - h(i - 1, j)) / (2 * cell), gy = (h(i, j + 1) - h(i, j - 1)) / (2 * cell), l = Math.hypot(gx, gy, 1); nv = [-gx / l, -gy / l, 1 / l]; }
+    nor[k] = nv[0]; nor[k + 1] = nv[2]; nor[k + 2] = nv[1];
+    const c = tcol(x, y, z, Math.hypot(nv[0], nv[1]) / nv[2]);
+    col[k] = c[0]; col[k + 1] = c[1]; col[k + 2] = c[2];
   }
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
     const x = x0 + i * cell, y = y0 + j * cell;
-    if (x >= R.x0 && x + cell <= R.x1 && y >= R.y0 && y + cell <= R.y1) continue; // the local ground covers this
-    if (PATCH.some(q => i >= q.i0 && i < q.i1 && j >= q.j0 && j < q.j1)) continue;   // v6.7: a fine patch round a tunnel mouth covers this
+    if (GG.flatSkip(i, j) || GG.inPatchCell(i, j)) continue;   // the flat sheet or a fine patch round a tunnel mouth covers this
     const a = j * W + i; idx.push(a, a + W, a + 1, a + 1, a + W, a + W + 1);
   }
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(idx);
   // a small procedural rock-and-snow grain texture, repeated, so slopes are not plain
   const tc = document.createElement('canvas'); tc.width = tc.height = 256; const tx = tc.getContext('2d'), img = tx.createImageData(256, 256);
   let sd = 9; const rr = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
@@ -201,13 +207,18 @@ const R = SITE.flat; // the flat grounds; lines up with the 12.5 m terrain grid
   const tex = new THREE.CanvasTexture(tc); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.colorSpace = THREE.SRGBColorSpace;
   const tmat = new THREE.MeshLambertMaterial({ vertexColors: true, map: tex }), m = new THREE.Mesh(g, tmat);
   m.userData = { level: 0, ground: true }; scene.add(m); built.push(m);
+  // v6.7: the flat grounds sheet and the snow-mound tiles, in the same material, texture and colouring as the valley (no plain rectangle)
+  { const fg = new THREE.BufferGeometry(), nv = FLAT_POS.length / 3, fc = new Float32Array(nv * 3), fu = new Float32Array(nv * 2);
+    for (let k = 0; k < nv; k++) { const x = FLAT_POS[k * 3], z = FLAT_POS[k * 3 + 1], y = FLAT_POS[k * 3 + 2], c = tcol(x, y, z, 0); fc.set(c, k * 3); fu[k * 2] = x / 9; fu[k * 2 + 1] = y / 9; }
+    fg.setAttribute('position', new THREE.Float32BufferAttribute(FLAT_POS, 3)); fg.setAttribute('color', new THREE.BufferAttribute(fc, 3)); fg.setAttribute('uv', new THREE.BufferAttribute(fu, 2)); fg.computeVertexNormals();
+    const fmat = tmat.clone(); fmat.side = THREE.DoubleSide; /* the strips face down as wound: drawn both sides, like before */ const fm = new THREE.Mesh(fg, fmat); fm.userData = { level: 0, ground: true }; scene.add(fm); built.push(fm); }
   // v6.7: the fine ground round each tunnel mouth (1 m grid; its border follows the coarse grid, so no cracks)
-  PATCH.forEach(q => { const Wq = q.nx + 1, P2 = new Float32Array(Wq * (q.ny + 1) * 3), C2 = new Float32Array(Wq * (q.ny + 1) * 3), U2 = new Float32Array(Wq * (q.ny + 1) * 2), I2 = [];
-    const hq = (a, b) => q.h[Math.min(q.ny, Math.max(0, b)) * Wq + Math.min(q.nx, Math.max(0, a))];
-    for (let b = 0; b <= q.ny; b++) for (let a = 0; a <= q.nx; a++) { const k = b * Wq + a, x = q.x0 + a * q.step, y = q.y0 + b * q.step, z = hq(a, b), steep = Math.hypot(hq(a + 1, b) - hq(a - 1, b), hq(a, b + 1) - hq(a, b - 1)) / (2 * q.step);
-      P2[k * 3] = x; P2[k * 3 + 1] = z; P2[k * 3 + 2] = y; U2[k * 2] = x / 9; U2[k * 2 + 1] = y / 9; const c = steep > 0.7 ? [0.42, 0.39, 0.36] : [0.82, 0.85, 0.88]; C2[k * 3] = c[0]; C2[k * 3 + 1] = c[1]; C2[k * 3 + 2] = c[2]; }
+  PATCH.forEach(q => { const Wq = q.nx + 1, P2 = new Float32Array(Wq * (q.ny + 1) * 3), C2 = new Float32Array(Wq * (q.ny + 1) * 3), U2 = new Float32Array(Wq * (q.ny + 1) * 2), N2 = new Float32Array(Wq * (q.ny + 1) * 3), I2 = [];
+    for (let b = 0; b <= q.ny; b++) for (let a = 0; a <= q.nx; a++) { const k = b * Wq + a, x = q.x0 + a * q.step, y = q.y0 + b * q.step, z = q.h[k], nv = GG.normal(x, y, q.w[k], !!q.flat[k]);
+      P2[k * 3] = x; P2[k * 3 + 1] = z; P2[k * 3 + 2] = y; U2[k * 2] = x / 9; U2[k * 2 + 1] = y / 9; N2[k * 3] = nv[0]; N2[k * 3 + 1] = nv[2]; N2[k * 3 + 2] = nv[1];
+      const c = tcol(x, y, z, Math.hypot(nv[0], nv[1]) / nv[2]); C2[k * 3] = c[0]; C2[k * 3 + 1] = c[1]; C2[k * 3 + 2] = c[2]; }
     for (let b = 0; b < q.ny; b++) for (let a = 0; a < q.nx; a++) { const k = b * Wq + a; I2.push(k, k + Wq, k + 1, k + 1, k + Wq, k + Wq + 1); }
-    const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.BufferAttribute(P2, 3)); g2.setAttribute('color', new THREE.BufferAttribute(C2, 3)); g2.setAttribute('uv', new THREE.BufferAttribute(U2, 2)); g2.setIndex(I2); g2.computeVertexNormals();
+    const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.BufferAttribute(P2, 3)); g2.setAttribute('color', new THREE.BufferAttribute(C2, 3)); g2.setAttribute('uv', new THREE.BufferAttribute(U2, 2)); g2.setAttribute('normal', new THREE.BufferAttribute(N2, 3)); g2.setIndex(I2);
     const m2 = new THREE.Mesh(g2, tmat); m2.userData = { level: 0, ground: true }; scene.add(m2); built.push(m2); });
 }
 // railway: track, train, canopy and signals are now meshes from map-data.js (so Unreal and the GLB get them too)

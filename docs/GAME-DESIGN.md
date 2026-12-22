@@ -471,6 +471,8 @@ Every feature comes with a test script. Tests run before each merge and must pas
 - Every **[tune]** number, after playtests.
 
 ## Change log
+- 2026-12-22: v6.7 fix: ground patches. Tunnel patches were too big (they ran into the grounds, under the snow-mound tiles: flicker) and the flat grounds sheet had its own plain material and hard edges. Now one ground layout for the 3D view and valley.glb (groundGrid): small patches off the grounds and station, exact holes, shared normals and colours, the sheet's edge at the valley's height. Ground-layers check in walk.js.
+- 2026-12-22: v6.7 fix: tunnel hills. The flat grounds sheet ran through them (flicker) and the hill had seams; now each mouth sits in one natural mound (a bell 20 m behind the face), the cutting rises inside its walls, the fine ground eases into the valley and the flat sheet has a hole for it. Seam check in walk.js.
 - 2026-12-22: Mansion v6.7: walkable station (decks, booking hall rooms), smooth track curves, new tunnel portals in their hills, wall-to-wall rugs, a forest on the hills, stones of all sizes, 7 more campfires, the electrical shaft made an L. New v6.7 checks in walk.js.
 - 2026-12-22: Mansion v6.6: the station rebuilt from the station proposal (booking hall with clock tower, concourse and canopy, two platforms, footbridge, signal box, water tower, coal stage, goods siding and shed, wagons, 13 gas lamps). New station checks in walk.js.
 - 2026-12-22: Mansion v6.5: statue sockets (73, swappable placeholders); rounded parterres and maze, an irregular graveyard; 5 m loop and near-house paths; 61 candle spots; snow mounds up to 0.6 m; stair side boards off the walls. The pasted notes on the cinema screen and snow were already fine. New checks in walk.js and export.js.

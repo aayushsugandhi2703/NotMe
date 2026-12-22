@@ -31663,20 +31663,20 @@ facet normal 0 -0.1 1
 outer loop
 vertex 150 112.5 4.9
 vertex 100 62.5 -0.1
-vertex 150 62.5 -0.1
+vertex 150 62.5 0.1
 endloop
 endfacet
 facet normal -0.4 -0.1 0.9
 outer loop
 vertex 150 112.5 4.9
-vertex 150 62.5 -0.1
+vertex 150 62.5 0.1
 vertex 200 112.5 28.5
 endloop
 endfacet
 facet normal 0 -0.5 0.9
 outer loop
 vertex 200 112.5 28.5
-vertex 150 62.5 -0.1
+vertex 150 62.5 0.1
 vertex 200 62.5 0.9
 endloop
 endfacet
@@ -32076,19 +32076,19 @@ facet normal 0 0 1
 outer loop
 vertex 100 62.5 -0.1
 vertex 100 12.5 -0.1
-vertex 150 62.5 -0.1
+vertex 150 62.5 0.1
 endloop
 endfacet
 facet normal 0 0 1
 outer loop
-vertex 150 62.5 -0.1
+vertex 150 62.5 0.1
 vertex 100 12.5 -0.1
 vertex 150 12.5 -0.1
 endloop
 endfacet
 facet normal 0 0 1
 outer loop
-vertex 150 62.5 -0.1
+vertex 150 62.5 0.1
 vertex 150 12.5 -0.1
 vertex 200 62.5 0.9
 endloop
@@ -33343,34 +33343,34 @@ facet normal 0 0 1
 outer loop
 vertex 150 -87.5 -0.1
 vertex 100 -137.5 -0.1
-vertex 150 -137.5 -0.1
+vertex 150 -137.5 0
 endloop
 endfacet
 facet normal 0 0 1
 outer loop
 vertex 150 -87.5 -0.1
-vertex 150 -137.5 -0.1
+vertex 150 -137.5 0
 vertex 200 -87.5 -0.1
 endloop
 endfacet
-facet normal -0.2 0.2 1
+facet normal -0.2 0.2 0.9
 outer loop
 vertex 200 -87.5 -0.1
-vertex 150 -137.5 -0.1
-vertex 200 -137.5 10.6
+vertex 150 -137.5 0
+vertex 200 -137.5 11.9
 endloop
 endfacet
 facet normal -0.3 0.2 0.9
 outer loop
 vertex 200 -87.5 -0.1
-vertex 200 -137.5 10.6
+vertex 200 -137.5 11.9
 vertex 250 -87.5 16
 endloop
 endfacet
-facet normal -0.5 0.4 0.8
+facet normal -0.4 0.4 0.8
 outer loop
 vertex 250 -87.5 16
-vertex 200 -137.5 10.6
+vertex 200 -137.5 11.9
 vertex 250 -137.5 38.4
 endloop
 endfacet
@@ -33756,33 +33756,33 @@ facet normal 0 0 1
 outer loop
 vertex 100 -137.5 -0.1
 vertex 100 -187.5 1.4
-vertex 150 -137.5 -0.1
+vertex 150 -137.5 0
 endloop
 endfacet
 facet normal -0.1 0.1 1
 outer loop
-vertex 150 -137.5 -0.1
+vertex 150 -137.5 0
 vertex 100 -187.5 1.4
 vertex 150 -187.5 4.7
 endloop
 endfacet
 facet normal -0.2 0.1 1
 outer loop
-vertex 150 -137.5 -0.1
+vertex 150 -137.5 0
 vertex 150 -187.5 4.7
-vertex 200 -137.5 10.6
+vertex 200 -137.5 11.9
 endloop
 endfacet
-facet normal -0.5 0.4 0.8
+facet normal -0.5 0.3 0.8
 outer loop
-vertex 200 -137.5 10.6
+vertex 200 -137.5 11.9
 vertex 150 -187.5 4.7
 vertex 200 -187.5 33
 endloop
 endfacet
-facet normal -0.5 0.4 0.8
+facet normal -0.4 0.3 0.8
 outer loop
-vertex 200 -137.5 10.6
+vertex 200 -137.5 11.9
 vertex 200 -187.5 33
 vertex 250 -137.5 38.4
 endloop

@@ -2686,9 +2686,9 @@
       // the cutting: retaining walls along the curving track, stepping down away from the mouth, with coping, snow and piers at the steps
       const B = railBed(), dP = portalDist(j), step = [11.2, 8.5, 5.7, 3.0];
       for (let d = 0, k = 0; d < PORTAL.cut - 0.01; d += 1.5, k++) { const along = j ? dP - d - 0.75 : dP + d + 0.75, fr = B.at(along), un = perp(fr.u), zb = B.zAt(along), hh = step[Math.min(3, Math.floor(d / 7.5))], yaw = Math.atan2(fr.u[1], fr.u[0]) * 180 / Math.PI;
-        [-1, 1].forEach(sg => { const c = add(fr.p, mul(un, sg * (PORTAL.wall + 0.6))), tg = sg > 0 ? 'R' : 'L';
-          box(`${T}_CutWall${tg}${k}`, F, c, zb - 0.3, [1.55, 1.2, hh + 0.3], yaw, 'stone', 0); box(`${T}_CutCoping${tg}${k}`, F, c, zb + hh, [1.55, 1.5, 0.3], yaw, 'dressing', 0); box(`Snow_${T}_Cut${tg}${k}`, 'Exterior/Snow', c, zb + hh + 0.3, [1.5, 1.4, 0.05], yaw, 'snow', 0);
-          colliders.push({ a: add(add(fr.p, mul(fr.u, -0.78)), mul(un, sg * (PORTAL.wall + 0.6))), b: add(add(fr.p, mul(fr.u, 0.78)), mul(un, sg * (PORTAL.wall + 0.6))), r: 0.6, z0: zb - 0.3, z1: zb + hh });
+        [-1, 1].forEach(sg => { const c = add(fr.p, mul(un, sg * (PORTAL.wall + 0.8))), tg = sg > 0 ? 'R' : 'L';
+          box(`${T}_CutWall${tg}${k}`, F, c, zb - 0.3, [1.55, 1.6, hh + 0.3], yaw, 'stone', 0); box(`${T}_CutCoping${tg}${k}`, F, c, zb + hh, [1.55, 1.9, 0.3], yaw, 'dressing', 0); box(`Snow_${T}_Cut${tg}${k}`, 'Exterior/Snow', c, zb + hh + 0.3, [1.5, 1.8, 0.05], yaw, 'snow', 0);
+          colliders.push({ a: add(add(fr.p, mul(fr.u, -0.78)), mul(un, sg * (PORTAL.wall + 0.8))), b: add(add(fr.p, mul(fr.u, 0.78)), mul(un, sg * (PORTAL.wall + 0.8))), r: 0.8, z0: zb - 0.3, z1: zb + hh });
           if (k % 5 === 0) box(`${T}_CutPier${tg}${k}`, F, add(fr.p, mul(un, sg * (PORTAL.wall + 0.25))), zb - 0.3, [0.8, 0.6, hh + 0.9], yaw, 'facade', 0); }); }
     });
 
@@ -4044,12 +4044,19 @@
   }
   // v6.7 tunnel mouths: behind each portal face the mountain closes over the track (11 m over it, rising, narrowing to the sides; no
   // trench past the mouth); in front, a 30 m cutting: the bed between stone retaining walls 4.6 m each side, the hill held behind them
-  const PORTAL = { cover: 11, rise: 0.35, cut: 30, wall: 4.6, back: 5.8 };
+  const PORTAL = { cover: 11, cut: 30, wall: 4.6, back: 6.2, edge: 5.4, peak: 17.4, sigma: 22, behind: 20 };
   let PD = null; const portalDist = j => { if (!PD || PD.B !== railBed()) { const B = railBed(), tps = tunnelPortals(), iA = Math.max(0, tps[0].i - 1); PD = { B, d: tps.map(tp => B.cum[Math.max(0, Math.min(B.cum.length - 1, tp.i - iA))]) }; } return PD.d[j]; };
+  // v6.7: the natural ground plus a rounded mound over each tunnel mouth (a bell 17.4 m high centred 20 m behind the face: about 11 m over
+  // the track at the face, fading out 50-60 m round), merged smoothly into the mountain
+  function groundWithMounds(x, y) {
+    let h = rawTerrain(x, y) + moundHeight(x, y); const B = railBed();
+    tunnelPortals().forEach((tp, j) => { const c = add(tp.at, mul(tp.u, -PORTAL.behind)), r2 = (x - c[0]) ** 2 + (y - c[1]) ** 2, bump = PORTAL.peak * Math.exp(-r2 / (2 * PORTAL.sigma ** 2));
+      if (bump < 0.02) return; const top = B.portalZ[j] + bump, w = 1 - Math.exp(-bump / 2), d = top - h; h += w * Math.log(1 + Math.exp(Math.min(30, d))) * (d > 30 ? d / Math.min(30, d) : 1); });
+    return h; }
   function terrainHeight(x, y) {
-    const h = rawTerrain(x, y) + moundHeight(x, y), B = railBed(), bx = B.box, tps = tunnelPortals();
-    for (let j = 0; j < tps.length; j++) { const tp = tps[j], q = sub([x, y], tp.at), s = -dot(q, tp.u), t = Math.abs(dot(q, perp(tp.u)));
-      if (s > 0 && s < 90 && t < 70) { const a = 7 + 0.8 * s, hill = B.portalZ[j] + (PORTAL.cover + PORTAL.rise * s) * (1 - sstep(a, a + 9 + 0.4 * s, t)) * sstep(0.2, 1.6, s); return Math.max(h, hill); } }
+    const h = groundWithMounds(x, y), B = railBed(), bx = B.box, tps = tunnelPortals();
+    // behind a portal face the mound covers the track: no trench into the mountain
+    if (tps.some(tp => { const q = sub([x, y], tp.at); return -dot(q, tp.u) > 0 && Math.abs(dot(q, perp(tp.u))) < 40 && -dot(q, tp.u) < 90; })) return h;
     if (x < bx[0] || y < bx[1] || x > bx[2] || y > bx[3]) return h;
     let best = 1e9, dAt = 0;
     for (let i = 0; i + 1 < B.L.length; i++) {
@@ -4058,28 +4065,50 @@
     }
     if (best >= 32) return h;
     const bz = B.zAt(dAt) - 0.02, cut = best >= 12 ? h : bz + (h - bz) * sstep(3.5, 12, best);
+    // in front of a mouth: a 30 m cutting, the bed between the retaining walls, the mound's own slopes held behind them
     for (let j = 0; j < tps.length; j++) { const d = j ? portalDist(j) - dAt : dAt - portalDist(j);
-      if (d > -0.5 && d < PORTAL.cut + 6) { const f = 1 - sstep(PORTAL.cut, PORTAL.cut + 6, d);
-        if (best < PORTAL.wall + 0.6) return cut + (bz - cut) * f;
-        const hf = B.portalZ[j] + PORTAL.cover * Math.max(0, 1 - d / PORTAL.cut) * sstep(PORTAL.wall + 0.6, PORTAL.back, best) * (1 - sstep(18, 30, best));
-        return cut + (Math.max(cut, hf) - cut) * f; } }
+      if (d > -0.5 && d < PORTAL.cut + 6) { const f = 1 - sstep(PORTAL.cut, PORTAL.cut + 6, d), w = sstep(PORTAL.wall + 0.2, PORTAL.back - 0.2, best), inner = bz + (Math.max(cut, h) - bz) * w; return cut + (inner - cut) * f; } }   // the rise from the bed to the banks lies inside the walls (4.6-6.2 m out)
     return cut;
   }
   // v6.7: fine ground patches round the tunnel mouths, aligned to a coarse grid (cell, origin gx0/gy0). Inside, the true heights on a
   // `step` grid; on the border, heights interpolated along the coarse cells' edges, so the patch meets the coarse ground with no cracks.
-  function terrainPatches(cell, gx0, gy0, step = 1) {
-    return tunnelPortals().map(tp => {
-      const c = add(tp.at, mul(tp.u, -10)), R = 46, i0 = Math.floor((c[0] - R - gx0) / cell), i1 = Math.ceil((c[0] + R - gx0) / cell), j0 = Math.floor((c[1] - R - gy0) / cell), j1 = Math.ceil((c[1] + R - gy0) / cell);
-      const X0 = gx0 + i0 * cell, Y0 = gy0 + j0 * cell, k = Math.round(cell / step), nx = (i1 - i0) * k, ny = (j1 - j0) * k, h = new Float32Array((nx + 1) * (ny + 1));
-      const cor = (i, j) => terrainHeight(gx0 + i * cell, gy0 + j * cell);
-      for (let b = 0; b <= ny; b++) for (let a = 0; a <= nx; a++) { const x = X0 + a * step, y = Y0 + b * step; let v;
-        if (a === 0 || a === nx || b === 0 || b === ny) { const ci = i0 + Math.floor(a / k), cj = j0 + Math.floor(b / k), fa = (a % k) / k, fb = (b % k) / k;
-          v = (a === 0 || a === nx) ? cor(i0 + a / k, cj) + (cor(i0 + a / k, cj + 1) - cor(i0 + a / k, cj)) * fb : cor(ci, j0 + b / k) + (cor(ci + 1, j0 + b / k) - cor(ci, j0 + b / k)) * fa; }
-        else v = terrainHeight(x, y);
-        h[b * (nx + 1) + a] = v; }
-      return { i0, i1, j0, j1, x0: X0, y0: Y0, nx, ny, step, h };
+  const inFlatR = (x, y) => { const R = SITE.flat; return x > R.x0 && x < R.x1 && y > R.y0 && y < R.y1; };
+  // v6.7: the ground's normal, the same for every mesh that draws it (central differences of terrainHeight, 3 m apart), so pieces drawn at
+  // different resolutions shade and colour alike where they meet
+  function terrainNormal(x, y, d = 3) { const dx = terrainHeight(x + d, y) - terrainHeight(x - d, y), dy = terrainHeight(x, y + d) - terrainHeight(x, y - d), l = Math.hypot(dx, dy, 2 * d); return [-dx / l, -dy / l, 2 * d / l]; }
+  // v6.7: how the ground is drawn on a coarse grid (cell, origin gx0/gy0), shared by the 3D view and valley.glb, so the pieces meet exactly:
+  //  - patches: a fine grid (step) round each tunnel mouth: 70 m into the mountain, 40 m towards the grounds, 45 m each side, kept outside the
+  //    estate wall and off the station; heights ease over their last 12 m to what is drawn next to them;
+  //  - flatSkip(i, j): a cell wholly inside the flat grounds (SITE.flat) and not under a patch: drawn by the flat sheet, not the grid;
+  //  - coarseZ(i, j): a grid point's drawn height: on the edge of the flat sheet it is the sheet's height (no step), else the true ground;
+  //  - normal(x, y, w, flat): the shared normal, blended to straight up where a patch eases into the flat sheet.
+  function groundGrid(cell, gx0, gy0, step = 1, flatZ = -0.03) {
+    const R = SITE.flat, wallX = Math.max(...SITE.wall.map(p => p[0]));
+    const boxes = tunnelPortals().map(tp => { const n = perp(tp.u), cs = [[-70, -45], [-70, 45], [40, -45], [40, 45]].map(([s, q]) => add(add(tp.at, mul(tp.u, s)), mul(n, q)));
+      let x0 = Math.max(Math.min(...cs.map(p => p[0])), wallX + 5), x1 = Math.max(...cs.map(p => p[0])), y0 = Math.min(...cs.map(p => p[1])), y1 = Math.max(...cs.map(p => p[1]));
+      if (tp.at[1] < 37.5) y1 = Math.min(y1, -22); else y0 = Math.max(y0, 90);   // off the station (signal box at y -9.5, coal stage at y 75)
+      return { i0: Math.ceil((x0 - gx0) / cell), i1: Math.floor((x1 - gx0) / cell), j0: Math.ceil((y0 - gy0) / cell), j1: Math.floor((y1 - gy0) / cell) }; });
+    const inBox = (i, j) => boxes.some(b => i >= b.i0 && i < b.i1 && j >= b.j0 && j < b.j1);
+    const wouldFlat = (i, j) => { const x = gx0 + i * cell, y = gy0 + j * cell; return x >= R.x0 && x + cell <= R.x1 && y >= R.y0 && y + cell <= R.y1; };   // a cell wholly inside the flat grounds
+    const flatSkip = (i, j) => wouldFlat(i, j) && !inBox(i, j);
+    const cz = {}, coarseZ = (i, j) => cz[i + ',' + j] ?? (cz[i + ',' + j] = (wouldFlat(i - 1, j - 1) || wouldFlat(i, j - 1) || wouldFlat(i - 1, j) || wouldFlat(i, j)) ? flatZ : terrainHeight(gx0 + i * cell, gy0 + j * cell));
+    const normal = (x, y, w = 1, flat = false) => { const t = terrainNormal(x, y); if (!flat || w >= 1) return t; const v = [t[0] * w, t[1] * w, t[2] * w + (1 - w)], l = Math.hypot(...v); return v.map(c => c / l); };
+    const patches = boxes.map(({ i0, i1, j0, j1 }) => {
+      const X0 = gx0 + i0 * cell, Y0 = gy0 + j0 * cell, k = Math.round(cell / step), nx = (i1 - i0) * k, ny = (j1 - j0) * k, W = nx + 1, h = new Float32Array(W * (ny + 1)), wt = new Float32Array(W * (ny + 1)), fl = new Uint8Array(W * (ny + 1));
+      const coarse = (a, b) => { const ci = i0 + Math.min(i1 - i0 - 1, Math.floor(a / k)), cj = j0 + Math.min(j1 - j0 - 1, Math.floor(b / k)), fx = a / k - (ci - i0), fy = b / k - (cj - j0), C = coarseZ;
+        return fx + fy <= 1 ? C(ci, cj) + (C(ci + 1, cj) - C(ci, cj)) * fx + (C(ci, cj + 1) - C(ci, cj)) * fy : C(ci + 1, cj + 1) + (C(ci, cj + 1) - C(ci + 1, cj + 1)) * (1 - fx) + (C(ci + 1, cj) - C(ci + 1, cj + 1)) * (1 - fy); };
+      // under the patch, the ground the grid would draw without it: the flat sheet in a flat cell, else the coarse surface (so at the border
+      // the patch meets exactly what is drawn next to it)
+      for (let b = 0; b <= ny; b++) for (let a = 0; a <= nx; a++) { const x = X0 + a * step, y = Y0 + b * step, w = sstep(0, 12, Math.min(a, nx - a, b, ny - b) * step), flat = wouldFlat(i0 + Math.min(i1 - i0 - 1, Math.floor(a / k)), j0 + Math.min(j1 - j0 - 1, Math.floor(b / k))), lo = flat ? flatZ : coarse(a, b);
+        h[b * W + a] = w > 0 ? lo + (terrainHeight(x, y) - lo) * w : lo; wt[b * W + a] = w; fl[b * W + a] = flat ? 1 : 0; }
+      return { i0, i1, j0, j1, x0: X0, y0: Y0, x1: X0 + nx * step, y1: Y0 + ny * step, nx, ny, step, h, w: wt, flat: fl };
     });
+    return { patches, flatSkip, coarseZ, normal, inPatchCell: inBox };
   }
+  function terrainPatches(cell, gx0, gy0, step = 1, flatZ = -0.03) { return groundGrid(cell, gx0, gy0, step, flatZ).patches; }
+
+
+
   let TPS = null;   // v6.7: found once (terrainHeight asks for them at every point)
   function tunnelPortals() {
     if (TPS && TPS.src === SITE.railway) return TPS.out;
@@ -4152,18 +4181,22 @@
   const moundCellAt = (x, y) => { const g = moundGrid(); if (!g) return false; const i = Math.floor(x - g.gx0 + 1e-6), j = Math.floor(y - g.gy0 + 1e-6); if (i < 0 || j < 0 || i >= g.nx || j >= g.ny) return false; const { H, id } = g; return Math.max(H[id(i, j)], H[id(i + 1, j)], H[id(i, j + 1)], H[id(i + 1, j + 1)]) > 0.001; };
   // the flat ground of the grounds as 1 m row strips [x0, y0, x1, y1], with holes over every basement space (rooms reach up to +1.5 m above the
   // yard, so ground at 0 must not run through them) and over sunken stairs. Used by the 3D view, valley.glb and the STL (v6.1).
-  function groundRuns(spaces, step = 1) {
-    const R = SITE.flat, sunk = spaces.filter(s => s.levels.includes(-1)), out = [];
+  function groundRuns(spaces, step = 1, patches = []) {
+    const R = SITE.flat, sunk = spaces.filter(s => s.levels.includes(-1)), out0 = [], out = out0, inPatch = () => false;
     const hole = (x, y) => sunk.some(s => s.kind === 'stairs' ? [[x, y], [x + step, y], [x, y + step], [x + step, y + step], [x + step / 2, y + step / 2]].some(q => inPoly(q, s.poly)) : inPoly([x + step / 2, y + step / 2], s.poly));
     for (let y = R.y0; y < R.y1; y += step) {
       let start = null;
       for (let x = R.x0; x <= R.x1; x += step) {
-        const solid = x < R.x1 && !hole(x, y) && !(step === 1 && moundCellAt(x, y));
+        const solid = x < R.x1 && !hole(x, y) && !(step === 1 && moundCellAt(x, y)) && !inPatch(x, y);
         if (solid && start === null) start = x;
         if (!solid && start !== null) { out.push([start, y, x, y + step]); start = null; }
       }
     }
-    return out;
+    // v6.7: cut the tunnel patches out of the strips exactly (the patch draws the ground there; no overlap, no gap)
+    let res = out0; patches.forEach(q => { const nxt = []; res.forEach(r => { const [x0, y0, x1, y1] = r; if (x1 <= q.x0 || x0 >= q.x1 || y1 <= q.y0 || y0 >= q.y1) { nxt.push(r); return; }
+      if (y0 < q.y0) nxt.push([x0, y0, x1, q.y0]); if (y1 > q.y1) nxt.push([x0, q.y1, x1, y1]); const ya = Math.max(y0, q.y0), yb = Math.min(y1, q.y1);
+      if (x0 < q.x0) nxt.push([x0, ya, q.x0, yb]); if (x1 > q.x1) nxt.push([q.x1, ya, x1, yb]); }); res = nxt; });
+    return res;
   }
   // a point under a basement space (for the Unreal landscape hole mask)
   const underHouse = (spaces, p) => spaces.some(s => s.levels.includes(-1) && inPoly(p, s.poly));
@@ -4195,7 +4228,7 @@
     };
   }
 
-  const api = { moundHeight, moundCells, MOUND, rawTerrain, railBed, terrainPatches, PORTAL, MAP, SITE, LEVELS, ZB, ZG, ZU, ZT, ZP, BASIN, POOL_DEPTH, MATERIALS, TERRAIN, build, exportForUnreal, meshFrame, aim, terrainHeight, terrainGrid, iceAt, tunnelPortal, tunnelPortals, groundRuns, underHouse, centroid, area, inPoly, inside, roundPoly, rrect, clean };
+  const api = { moundHeight, moundCells, MOUND, rawTerrain, railBed, terrainPatches, groundGrid, terrainNormal, PORTAL, MAP, SITE, LEVELS, ZB, ZG, ZU, ZT, ZP, BASIN, POOL_DEPTH, MATERIALS, TERRAIN, build, exportForUnreal, meshFrame, aim, terrainHeight, terrainGrid, iceAt, tunnelPortal, tunnelPortals, groundRuns, underHouse, centroid, area, inPoly, inside, roundPoly, rrect, clean };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.MapData = api;
 })(this);

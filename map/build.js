@@ -122,32 +122,34 @@ function addMesh(P, m) {
   const sp = (i, k) => { const th = Math.PI * i / LAT, ph = 2 * Math.PI * k / N; return W(Math.sin(th) * Math.cos(ph) * sx / 2, Math.sin(th) * Math.sin(ph) * sy / 2, Math.cos(th) * sz / 2); };
   for (let i = 0; i < LAT; i++) for (let k = 0; k < N; k++) P.quad(m.mat, sp(i, k), sp(i + 1, k), sp(i + 1, k + 1), sp(i, k + 1));
 }
-function addTerrain(P, t, runs) {
+function addTerrain(P, t, runs, GG) {
+  const patches = GG.patches;
   // own primitive with vertex colours; UVs at 10 m per unit. Cells wholly inside the flat grounds are replaced by the ground strips
   // (runs), which leave holes over the basement (v6.1), so no ground cuts through the basement rooms
   const p = P.get('mountains'), n = t.n, W = n + 1, R = M.SITE.flat;
   const inFlat = (i, j) => { const x = t.x0 + i * t.cell, y = t.y0 + j * t.cell; return x >= R.x0 && x + t.cell <= R.x1 && y >= R.y0 && y + t.cell <= R.y1; };
   if (p.pos.length) throw new Error('addTerrain: mountains primitive must be empty');
   p.col = [];
-  const H = (i, j) => t.h[j * W + i];
+  const HZ = new Float32Array(W * W); for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) HZ[j * W + i] = GG.coarseZ(i, j);   // v6.7: at the flat sheet's edge, the strips' height (no step)
+  const H = (i, j) => HZ[j * W + i], terrCol = (x, y, z, nz) => { const ice = M.iceAt(x, y, z), steep = 1 - nz; return ice > 0.45 ? [0.93, 0.95, 0.97] : z > 40 || steep > 0.15 ? [0.42, 0.39, 0.36] : [0.80, 0.83, 0.86]; };
+  const nearPatch = (i, j) => patches.some(q => i >= q.i0 - 2 && i <= q.i1 + 2 && j >= q.j0 - 2 && j <= q.j1 + 2), flatEdge = (i, j) => GG.flatSkip(i - 1, j - 1) || GG.flatSkip(i, j - 1) || GG.flatSkip(i - 1, j) || GG.flatSkip(i, j);
   for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) {
     const x = t.x0 + i * t.cell, y = t.y0 + j * t.cell, z = H(i, j);
     const dzx = H(Math.min(n, i + 1), j) - H(Math.max(0, i - 1), j), dzy = H(i, Math.min(n, j + 1)) - H(i, Math.max(0, j - 1));
-    const nm = norm3([-dzx, -dzy, 4 * t.cell]);
+    const nm = flatEdge(i, j) ? [0, 0, 1] : nearPatch(i, j) ? M.terrainNormal(x, y) : norm3([-dzx, -dzy, 4 * t.cell]);   // v6.7: the shared normal near patches and the flat edge
     p.pos.push(x, z, y); p.nor.push(nm[0], nm[2], nm[1]); p.uv.push(x / 10, y / 10);
-    const ice = M.iceAt(x, y, z), steep = 1 - nm[2], c = ice > 0.45 ? [0.93, 0.95, 0.97] : z > 40 || steep > 0.15 ? [0.42, 0.39, 0.36] : [0.80, 0.83, 0.86];
-    p.col.push(...c);
+    p.col.push(...terrCol(x, y, z, nm[2]));
   }
-  const cut = [Infinity, Infinity, -Infinity, -Infinity], patches = M.terrainPatches(t.cell, t.x0, t.y0, 1);   // v6.7: fine ground round the tunnel mouths
+  const cut = [Infinity, Infinity, -Infinity, -Infinity];   // v6.7: fine ground round the tunnel mouths (patches)
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-    if (patches.some(q => i >= q.i0 && i < q.i1 && j >= q.j0 && j < q.j1)) continue;
-    if (runs && inFlat(i, j)) { const x = t.x0 + i * t.cell, y = t.y0 + j * t.cell; cut[0] = Math.min(cut[0], x); cut[1] = Math.min(cut[1], y); cut[2] = Math.max(cut[2], x + t.cell); cut[3] = Math.max(cut[3], y + t.cell); continue; }
+    if (GG.inPatchCell(i, j)) continue;
+    if (runs && GG.flatSkip(i, j)) { const x = t.x0 + i * t.cell, y = t.y0 + j * t.cell; cut[0] = Math.min(cut[0], x); cut[1] = Math.min(cut[1], y); cut[2] = Math.max(cut[2], x + t.cell); cut[3] = Math.max(cut[3], y + t.cell); continue; }
     const a = j * W + i, b = a + 1, c = a + W, d = c + 1;
     p.idx.push(a, b, c, b, d, c);
   }
-  patches.forEach(q => { const Wq = q.nx + 1, base = p.pos.length / 3, hq = (a, b) => q.h[Math.min(q.ny, Math.max(0, b)) * Wq + Math.min(q.nx, Math.max(0, a))];
-    for (let b = 0; b <= q.ny; b++) for (let a = 0; a <= q.nx; a++) { const x = q.x0 + a * q.step, y = q.y0 + b * q.step, z = hq(a, b), nm = norm3([-(hq(a + 1, b) - hq(a - 1, b)), -(hq(a, b + 1) - hq(a, b - 1)), 4 * q.step]);
-      p.pos.push(x, z, y); p.nor.push(nm[0], nm[2], nm[1]); p.uv.push(x / 10, y / 10); p.col.push(...(1 - nm[2] > 0.15 ? [0.42, 0.39, 0.36] : [0.80, 0.83, 0.86])); }
+  patches.forEach(q => { const Wq = q.nx + 1, base = p.pos.length / 3;
+    for (let b = 0; b <= q.ny; b++) for (let a = 0; a <= q.nx; a++) { const k = b * Wq + a, x = q.x0 + a * q.step, y = q.y0 + b * q.step, z = q.h[k], nm = GG.normal(x, y, q.w[k], !!q.flat[k]);
+      p.pos.push(x, z, y); p.nor.push(nm[0], nm[2], nm[1]); p.uv.push(x / 10, y / 10); p.col.push(...terrCol(x, y, z, nm[2])); }   // the same rule as the coarse valley
     for (let b = 0; b < q.ny; b++) for (let a = 0; a < q.nx; a++) { const k = base + b * Wq + a; p.idx.push(k, k + 1, k + Wq, k + 1, k + Wq + 1, k + Wq); } });
   // the flat ground over the cut cells, as strips with holes over the basement
   if (runs) runs.forEach(([x0, y0, x1, y1]) => {
@@ -158,9 +160,9 @@ function addTerrain(P, t, runs) {
     p.idx.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
   });
   // v6.5: the snow mounds, 1 m cells with their corner heights (their edges meet the flat strips at 0)
-  if (runs) M.moundCells().forEach(([x, y, h00, h10, h01, h11]) => {
+  if (runs) M.moundCells().filter(([x, y]) => !patches.some(q => x + 1 > q.x0 && x < q.x1 && y + 1 > q.y0 && y < q.y1)).forEach(([x, y, h00, h10, h01, h11]) => {
     const base = p.pos.length / 3, z = -0.08, nx = ((h10 - h00) + (h11 - h01)) / 2, ny = ((h01 - h00) + (h11 - h10)) / 2, nm = norm3([-nx, -ny, 1]);
-    [[x, y, h00], [x + 1, y, h10], [x, y + 1, h01], [x + 1, y + 1, h11]].forEach(([vx, vy, h]) => { p.pos.push(vx, z + h, vy); p.nor.push(nm[0], nm[2], nm[1]); p.uv.push(vx / 10, vy / 10); p.col.push(0.84, 0.87, 0.90); });
+    [[x, y, h00], [x + 1, y, h10], [x, y + 1, h01], [x + 1, y + 1, h11]].forEach(([vx, vy, h]) => { p.pos.push(vx, z + h, vy); p.nor.push(nm[0], nm[2], nm[1]); p.uv.push(vx / 10, vy / 10); p.col.push(0.80, 0.83, 0.86); }   /* v6.7: the same snow as the strips round them (no lighter squares) */);
     p.idx.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
   });
 }
@@ -222,7 +224,7 @@ function writeGLB(nodes, file) {
   return fs.statSync(file).size;
 }
 
-const terrain = M.terrainGrid(20), groundRuns = M.groundRuns(g.spaces);
+const terrain = M.terrainGrid(20), GG = M.groundGrid(terrain.cell, terrain.x0, terrain.y0, 1, -0.08), patches = GG.patches, groundRuns = M.groundRuns(g.spaces, 1, patches);   // v6.7: one ground layout shared with the 3D view   // v6.7: the flat strips leave holes for the tunnel patches
 const kb = n => (n / 1024).toFixed(0) + ' KB';
 {
   // mansion: one node per folder (Walls, Floors, Props/HALL ...); each door leaf, vent hatch and switch is its own node at its hinge
@@ -238,7 +240,7 @@ const kb = n => (n / 1024).toFixed(0) + ' KB';
   // sockets (statues, candle lights, fire, steam, the fountain) as empty nodes, so tools reading the GLB find them too
   (g.sockets || []).forEach(s => all.push({ name: s.name, empty: true, origin: s.at, extras: { kind: s.kind, ...(s.maxBounds ? { maxBounds: s.maxBounds } : {}), ...(s.yaw !== undefined ? { yaw: s.yaw } : {}), ...(s.facing !== undefined ? { facing: s.facing } : {}) } }));
   console.log(`out/mansion.glb: ${kb(writeGLB(all, path.join(GAME, 'mansion.glb')))}, ${Object.keys(groups).length} folder nodes, ${nodes.length} hinged parts, ${(g.sockets || []).length} socket nodes`);
-  const valley = new Prims(); addTerrain(valley, terrain, groundRuns);
+  const valley = new Prims(); addTerrain(valley, terrain, groundRuns, GG);
   // v6.7: the forest (8 sectors) and the hill boulders, one node each
   const vg = {}; g.meshes.filter(m => /^Valley\//.test(m.folder)).forEach(m => addMesh((vg[m.folder] = vg[m.folder] || new Prims()), m));
   console.log('out/valley.glb:', kb(writeGLB([{ name: 'valley-mountains', prims: valley }, ...Object.entries(vg).map(([name, prims]) => ({ name, prims }))], path.join(GAME, 'valley.glb'))), `(${Object.keys(vg).length} forest and rock nodes)`);

@@ -465,7 +465,13 @@ walk('path loop -> east gate -> station', [[125, 25], [140, 24], [150, 23.5], [1
     if (!G.meshes.some(m => m.name === `Tunnel${j}_Over`) || !G.meshes.some(m => m.name === `Tunnel${j}_Voussoir7`)) bad.push(`tunnel ${j} has no portal face`);
     if (M.terrainHeight(...at(4)) < z + 10) bad.push(`tunnel ${j}: the hill is low over the mouth`);
     if (Math.abs(M.terrainHeight(...at(-10)) - z) > 0.3) bad.push(`tunnel ${j}: the cutting is not at bed level`);
-    if (G.meshes.filter(m => new RegExp(`^Tunnel${j}_CutWall`).test(m.name)).length < 30) bad.push(`tunnel ${j}: no retaining walls`); });
+    if (G.meshes.filter(m => new RegExp(`^Tunnel${j}_CutWall`).test(m.name)).length < 30) bad.push(`tunnel ${j}: no retaining walls`);
+    // no seams: round the mouth, any sharp step in the ground (over 1.5 m between points 0.5 m apart) lies under the face or a retaining wall
+    const parts = G.meshes.filter(m => new RegExp(`^Tunnel${j}_(Pier|Turret|Over|Spandrel|CutWall)`).test(m.name)).map(m => { const a = (m.yaw || 0) * Math.PI / 180; return { c: m.pos, u: [Math.cos(a), Math.sin(a)], hx: m.size[0] / 2 + 0.6, hy: m.size[1] / 2 + 0.6 }; });
+    const covered = p => parts.some(o => { const d = [p[0] - o.c[0], p[1] - o.c[1]]; return Math.abs(d[0] * o.u[0] + d[1] * o.u[1]) <= o.hx && Math.abs(-d[0] * o.u[1] + d[1] * o.u[0]) <= o.hy; });
+    let seams = 0; for (let x = -60; x <= 60; x += 0.5) for (let y = -60; y <= 60; y += 0.5) { const p = [tp.at[0] + x, tp.at[1] + y], h0 = M.terrainHeight(...p);
+      [[0.5, 0], [0, 0.5]].forEach(([dx, dy]) => { const q = [p[0] + dx, p[1] + dy]; if (Math.abs(M.terrainHeight(...q) - h0) > 1.5 && !covered([(p[0] + q[0]) / 2, (p[1] + q[1]) / 2])) seams++; }); }
+    if (seams) bad.push(`tunnel ${j}: ${seams} bare steps in the ground round the mouth`); });
   // the forest: thousands of trees, each trunk standing on the ground (sunk, never floating), off the estate, the railway and steep slopes
   const trunks = G.meshes.filter(m => /^(Fir|Birch|Snag)_\d+_Trunk$/.test(m.name)), wallL = S.wall.concat([S.wall[0]]);
   const lineD2 = (p, L) => { let m = Infinity; for (let i = 0; i + 1 < L.length; i++) m = Math.min(m, segD(p[0], p[1], L[i], L[i + 1])); return m; };
@@ -487,6 +493,44 @@ walk('path loop -> east gate -> station', [[125, 25], [140, 24], [150, 23.5], [1
   if (!bd || Math.min(...sw) < bd.pos[1] - bd.size[1] / 2 || Math.max(...sw) > bd.pos[1] + bd.size[1] / 2) bad.push('switches hang off the switch board');
   if (bad.length) { failed++; console.log('v6.7: ' + bad.slice(0, 8).join('; ')); }
   else console.log(`v6.7: OK (${G.rugs.length} rugs, ${rs.length} rug slabs ≤ ${(rugTop * 100).toFixed(1)} cm, track turns ≤ ${Math.max(turn(S.railLoop), turn(S.siding)).toFixed(1)}°, 2 tunnel mouths in their hills, ${trunks.length} forest trees on the ground, ${sizes.size} stone sizes, ${S.campfires.length} campfires, electrical shaft ${Math.round(eA)} m²)`);
+}
+// v6.7 ground layers: the 3D view (12.5 m grid, 1.25 m patches) and valley.glb (20 m grid, 1 m patches) draw ONE ground: tunnel patches
+// outside the estate wall and off the station, no snow-mound tile or flat strip under a patch, one surface at every point (no flicker),
+// and the pieces meet at the same height (no steps or outlines)
+{
+  const bad = [], T = M.TERRAIN, gx0 = T.center[0] - T.size / 2, gy0 = T.center[1] - T.size / 2, S = M.SITE, R = S.flat;
+  const inPolyG = (p, P) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+  let worstStep = 0, layered = 0;
+  [[12.5, 1.25, -0.03, '3D view'], [20, 1, -0.08, 'valley.glb']].forEach(([cell, step, flatZ, name]) => {
+    const GG = M.groundGrid(cell, gx0, gy0, step, flatZ), P = GG.patches, runs = M.groundRuns(G.spaces, 1, P), tiles = M.moundCells();
+    P.forEach(q => { for (let x = q.x0; x <= q.x1; x += 2) for (let y = q.y0; y <= q.y1; y += 2) if (inPolyG([x, y], S.wall)) { bad.push(`${name}: a tunnel patch reaches into the grounds`); return; }
+      if (q.y0 < 92 && q.y1 > -20 && q.x0 < 222) bad.push(`${name}: a tunnel patch reaches the station`); });
+    if (tiles.some(([x, y]) => P.some(q => x + 1 > q.x0 && x < q.x1 && y + 1 > q.y0 && y < q.y1))) bad.push(`${name}: snow-mound tiles under a tunnel patch`);
+    const rows = new Map(); runs.forEach(r => { for (let y = Math.floor(r[1]); y < r[3]; y++) { if (!rows.has(y)) rows.set(y, []); rows.get(y).push(r); } });
+    const tileAt = new Set(tiles.map(([x, y]) => x + ',' + y));
+    const tri = (h00, h10, h01, h11, fx, fy) => fx + fy <= 1 ? h00 + (h10 - h00) * fx + (h01 - h00) * fy : h11 + (h01 - h11) * (1 - fx) + (h10 - h11) * (1 - fy);
+    // every surface drawn at a point (coarse cells, the flat strips, mound tiles, patches), with its height
+    const drawn = (x, y) => { const out = [], ci = Math.floor((x - gx0) / cell), cj = Math.floor((y - gy0) / cell);
+      if (!GG.flatSkip(ci, cj) && !GG.inPatchCell(ci, cj)) { const fx = (x - gx0) / cell - ci, fy = (y - gy0) / cell - cj; out.push(tri(GG.coarseZ(ci, cj), GG.coarseZ(ci + 1, cj), GG.coarseZ(ci, cj + 1), GG.coarseZ(ci + 1, cj + 1), fx, fy)); }
+      if (GG.flatSkip(ci, cj) || GG.inPatchCell(ci, cj)) (rows.get(Math.floor(y)) || []).forEach(r => { if (x > r[0] && x < r[2] && y > r[1] && y < r[3]) out.push(flatZ); });   // the strips are trimmed to the flat sheet's own cells
+      if (tileAt.has(Math.floor(x) + ',' + Math.floor(y)) && !P.some(q => x > q.x0 && x < q.x1 && y > q.y0 && y < q.y1)) out.push(flatZ + M.moundHeight(x, y));
+      P.forEach(q => { const a = (x - q.x0) / q.step, b = (y - q.y0) / q.step; if (a > 0 && b > 0 && a < q.nx && b < q.ny) { const ia = Math.floor(a), ib = Math.floor(b), W = q.nx + 1, H = (u, v) => q.h[v * W + u]; out.push(tri(H(ia, ib), H(ia + 1, ib), H(ia, ib + 1), H(ia + 1, ib + 1), a - ia, b - ib)); } });
+      return out; };
+    // one surface everywhere round the station side, the tunnels and the flat sheet's edges (0 only over the basement)
+    const pts = []; for (let x = 120.3; x < 300; x += 1.1) for (let y = -150.3; y < 230; y += 1.1) pts.push([x, y]);
+    [[R.x0, R.y0, R.x1, R.y0], [R.x0, R.y1, R.x1, R.y1], [R.x0, R.y0, R.x0, R.y1], [R.x1, R.y0, R.x1, R.y1]].forEach(([a, b, c, d]) => { for (let k = 0; k <= 1; k += 0.004) [-3.3, 3.3].forEach(o => pts.push([a + (c - a) * k + (b === d ? 0 : o), b + (d - b) * k + (b === d ? o : 0)])); });
+    pts.forEach(p => { const s = drawn(...p); if (s.length > 1) layered++; });
+    // the pieces meet: along each patch border (every 0.5 m), the patch and what lies outside it are at the same height
+    P.forEach(q => { const W = q.nx + 1; for (let s2 = 0; s2 <= 1.0001; s2 += 0.5 / (q.x1 - q.x0)) [[q.x0 + (q.x1 - q.x0) * s2, q.y0, 0, -0.02], [q.x0 + (q.x1 - q.x0) * s2, q.y1, 0, 0.02]].forEach(([x, y, dx, dy]) => {
+      const a = Math.min(q.nx - 1e-6, (x - q.x0) / q.step), ia = Math.floor(a), b = y === q.y0 ? 0 : q.ny, zP = q.h[b * W + ia] + (q.h[b * W + Math.min(q.nx, ia + 1)] - q.h[b * W + ia]) * (a - ia), o = drawn(x, y + dy);
+      if (o.length) worstStep = Math.max(worstStep, Math.abs(o[0] - zP)); });
+      for (let s2 = 0; s2 <= 1.0001; s2 += 0.5 / (q.y1 - q.y0)) [[q.x0, q.y0 + (q.y1 - q.y0) * s2, -0.02], [q.x1, q.y0 + (q.y1 - q.y0) * s2, 0.02]].forEach(([x, y, dx]) => {
+      const b = Math.min(q.ny - 1e-6, (y - q.y0) / q.step), ib = Math.floor(b), a = x === q.x0 ? 0 : q.nx, zP = q.h[ib * W + a] + (q.h[Math.min(q.ny, ib + 1) * W + a] - q.h[ib * W + a]) * (b - ib), o = drawn(x + dx, y);
+      if (o.length) worstStep = Math.max(worstStep, Math.abs(o[0] - zP)); }); });
+  });
+  if (layered) bad.push(`${layered} points with two ground surfaces drawn on each other (flicker)`); if (worstStep > 0.08) bad.push(`ground pieces meet with a ${worstStep.toFixed(2)} m step`);
+  if (bad.length) { failed++; console.log('v6.7 ground layers: ' + [...new Set(bad)].slice(0, 6).join('; ')); }
+  else console.log(`v6.7 ground layers: OK (both grids: tunnel patches clear of the grounds and the station, one surface at every point, pieces meet within ${(worstStep * 100).toFixed(1)} cm)`);
 }
 // v6.6 station (the user's pick from the station proposal): two platforms clear of the tracks, a footbridge high over the rails with
 // stairs inside the rule, a siding that keeps off the platforms and ramps, nothing at platform height off a platform, all the buildings
