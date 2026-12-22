@@ -122,6 +122,8 @@ Builds the final mansion map (`map/README.md`, steps under "Building it in Unrea
 - [x] **8.1h** Mansion v6.4 (2026-12-22): Gothic walls, Second Empire windows. In Unreal: granite on `facade`, limestone on `dressing`.
 - [x] **8.1i** Mansion v6.5 (2026-12-22): statue sockets, rounded gardens, irregular graveyard, 5 m paths, candles, snow mounds.
 - [x] **8.1j** Mansion v6.6 (2026-12-22): the station rebuilt (two platforms, footbridge, booking hall with clock tower, signal box, water tower, goods shed).
+- [x] **8.1k** Mansion v6.7 (2026-12-22): walkable station and its rooms, smooth curves, tunnel portals, rugs, forest, stones, campfires, L-shaped electrical shaft.
+- [ ] **8.15** Forest foliage: place the `layout.json` `foliage.forest` and `foliage.boulders` spots as instanced foliage with free pine, birch and rock meshes (distance culling, LODs), and hide the `valley.glb` forest placeholders.
 - [ ] **8.14** `BP_ArtSocket`: on each `StatueSocket`, place a Fab statue (pivot at its bottom centre), scale it to fit `MaxBounds`, face it, and hide the `SwapPlaceholder`.
 - [ ] **8.13** Audio and air: a reverb volume in the Grand Hall and thin fog in the basement (check the cost on the M4 Air). Read: GD §3.
 - [ ] **8.12** Fire lamps and beacons: one Point Light per `layout.json` light with `kind: "fire"` (flicker) or `"beacon"` (pulse), no shadows; grass and pines as foliage from `layout.json` → `foliage`. Check the cost on the M4 Air. Read: GD §16, §18.

@@ -98,7 +98,7 @@ The living design doc. Each section stands alone, so a task can point to one sec
 | Comms room | Upper | Call the chopper here; radio wall in the bay, desk with transceivers, antenna rack, chart table | Yes |
 | Lounge | Upper | Chesterfields, fireplace, tall bookshelves with a ladder, armchairs, a piano, a chess table in the bay, lamps (above the Kitchen) | No |
 | Garage | Basement | P1-style hypercar (no brand) and a second car, tyre rack, tool carts, boxes; two exits; half-closed shutter | Yes |
-| Electrical shaft | Basement | One light switch per room (17), breakers, cable trays | Yes |
+| Electrical shaft | Basement | An L (v6.7). One light switch per room (17) on the west wall; breakers and a transformer on the north wall; cable trays | Yes |
 | Nuclear reactor hall | Basement | Reactor core (final mission), workbench, tool chest, drums, hard hats | No |
 | Boiler room | Basement | Tanks, furnace, drums | No |
 | Brewery | Basement | Copper kettles, mash tun, fermenting vats, bottling bench, sacks, shelves of bottles | No |
@@ -401,6 +401,7 @@ Every feature comes with a test script. Tests run before each merge and must pas
 | Roof garden and grounds (v6.2–v6.3) | The roof garden is complete (gazebos, pool, pergolas, orangery with 2 doorways, belvederes, cupolas, urns) and nothing in it floats; the boundary railings reach 3.9 m everywhere with gilded tips, urn piers and a yew hedge; the main gate has its overthrow and two iron gates; the parterres and the maze are in place, pine-free, with props in the maze |
 | Façade (v6.4) | Granite skin 0.5 m and never inside a room; wide, deep windows; buttresses, pinnacles, niche statues; a parapet on every cornice; no "+" crosses; no beige wall outside; west and east walls mirror |
 | Grounds and sockets (v6.5) | Statue sockets with sizes; graveyard and maze without sharp corners; path widths 5 m / 3 m; 60+ candles, none on stairs; mounds ≤ 0.6 m and about 12°, flat on paths and under outside parts; one GLB node per socket |
+| v6.7 | Station walks (ramp, jump, footbridge, every station room); rugs ≥ 85% (60% beside stairs), never on stairs or wells; track turns ≤ 5°; hills over both tunnel mouths, cutting at bed level; forest trunks on the ground, off the wall and railway; 5 stone sizes, none on a path; 8 campfires; the shaft is an L with all switches on the board |
 | Station (v6.6) | Platforms clear of the tracks; footbridge 4.7 m over the rails, steps 0.196 m and under 31°; siding clear of platforms and ramps; buildings off ramps and track beds; nothing at platform height off a platform |
 | Sightlines | No clear line between the tested room pairs |
 | Export | Every GLB primitive has UVs; doors, vents and switches are their own nodes at the hinge; the valley is in its own file; layout.json lists doorways and morphable props |
@@ -470,6 +471,7 @@ Every feature comes with a test script. Tests run before each merge and must pas
 - Every **[tune]** number, after playtests.
 
 ## Change log
+- 2026-12-22: Mansion v6.7: walkable station (decks, booking hall rooms), smooth track curves, new tunnel portals in their hills, wall-to-wall rugs, a forest on the hills, stones of all sizes, 7 more campfires, the electrical shaft made an L. New v6.7 checks in walk.js.
 - 2026-12-22: Mansion v6.6: the station rebuilt from the station proposal (booking hall with clock tower, concourse and canopy, two platforms, footbridge, signal box, water tower, coal stage, goods siding and shed, wagons, 13 gas lamps). New station checks in walk.js.
 - 2026-12-22: Mansion v6.5: statue sockets (73, swappable placeholders); rounded parterres and maze, an irregular graveyard; 5 m loop and near-house paths; 61 candle spots; snow mounds up to 0.6 m; stair side boards off the walls. The pasted notes on the cinema screen and snow were already fine. New checks in walk.js and export.js.
 - 2026-12-22: Mansion v6.4: Gothic Revival walls with Second Empire windows (0.5 m granite skin, buttresses, niches, parapet; wider, deeper windows); no old beige wall left outside; west and east walls mirror. Fixed: façade parts under 0.2 m were never built. New checks in walk.js.

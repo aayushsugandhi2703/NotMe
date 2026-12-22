@@ -50,6 +50,7 @@ function earClip(poly) { // returns triangles as index triples (polygon may be c
   const area = pts.reduce((s, p, i) => s + (p[0] * pts[(i + 1) % pts.length][1] - pts[(i + 1) % pts.length][0] * p[1]), 0);
   if (area < 0) idx.reverse();
   const crossz = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  const same = (p, q) => Math.abs(p[0] - q[0]) < 1e-9 && Math.abs(p[1] - q[1]) < 1e-9;
   const inside = (p, a, b, c) => crossz(a, b, p) >= -1e-9 && crossz(b, c, p) >= -1e-9 && crossz(c, a, p) >= -1e-9;
   let guard = 0;
   while (idx.length > 3 && guard++ < 10000) {
@@ -58,7 +59,7 @@ function earClip(poly) { // returns triangles as index triples (polygon may be c
       const ia = idx[(i + idx.length - 1) % idx.length], ib = idx[i], ic = idx[(i + 1) % idx.length];
       const a = pts[ia], b = pts[ib], c = pts[ic];
       if (crossz(a, b, c) <= 1e-9) continue;
-      if (idx.some(j => j !== ia && j !== ib && j !== ic && inside(pts[j], a, b, c))) continue;
+      if (idx.some(j => j !== ia && j !== ib && j !== ic && !same(pts[j], a) && !same(pts[j], b) && !same(pts[j], c) && inside(pts[j], a, b, c))) continue;   // v6.7: a keyholed outline repeats its cut's two ends
       out.push([ia, ib, ic]); idx.splice(i, 1); cut = true; break;
     }
     if (!cut) idx.splice(0, 1); // degenerate vertex
@@ -68,8 +69,23 @@ function earClip(poly) { // returns triangles as index triples (polygon may be c
 }
 
 // a slab: polygon top and bottom (as strips when it has holes, so the holes stay open), and side walls round the outline and holes
+// v6.7: an exact fill of rings (outline and holes, even-odd) as trapezoids between the rings' vertex heights: no stray triangles
+function trapezoids(rings) {
+  const edges = []; rings.forEach(r => r.forEach((p, i) => { const q = r[(i + 1) % r.length]; if (p[1] !== q[1]) edges.push(p[1] < q[1] ? [p, q] : [q, p]); }));
+  const ys = [...new Set(rings.flat().map(p => p[1]))].sort((a, b) => a - b), out = [];
+  for (let k = 0; k + 1 < ys.length; k++) { const y0 = ys[k], y1 = ys[k + 1], ym = (y0 + y1) / 2;
+    const xs = edges.filter(([a, b]) => a[1] <= ym && b[1] > ym).map(([a, b]) => { const at = y => a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]); return [at(ym), at(y0), at(y1)]; }).sort((u, v) => u[0] - v[0]);
+    for (let i = 0; i + 1 < xs.length; i += 2) out.push([[xs[i][1], y0], [xs[i + 1][1], y0], [xs[i + 1][2], y1], [xs[i][2], y1]]); }
+  return out;
+}
 function addSlab(P, s) {
   const caps = (A, B, Cc) => { P.tri(s.mat, [A[0], A[1], s.z1], [B[0], B[1], s.z1], [Cc[0], Cc[1], s.z1]); P.tri(s.mat, [A[0], A[1], s.z0], [Cc[0], Cc[1], s.z0], [B[0], B[1], s.z0]); };
+  if (s.outer) {   // a rug band: its exact outline and holes
+    const rings = [s.outer].concat(s.inner || []);
+    trapezoids(rings).forEach(([a, b, c, d]) => { const ar = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]); if (Math.abs(ar) > 1e-9) caps(a, b, c); const ar2 = (c[0] - a[0]) * (d[1] - a[1]) - (c[1] - a[1]) * (d[0] - a[0]); if (Math.abs(ar2) > 1e-9) caps(a, c, d); });
+    rings.forEach(ring => ring.forEach((p, i) => { const q = ring[(i + 1) % ring.length]; P.quad(s.mat, [p[0], p[1], s.z0], [q[0], q[1], s.z0], [q[0], q[1], s.z1], [p[0], p[1], s.z1]); }));
+    return;
+  }
   if (s.holes && s.holes.length && s.strips) s.strips.forEach(([x0, y0, x1, y1]) => { caps([x0, y0], [x1, y0], [x1, y1]); caps([x0, y0], [x1, y1], [x0, y1]); });
   else earClip(s.poly).forEach(([a, b, c]) => caps(s.poly[a], s.poly[b], s.poly[c]));
   [s.poly].concat(s.holes || []).forEach(ring => ring.forEach((p, i) => {
@@ -96,14 +112,13 @@ function addMesh(P, m) {
     const top = m.shape === 'cone' ? 0 : 0.5;
     for (let k = 0; k < N; k++) {
       const a0 = ring(0.5, -0.5, k), a1 = ring(0.5, -0.5, k + 1), b0 = ring(top, 0.5, k), b1 = ring(top, 0.5, k + 1);
-      P.quad(m.mat, a0, a1, b1, b0);
-      P.tri(m.mat, W(0, 0, -sz / 2), a1, a0);
-      if (top) P.tri(m.mat, W(0, 0, sz / 2), b0, b1);
+      if (top) P.quad(m.mat, a0, a1, b1, b0); else P.tri(m.mat, a0, a1, b0);   // a cone's side is a fan (v6.7: no zero-area triangles)
+      if (m.caps !== false) { P.tri(m.mat, W(0, 0, -sz / 2), a1, a0); if (top) P.tri(m.mat, W(0, 0, sz / 2), b0, b1); }   // v6.7: trees and logs in the ground skip their caps
     }
     return;
   }
   // sphere (low poly)
-  const LAT = Math.max(sx, sy) < 0.6 ? 4 : 8;
+  const LAT = m.lat || (Math.max(sx, sy) < 0.6 ? 4 : 8);   // v6.7: rocks ask for few rings
   const sp = (i, k) => { const th = Math.PI * i / LAT, ph = 2 * Math.PI * k / N; return W(Math.sin(th) * Math.cos(ph) * sx / 2, Math.sin(th) * Math.sin(ph) * sy / 2, Math.cos(th) * sz / 2); };
   for (let i = 0; i < LAT; i++) for (let k = 0; k < N; k++) P.quad(m.mat, sp(i, k), sp(i + 1, k), sp(i + 1, k + 1), sp(i, k + 1));
 }
@@ -123,12 +138,17 @@ function addTerrain(P, t, runs) {
     const ice = M.iceAt(x, y, z), steep = 1 - nm[2], c = ice > 0.45 ? [0.93, 0.95, 0.97] : z > 40 || steep > 0.15 ? [0.42, 0.39, 0.36] : [0.80, 0.83, 0.86];
     p.col.push(...c);
   }
-  const cut = [Infinity, Infinity, -Infinity, -Infinity];
+  const cut = [Infinity, Infinity, -Infinity, -Infinity], patches = M.terrainPatches(t.cell, t.x0, t.y0, 1);   // v6.7: fine ground round the tunnel mouths
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    if (patches.some(q => i >= q.i0 && i < q.i1 && j >= q.j0 && j < q.j1)) continue;
     if (runs && inFlat(i, j)) { const x = t.x0 + i * t.cell, y = t.y0 + j * t.cell; cut[0] = Math.min(cut[0], x); cut[1] = Math.min(cut[1], y); cut[2] = Math.max(cut[2], x + t.cell); cut[3] = Math.max(cut[3], y + t.cell); continue; }
     const a = j * W + i, b = a + 1, c = a + W, d = c + 1;
     p.idx.push(a, b, c, b, d, c);
   }
+  patches.forEach(q => { const Wq = q.nx + 1, base = p.pos.length / 3, hq = (a, b) => q.h[Math.min(q.ny, Math.max(0, b)) * Wq + Math.min(q.nx, Math.max(0, a))];
+    for (let b = 0; b <= q.ny; b++) for (let a = 0; a <= q.nx; a++) { const x = q.x0 + a * q.step, y = q.y0 + b * q.step, z = hq(a, b), nm = norm3([-(hq(a + 1, b) - hq(a - 1, b)), -(hq(a, b + 1) - hq(a, b - 1)), 4 * q.step]);
+      p.pos.push(x, z, y); p.nor.push(nm[0], nm[2], nm[1]); p.uv.push(x / 10, y / 10); p.col.push(...(1 - nm[2] > 0.15 ? [0.42, 0.39, 0.36] : [0.80, 0.83, 0.86])); }
+    for (let b = 0; b < q.ny; b++) for (let a = 0; a < q.nx; a++) { const k = base + b * Wq + a; p.idx.push(k, k + 1, k + Wq, k + 1, k + Wq + 1, k + Wq); } });
   // the flat ground over the cut cells, as strips with holes over the basement
   if (runs) runs.forEach(([x0, y0, x1, y1]) => {
     const ax = Math.max(x0, cut[0]), bx = Math.min(x1, cut[2]);
@@ -208,8 +228,9 @@ const kb = n => (n / 1024).toFixed(0) + ' KB';
   // mansion: one node per folder (Walls, Floors, Props/HALL ...); each door leaf, vent hatch and switch is its own node at its hinge
   const groups = {}, nodes = [];
   const group = name => groups[name] || (groups[name] = { name, prims: new Prims() });
-  g.slabs.forEach(s => addSlab(group(s.part === 'Floor' ? 'Floors' : s.ceiling ? 'Ceilings' : 'Slabs').prims, s));
+  g.slabs.forEach(s => addSlab(group(s.id === 'RUG' ? 'Props/Rugs' : s.part === 'Floor' ? 'Floors' : s.ceiling ? 'Ceilings' : 'Slabs').prims, s));
   g.meshes.forEach(m => {
+    if (/^Valley\//.test(m.folder)) return;   // v6.7: the forest and hill boulders go to valley.glb
     if (m.movable && m.hinge) { const P = new Prims(m.hinge); addMesh(P, m); nodes.push({ name: m.name, prims: P, origin: m.hinge, extras: { movable: m.movable, swing: m.swing || 0 } }); return; }
     addMesh(group(m.folder).prims, m);
   });
@@ -218,7 +239,9 @@ const kb = n => (n / 1024).toFixed(0) + ' KB';
   (g.sockets || []).forEach(s => all.push({ name: s.name, empty: true, origin: s.at, extras: { kind: s.kind, ...(s.maxBounds ? { maxBounds: s.maxBounds } : {}), ...(s.yaw !== undefined ? { yaw: s.yaw } : {}), ...(s.facing !== undefined ? { facing: s.facing } : {}) } }));
   console.log(`out/mansion.glb: ${kb(writeGLB(all, path.join(GAME, 'mansion.glb')))}, ${Object.keys(groups).length} folder nodes, ${nodes.length} hinged parts, ${(g.sockets || []).length} socket nodes`);
   const valley = new Prims(); addTerrain(valley, terrain, groundRuns);
-  console.log('out/valley.glb:', kb(writeGLB([{ name: 'valley-mountains', prims: valley }], path.join(GAME, 'valley.glb'))));
+  // v6.7: the forest (8 sectors) and the hill boulders, one node each
+  const vg = {}; g.meshes.filter(m => /^Valley\//.test(m.folder)).forEach(m => addMesh((vg[m.folder] = vg[m.folder] || new Prims()), m));
+  console.log('out/valley.glb:', kb(writeGLB([{ name: 'valley-mountains', prims: valley }, ...Object.entries(vg).map(([name, prims]) => ({ name, prims }))], path.join(GAME, 'valley.glb'))), `(${Object.keys(vg).length} forest and rock nodes)`);
   const old = path.join(GAME, 'mansion-layout.glb'); if (fs.existsSync(old)) fs.unlinkSync(old);   // replaced by the two files above
 }
 
@@ -227,7 +250,7 @@ const kb = n => (n / 1024).toFixed(0) + ' KB';
 {
   const tris = [], P = { tri: (mat, a, b, c) => tris.push([a, b, c]), quad(mat, a, b, c, d) { this.tri(mat, a, b, c); this.tri(mat, a, c, d); } };
   g.slabs.forEach(s => addSlab(P, s));
-  g.meshes.forEach(m => addMesh(P, m));
+  g.meshes.forEach(m => { if (!/^Valley\//.test(m.folder)) addMesh(P, m); });   // v6.7: the forest stays out of the STL (keeps it small)
   const writeSTL = (file, list, title) => {
     // STL is z-up; flip y so north points to +Y, and swap two corners to keep the winding right after the flip
     const buf = Buffer.alloc(84 + list.length * 50);
@@ -377,7 +400,7 @@ const kb = n => (n / 1024).toFixed(0) + ' KB';
       // Quick Look draws an SVG exactly only on a square canvas: draw the plan on a square and crop it back out of the middle
       const doc = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x - (S - vw) / 2} ${y - pad - (S - vh) / 2} ${S} ${S}" width="${N}" height="${N}" class="${cls}"><style>${vars}${css}svg{width:${N}px;height:${N}px;max-height:none}</style>`
         + `<rect x="${x - (S - vw) / 2}" y="${y - pad - (S - vh) / 2}" width="${S}" height="${S}" fill="${V.bg || '#f3ece1'}"/>${roomFill(svg)}`
-        + `<text x="${x + w * 0.012}" y="${y - pad * 0.3}" style="text-anchor:start;font-weight:700;font-size:${(pad * 0.55).toFixed(2)}px;fill:#1d1216;stroke:none">NotMe mansion v6.6: ${title}</text></svg>`;
+        + `<text x="${x + w * 0.012}" y="${y - pad * 0.3}" style="text-anchor:start;font-weight:700;font-size:${(pad * 0.55).toFixed(2)}px;fill:#1d1216;stroke:none">NotMe mansion v6.7: ${title}</text></svg>`;
       const svgFile = path.join(tmp, `plan-${v}.svg`), png = path.join(GAME, `plan-${v}.png`), out = svgFile + '.png';
       fs.writeFileSync(svgFile, doc);
       spawnSync('qlmanage', ['-t', '-s', String(N), '-o', tmp, svgFile], { stdio: 'ignore', timeout: 60000 });

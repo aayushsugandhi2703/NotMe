@@ -315,7 +315,8 @@ walk('path loop -> east gate -> station', [[125, 25], [140, 24], [150, 23.5], [1
   const B = G.railBed; let mg = 0; for (let k = 1; k < B.z.length; k++) mg = Math.max(mg, Math.abs(B.z[k] - B.z[k - 1]) / B.step);
   if (mg > 0.02 + 1e-6) bad.push(`track grade ${(mg * 100).toFixed(1)}% (max 2%)`);
   const J = G.railJoints.filter(j => j.tag === ''); for (let i = 0; i + 1 < J.length; i++) if (Math.abs(J[i].z1 - J[i + 1].z0) > 0.02) { bad.push(`track pieces ${i} and ${i + 1} step ${(J[i + 1].z0 - J[i].z1).toFixed(2)} m`); break; }
-  let poke = 0; for (let d = 0; d < B.total; d += 1) { const p = B.at(d).p; if (M.terrainHeight(p[0], p[1]) > B.zAt(d) + 0.05) poke++; }
+  const inTunnel = p => M.tunnelPortals().some(tp => -((p[0] - tp.at[0]) * tp.u[0] + (p[1] - tp.at[1]) * tp.u[1]) > 0);   // v6.7: past a portal the hill covers the track (the tunnel)
+  let poke = 0; for (let d = 0; d < B.total; d += 1) { const p = B.at(d).p; if (!inTunnel(p) && M.terrainHeight(p[0], p[1]) > B.zAt(d) + 0.05) poke++; }
   if (poke) bad.push(`the ground pokes through the track bed at ${poke} points`);
   // 8. sloped rooms: the stepped floor covers the whole room (above its lowest floor), corners and the bay included, so nothing shows a hole
   G.spaces.filter(sp => sp.slope).forEach(sp => {
@@ -420,6 +421,73 @@ walk('path loop -> east gate -> station', [[125, 25], [140, 24], [150, 23.5], [1
   else console.log(`v6.5: OK (${socks.length} statue sockets, placeholders swappable; rounded maze, parterres and an irregular graveyard; 5 m loop and paths by the house; ${spots.length} candle spots; mounds up to ${mx.toFixed(2)} m, slopes up to ${ms.toFixed(1)} deg, flat on paths; stair side boards off the walls)`);
 }
 
+// v6.7 walkable station: up a ramp, a jump onto platform 1, over the footbridge to platform 2, into the station building and all its rooms
+{
+  const D = id => G.decks.find(d => d.id === id), r1 = D('PlatformRamp1'), sw = D('FootbridgeStairW'), se = D('FootbridgeStairE');
+  if (!r1 || !sw || !se) { failed++; console.log('v6.7 station: the walkable decks are missing'); }
+  else {
+    walk('yard -> platform 1 south ramp (1 in 8) -> platform 1', [[r1.slope.to[0], r1.slope.to[1] + 3, 0], r1.slope.to, r1.slope.from, [r1.slope.from[0], r1.slope.from[1] - 5]]);
+    walk('platform 1 -> footbridge stairs -> deck (5.6 m) -> stairs -> platform 2', [[sw.slope.to[0], sw.slope.to[1] + 1.5, 0.9], sw.slope.to, sw.slope.from, [sw.slope.from[0], 40], [se.slope.from[0], 40], se.slope.from, se.slope.to, [se.slope.to[0], se.slope.to[1] + Math.sign(se.slope.to[1] - se.slope.from[1]) * 1.5]]);
+    walk('forecourt -> steps -> booking hall -> concourse', [[160.5, 25, 0], [161, 25], [163.2, 25], [165, 25], [170, 25], [173, 25], [176, 25]]);
+    walk('booking hall -> booking office', [[170, 25, 0.92], [165.2, 24.5], [165.2, 21.5], [167, 20]]);
+    walk('booking hall -> general waiting room -> stationmaster -> the bay', [[170, 25, 0.92], [171.8, 26.5], [171.8, 28.8], [166, 29.0], [166, 32.0], [166, 34.0], [164.2, 34.4], [162.7, 34.4]]);
+    walk('concourse -> first-class waiting room', [[176, 15.7, 0.9], [173, 15.7], [170, 14.0]]);
+    walk('general waiting room -> concourse door -> platform 1', [[170, 31.2, 0.92], [173.0, 31.2], [176, 31.2], [179, 31.2]]);
+    // a jump (0.9 m, the 3D view's jump) lands on platform 1 from the yard behind it; without one the edge blocks
+    const PL = M.SITE.platform.line, i = PL.findIndex(p => p[1] > 52), a = PL[i - 1], b = PL[i], u = [(b[0] - a[0]) / Math.hypot(b[0] - a[0], b[1] - a[1]), (b[1] - a[1]) / Math.hypot(b[0] - a[0], b[1] - a[1])], n = [-u[1], u[0]];
+    const out = [a[0] + n[0] * 3.1, a[1] + n[1] * 3.1], inn = [a[0] + n[0] * 2.3, a[1] + n[1] * 2.3], sOut = G.spaceAt(out, 0), sIn = G.spaceAt(inn, 0.9);
+    if (!sOut || sOut.id !== 'OUT' || !blocked(inn[0], inn[1], 0) || blocked(inn[0], inn[1], 0.9) || !sIn || sIn.id !== 'Platform') { failed++; console.log(`v6.7 station: the jump onto platform 1 fails (behind: ${sOut && sOut.id}, landing: ${sIn && sIn.id})`); }
+    else console.log('v6.7 station: OK (a 0.9 m jump lands on platform 1 from the yard; walking into the edge is blocked)');
+  }
+}
+// v6.7: rugs, smooth curves, tunnel mouths, the forest, stones, campfires, the electrical shaft
+{
+  const bad = [], S = M.SITE, inP = (p, P) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+  const turn = L => { let m = 0; for (let i = 1; i + 1 < L.length; i++) { const u = [L[i][0] - L[i - 1][0], L[i][1] - L[i - 1][1]], v = [L[i + 1][0] - L[i][0], L[i + 1][1] - L[i][1]]; m = Math.max(m, Math.acos(Math.max(-1, Math.min(1, (u[0] * v[0] + u[1] * v[1]) / Math.hypot(...u) / Math.hypot(...v)))) * 180 / Math.PI); } return m; };
+  // rugs: 16 rooms; about 90% of each floor where nothing is in the way, never on a stair, at most 4 cm high, under the door leaves
+  const stairsP = G.spaces.filter(s => s.kind === 'stairs');
+  if (G.rugs.length < 16) bad.push(`only ${G.rugs.length} rugs`);
+  G.rugs.forEach(r => { const s = G.byId[r.id], hasStair = stairsP.some(st => st.levels.includes(r.level) && st.poly.some(p => inP(p, s.poly))) || (s.holes || []).length || s.slope;
+    if (r.cover < (hasStair ? 0.6 : 0.85)) bad.push(`the ${s.name} rug covers only ${Math.round(r.cover * 100)}%`); });
+  const rs = G.slabs.filter(s => s.id === 'RUG'), rugTop = Math.max(...rs.map(s => s.z1 - G.rugs.find(r => r.id === s.rug).floor));
+  // a rug piece never fills the stair wells or the void over the hall: joined to its holes the right way round, it is never larger than its rug
+  const sArea = P => Math.abs(P.reduce((s, p, i) => s + p[0] * P[(i + 1) % P.length][1] - P[(i + 1) % P.length][0] * p[1], 0) / 2), rugArea = id => rs.filter(s => s.rug === id && /_Backing\d+$/.test(s.part)).reduce((a, s) => a + sArea(s.poly), 0);
+  const filled = rs.filter(s => sArea(s.poly) > rugArea(s.rug) + 0.5); if (filled.length) bad.push(`${filled.length} rug pieces fill their holes, e.g. ${filled[0].part}`);
+  const triArea = P => { let a = 0; for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length]; a += p[0] * q[1] - q[0] * p[1]; } return a / 2; };
+  ['HALL', 'UH', 'BC'].forEach(id => { const s = G.byId[id]; (s.holes || []).forEach(h => { const c = [h.reduce((a, p) => a + p[0], 0) / h.length, h.reduce((a, p) => a + p[1], 0) / h.length]; if (inP(c, h) && rs.some(r => r.rug === id && inP(c, r.poly))) bad.push(`a rug covers the open well in ${s.name}`); }); });
+  if (rugTop > 0.035) bad.push(`rugs ${rugTop.toFixed(3)} m high`); if (rs.some(s => s.holes && s.holes.length)) bad.push('a rug slab still has holes');
+  if (rs.some(s => s.poly.some(p => stairsP.some(st => st.levels.includes(G.rugs.find(r => r.id === s.rug).level) && inP(p, st.poly))))) bad.push('a rug runs onto a stair');
+  const leaves = G.meshes.filter(m => /^DoorLeaf_/.test(m.name)); if (leaves.some(m => m.pos[2] - m.size[2] / 2 - m.hinge[2] < 0.035)) bad.push('a door leaf would drag on a rug');
+  // smooth track: the passing loop and the goods siding turn at most 5° per piece
+  if (turn(S.railLoop) > 5 || turn(S.siding) > 5) bad.push(`track kinks: loop ${turn(S.railLoop).toFixed(1)}°, siding ${turn(S.siding).toFixed(1)}°`);
+  // tunnel mouths: a portal face, the hill 10 m+ over the track just inside, the bed level in the cutting, retaining walls each side
+  M.tunnelPortals().forEach((tp, j) => { const z = M.railBed().portalZ[j], at = s => [tp.at[0] - tp.u[0] * s, tp.at[1] - tp.u[1] * s];
+    if (!G.meshes.some(m => m.name === `Tunnel${j}_Over`) || !G.meshes.some(m => m.name === `Tunnel${j}_Voussoir7`)) bad.push(`tunnel ${j} has no portal face`);
+    if (M.terrainHeight(...at(4)) < z + 10) bad.push(`tunnel ${j}: the hill is low over the mouth`);
+    if (Math.abs(M.terrainHeight(...at(-10)) - z) > 0.3) bad.push(`tunnel ${j}: the cutting is not at bed level`);
+    if (G.meshes.filter(m => new RegExp(`^Tunnel${j}_CutWall`).test(m.name)).length < 30) bad.push(`tunnel ${j}: no retaining walls`); });
+  // the forest: thousands of trees, each trunk standing on the ground (sunk, never floating), off the estate, the railway and steep slopes
+  const trunks = G.meshes.filter(m => /^(Fir|Birch|Snag)_\d+_Trunk$/.test(m.name)), wallL = S.wall.concat([S.wall[0]]);
+  const lineD2 = (p, L) => { let m = Infinity; for (let i = 0; i + 1 < L.length; i++) m = Math.min(m, segD(p[0], p[1], L[i], L[i + 1])); return m; };
+  if (trunks.length < 4000) bad.push(`only ${trunks.length} forest trees`);
+  const floaty = trunks.filter(m => { const z0 = m.pos[2] - m.size[2] / 2, g = M.terrainHeight(m.pos[0], m.pos[1]); return z0 > g - 0.05 || z0 < g - 1.5; });
+  if (floaty.length) bad.push(`${floaty.length} forest trees off the ground, e.g. ${floaty[0].name}`);
+  if (S.forest.some(t2 => inP(t2.at, S.wall) || lineD2(t2.at, wallL) < 13.9 || lineD2(t2.at, S.railway) < 15.9)) bad.push('a forest tree too near the wall or the railway');
+  if (G.meshes.some(m => /^Valley\//.test(m.folder) && !/^Valley\/(Forest\d|Rocks|Camps)$/.test(m.folder))) bad.push('a stray Valley folder');
+  // stones: all five sizes; in the grounds none reaches a path
+  const sizes = new Set(S.stones.concat(S.boulders).flatMap(g => g.rocks.map(r => r.cls))); if (sizes.size < 5) bad.push(`stone sizes: ${[...sizes].join(', ')}`);
+  const paths = S.paths.concat([S.loopLine]), onPath = S.stones.flatMap(g => g.rocks).filter(r => paths.some(pl => lineD2(r.q, pl) - S.widthOf(pl) / 2 < r.d * 0.65));
+  if (onPath.length) bad.push(`${onPath.length} stones on a path`);
+  // campfires: 8 in all (4 new in the grounds, 3 forest camps), each with a ring of 10 stones and a fire
+  const rings = S.campfires.map((c, k) => G.meshes.filter(m => new RegExp(`^${k ? 'Campfire' + k : 'Campfire'}_RingStone`).test(m.name)).length);
+  if (S.campfires.length !== 8 || rings.some(n => n !== 10)) bad.push(`campfires: ${S.campfires.length}, ring stones ${rings.join('/')}`);
+  // the electrical shaft: an L, longer than before; the switch board runs past every switch
+  const E = G.byId.ELEC, eA = Math.abs(E.poly.reduce((s, p, i) => s + p[0] * E.poly[(i + 1) % E.poly.length][1] - E.poly[(i + 1) % E.poly.length][0] * p[1], 0) / 2), sw = G.switches.map(s => s.at[1]), bd = G.meshes.find(m => m.name === 'Elec_SwitchBoard');
+  if (E.poly.length !== 6 || eA < 120) bad.push(`the electrical shaft is not the L (${eA} m²)`);
+  if (!bd || Math.min(...sw) < bd.pos[1] - bd.size[1] / 2 || Math.max(...sw) > bd.pos[1] + bd.size[1] / 2) bad.push('switches hang off the switch board');
+  if (bad.length) { failed++; console.log('v6.7: ' + bad.slice(0, 8).join('; ')); }
+  else console.log(`v6.7: OK (${G.rugs.length} rugs, ${rs.length} rug slabs ≤ ${(rugTop * 100).toFixed(1)} cm, track turns ≤ ${Math.max(turn(S.railLoop), turn(S.siding)).toFixed(1)}°, 2 tunnel mouths in their hills, ${trunks.length} forest trees on the ground, ${sizes.size} stone sizes, ${S.campfires.length} campfires, electrical shaft ${Math.round(eA)} m²)`);
+}
 // v6.6 station (the user's pick from the station proposal): two platforms clear of the tracks, a footbridge high over the rails with
 // stairs inside the rule, a siding that keeps off the platforms and ramps, nothing at platform height off a platform, all the buildings
 {
@@ -427,25 +495,29 @@ walk('path loop -> east gate -> station', [[125, 25], [140, 24], [150, 23.5], [1
   const obb = m => { const a = (m.yaw || 0) * Math.PI / 180, u = [Math.cos(a), Math.sin(a)], v = [-u[1], u[0]], hx = m.size[0] / 2 * (m.pitch ? Math.cos(m.pitch * Math.PI / 180) : 1), hy = m.size[1] / 2; return { c: [m.pos[0], m.pos[1]], u, v, hx, hy }; };
   const inObb = (p, o, e = 0) => { const d = [p[0] - o.c[0], p[1] - o.c[1]]; return Math.abs(d[0] * o.u[0] + d[1] * o.u[1]) <= o.hx + e && Math.abs(d[0] * o.v[0] + d[1] * o.v[1]) <= o.hy + e; };
   const overlap = (A, B) => [A.u, A.v, B.u, B.v].every(ax => { const pr = o => Math.abs(o.u[0] * ax[0] + o.u[1] * ax[1]) * o.hx + Math.abs(o.v[0] * ax[0] + o.v[1] * ax[1]) * o.hy, d = Math.abs((A.c[0] - B.c[0]) * ax[0] + (A.c[1] - B.c[1]) * ax[1]); return d <= pr(A) + pr(B) - 0.02; });
-  const plat = ms.filter(m => /^(Platform_\d|Platform2_\d|Concourse_)/.test(m.name)).map(obb), ramps = ms.filter(m => /^PlatformRamp\d+$/.test(m.name)).map(obb);
+  const ramps = ms.filter(m => /^PlatformRamp\d+$/.test(m.name)).map(obb);
+  // v6.7: the platforms and the concourse are curved slabs and walkable decks
+  const inPolyT = (p, P) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+  const deckP = G.decks.filter(d => /^(Platform|Platform2|Concourse|PlatformRamp\d)$/.test(d.id)).map(d => d.poly), onDeck = (p, e = 0) => deckP.some(P => inPolyT(p, P) || (e && P.some((a, i) => segD(p[0], p[1], a, P[(i + 1) % P.length]) < e)));
+  const corners = o => [o.c, ...[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([s, r]) => [o.c[0] + o.u[0] * o.hx * s + o.v[0] * o.hy * r, o.c[1] + o.u[1] * o.hx * s + o.v[1] * o.hy * r])];
   // platforms keep clear of the trains: edge to track centre at least 2.6 m (coaches are 2.8 m wide)
-  const edgeGap = (re, L) => Math.min(...ms.filter(m => re.test(m.name)).map(m => lineD([m.pos[0], m.pos[1]], L)));
-  if (edgeGap(/^Platform_Edge/, S.railway) < 2.4 || edgeGap(/^Platform2_Edge/, S.railLoop) < 2.2) bad.push('a platform edge is too close to its track');
+  const edgeGap = (part, L) => Math.min(...G.slabs.filter(s => s.part === part).flatMap(s => s.poly).map(p => lineD(p, L)));
+  if (edgeGap('Platform_Coping', S.railway) < 2.0 || edgeGap('Platform2_Coping', S.railLoop) < 2.0) bad.push('a platform edge is too close to its track');   // the coping's outer edge: coaches are 2.8 m wide
   // the footbridge: deck underside 4.7 m above the rails, steps 0.18-0.20 m high, 31 deg at most
   const deck = ms.find(m => m.name === 'Footbridge_Deck'), steps = ms.filter(m => /^Footbridge_StepW/.test(m.name)).sort((p, q) => q.size[2] - p.size[2]);
   if (!deck || deck.pos[2] - deck.size[2] / 2 - 0.66 < 4.5) bad.push('the footbridge is too low over the rails');
   if (steps.length < 20) bad.push('the footbridge has no stairs'); else { const rise = steps[0].size[2] - steps[1].size[2], tread = Math.abs(steps[0].pos[1] - steps[1].pos[1]); if (rise < 0.179 || rise > 0.201 || Math.atan2(rise, tread) * 180 / Math.PI > 31.01) bad.push(`footbridge steps ${rise.toFixed(3)} m high, ${(Math.atan2(rise, tread) * 180 / Math.PI).toFixed(1)} deg`); }
   // the siding's ballast never runs under a platform or a ramp
-  const sid = ms.filter(m => /^SidingBallastShoulder_/.test(m.name)).map(obb); if (sid.some(s => plat.concat(ramps).some(p => overlap(s, p)))) bad.push('the goods siding runs into a platform or ramp');
+  const sid = ms.filter(m => /^SidingBallastShoulder_/.test(m.name)).map(obb); if (sid.some(s => corners(s).some(p => onDeck(p)))) bad.push('the goods siding runs into a platform or ramp');
   // the station's solid buildings keep off the ramps and the track beds
   const tracks = ms.filter(m => /(^|Loop|Siding)Ballast(Shoulder)?_/.test(m.name)).map(obb);
-  ['SignalBox_Base', 'WaterTower_Pier', 'CoalStage_Deck', 'GoodsShed_WallW', 'GoodsShed_WallE', 'Station_Ground', 'SnowPlough_Frame'].forEach(n => { const m = ms.find(q => q.name === n); if (m && ramps.concat(tracks).some(o => overlap(obb(m), o))) bad.push(`${n} stands on a ramp or a track bed`); });
+  ['SignalBox_Base', 'WaterTower_Pier', 'CoalStage_Deck', 'GoodsShed_WallW', 'GoodsShed_WallE', 'Station_Plinth', 'SnowPlough_Frame'].forEach(n => { const m = ms.find(q => q.name === n); if (m && ramps.concat(tracks).some(o => overlap(obb(m), o))) bad.push(`${n} stands on a ramp or a track bed`); });
   ['WaterCrane_Base', 'WaterCrane_Brazier'].forEach(n => { const m = ms.find(q => q.name === n); if (m && ramps.some(o => overlap(obb(m), o))) bad.push(`${n} stands on a ramp`); });   // the crane stands on the ballast beside the track, by design
   // everything standing at platform height stands on a platform or the concourse
-  const off = ms.filter(m => /^Outside\/(Station|Footbridge)$/.test(m.folder) && Math.abs(m.pos[2] - m.size[2] / 2 - 0.9) < 0.03 && !/^(Platform|Concourse|Snow)/.test(m.name) && !plat.concat(ramps).some(p => inObb([m.pos[0], m.pos[1]], p, 0.15)));
+  const off = ms.filter(m => /^Outside\/(Station|Footbridge)$/.test(m.folder) && Math.abs(m.pos[2] - m.size[2] / 2 - 0.9) < 0.03 && !/^(Platform|Concourse|Snow)/.test(m.name) && !onDeck([m.pos[0], m.pos[1]], 0.15));
   if (off.length) bad.push(`${off.length} parts at platform height off the platforms, e.g. ${off[0].name}`);
   // the buildings and the gas lamps
-  ['StationTower_Spire', 'Station_Bay', 'SignalBox_Roof', 'LampRoom_Walls', 'WaterTower_Tank', 'WaterCrane_Arm', 'CoalStage_Deck', 'Shelter_Roof', 'GoodsShed_RoofE', 'Siding_BufferStop', 'Wagon0_Body', 'Wagon1_Coal', 'Footbridge_RoofRidge'].forEach(n => { if (!ms.some(m => m.name === n)) bad.push(`${n} is missing`); });
+  ['StationTower_Spire', 'Station_BayFloor', 'SignalBox_Roof', 'LampRoom_Walls', 'WaterTower_Tank', 'WaterCrane_Arm', 'CoalStage_Deck', 'Shelter_Roof', 'GoodsShed_RoofE', 'Siding_BufferStop', 'Wagon0_Body', 'Wagon1_Coal', 'Footbridge_RoofRidge'].forEach(n => { if (!ms.some(m => m.name === n)) bad.push(`${n} is missing`); });
   const gas = G.lights.filter(l => /^GASLAMP_/.test(l.id)).length; if (gas < 12) bad.push(`only ${gas} gas lamps`);
   if (bad.length) { failed++; console.log('v6.6 station: ' + bad.slice(0, 8).join('; ')); }
   else console.log(`v6.6 station: OK (two platforms clear of the tracks, footbridge ${(deck.pos[2] - deck.size[2] / 2 - 0.66).toFixed(1)} m over the rails with stairs inside the rule, siding clear, nothing off the platforms, all buildings, ${gas} gas lamps)`);

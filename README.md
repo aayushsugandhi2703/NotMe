@@ -32027,20 +32027,20 @@ facet normal 0 0 1
 outer loop
 vertex -50 62.5 -0.1
 vertex -100 12.5 0.6
-vertex -50 12.5 0.1
+vertex -50 12.5 0
 endloop
 endfacet
 facet normal 0 0 1
 outer loop
 vertex -50 62.5 -0.1
-vertex -50 12.5 0.1
+vertex -50 12.5 0
 vertex 0 62.5 -0.1
 endloop
 endfacet
 facet normal 0 0 1
 outer loop
 vertex 0 62.5 -0.1
-vertex -50 12.5 0.1
+vertex -50 12.5 0
 vertex 0 12.5 -0.1
 endloop
 endfacet
@@ -32440,19 +32440,19 @@ facet normal 0 0 1
 outer loop
 vertex -100 12.5 0.6
 vertex -100 -37.5 0.9
-vertex -50 12.5 0.1
+vertex -50 12.5 0
 endloop
 endfacet
 facet normal 0 0 1
 outer loop
-vertex -50 12.5 0.1
+vertex -50 12.5 0
 vertex -100 -37.5 0.9
 vertex -50 -37.5 -0.1
 endloop
 endfacet
 facet normal 0 0 1
 outer loop
-vertex -50 12.5 0.1
+vertex -50 12.5 0
 vertex -50 -37.5 -0.1
 vertex 0 12.5 -0.1
 endloop
@@ -33353,24 +33353,24 @@ vertex 150 -137.5 -0.1
 vertex 200 -87.5 -0.1
 endloop
 endfacet
-facet normal 0 0 1
+facet normal -0.2 0.2 1
 outer loop
 vertex 200 -87.5 -0.1
 vertex 150 -137.5 -0.1
-vertex 200 -137.5 0.7
+vertex 200 -137.5 10.6
 endloop
 endfacet
-facet normal -0.3 0 1
+facet normal -0.3 0.2 0.9
 outer loop
 vertex 200 -87.5 -0.1
-vertex 200 -137.5 0.7
+vertex 200 -137.5 10.6
 vertex 250 -87.5 16
 endloop
 endfacet
-facet normal -0.6 0.3 0.8
+facet normal -0.5 0.4 0.8
 outer loop
 vertex 250 -87.5 16
-vertex 200 -137.5 0.7
+vertex 200 -137.5 10.6
 vertex 250 -137.5 38.4
 endloop
 endfacet
@@ -33766,23 +33766,23 @@ vertex 100 -187.5 1.4
 vertex 150 -187.5 4.7
 endloop
 endfacet
-facet normal 0 0.1 1
+facet normal -0.2 0.1 1
 outer loop
 vertex 150 -137.5 -0.1
 vertex 150 -187.5 4.7
-vertex 200 -137.5 0.7
+vertex 200 -137.5 10.6
 endloop
 endfacet
-facet normal -0.4 0.5 0.8
+facet normal -0.5 0.4 0.8
 outer loop
-vertex 200 -137.5 0.7
+vertex 200 -137.5 10.6
 vertex 150 -187.5 4.7
 vertex 200 -187.5 33
 endloop
 endfacet
-facet normal -0.5 0.5 0.7
+facet normal -0.5 0.4 0.8
 outer loop
-vertex 200 -137.5 0.7
+vertex 200 -137.5 10.6
 vertex 200 -187.5 33
 vertex 250 -137.5 38.4
 endloop

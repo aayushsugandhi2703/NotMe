@@ -132,7 +132,7 @@ const sidedCache = {}, sided = (shape, n) => sidedCache[shape + n] || (sidedCach
 const tmp = new THREE.Object3D();
 const mtx = new THREE.Matrix4(), t3 = v => new THREE.Vector3(v[0], v[2], v[1]);   // map (x, y, z) -> three (x, z, y)
 G.meshes.forEach(m => {
-  const g = (m.sides && m.shape !== 'cube' && m.shape !== 'sphere' ? sided(m.shape, m.sides) : base[m.shape]).clone(), F = D.meshFrame(m);
+  const g = (m.shape === 'sphere' && m.sides ? new THREE.SphereGeometry(0.5, m.sides, m.lat || 4) : m.sides && m.shape !== 'cube' && m.shape !== 'sphere' ? sided(m.shape, m.sides) : base[m.shape]).clone(), F = D.meshFrame(m);
   // three's local X, Y (up), Z are the mesh's local x, z, y; same yaw and pitch as build.js
   mtx.makeBasis(t3(F.dir(m.size[0], 0, 0)), t3(F.dir(0, 0, m.size[2])), t3(F.dir(0, m.size[1], 0))).setPosition(m.pos[0], m.pos[2], m.pos[1]);
   g.applyMatrix4(mtx);
@@ -140,8 +140,8 @@ G.meshes.forEach(m => {
   add(`m|${lv}|${m.mat}`, lv, false, g, m.mat);
 });
 G.slabs.forEach(s => {
-  const shape = new THREE.Shape(s.poly.map(p => new THREE.Vector2(p[0], p[1])));
-  (s.holes || []).forEach(h => shape.holes.push(new THREE.Path(h.map(p => new THREE.Vector2(p[0], p[1])))));
+  const shape = new THREE.Shape((s.outer || s.poly).map(p => new THREE.Vector2(p[0], p[1])));   // v6.7: a rug band uses its exact outline and holes
+  (s.inner || s.holes || []).forEach(h => shape.holes.push(new THREE.Path(h.map(p => new THREE.Vector2(p[0], p[1])))));
   const g = new THREE.ExtrudeGeometry(shape, { depth: Math.max(0.02, s.z1 - s.z0), bevelEnabled: false, curveSegments: 1 });
   g.rotateX(Math.PI / 2); g.translate(0, s.z1, 0);
   add(`s|${s.level}|${s.mat}|${!!s.ceiling}`, s.level, !!s.ceiling, g.index ? g.toNonIndexed() : g, s.mat);
@@ -169,7 +169,7 @@ const R = SITE.flat; // the flat grounds; lines up with the 12.5 m terrain grid
   earth.rotation.x = -Math.PI / 2; earth.position.set((R.x0 + R.x1) / 2, D.ZB - 1, (R.y0 + R.y1) / 2); earth.userData = { level: 0, ground: true }; scene.add(earth); built.push(earth);
 }
 {
-  const T = D.TERRAIN, cell = 12.5, n = Math.round(T.size / cell), x0 = T.center[0] - T.size / 2, y0 = T.center[1] - T.size / 2, W = n + 1;
+  const T = D.TERRAIN, cell = 12.5, n = Math.round(T.size / cell), x0 = T.center[0] - T.size / 2, y0 = T.center[1] - T.size / 2, W = n + 1, PATCH = D.terrainPatches(cell, x0, y0, 1);
   const pos = new Float32Array(W * W * 3), col = new Float32Array(W * W * 3), uv = new Float32Array(W * W * 2), idx = [];
   const H = new Float32Array(W * W);
   for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) H[j * W + i] = D.terrainHeight(x0 + i * cell, y0 + j * cell);
@@ -187,6 +187,7 @@ const R = SITE.flat; // the flat grounds; lines up with the 12.5 m terrain grid
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
     const x = x0 + i * cell, y = y0 + j * cell;
     if (x >= R.x0 && x + cell <= R.x1 && y >= R.y0 && y + cell <= R.y1) continue; // the local ground covers this
+    if (PATCH.some(q => i >= q.i0 && i < q.i1 && j >= q.j0 && j < q.j1)) continue;   // v6.7: a fine patch round a tunnel mouth covers this
     const a = j * W + i; idx.push(a, a + W, a + 1, a + 1, a + W, a + W + 1);
   }
   const g = new THREE.BufferGeometry();
@@ -198,8 +199,16 @@ const R = SITE.flat; // the flat grounds; lines up with the 12.5 m terrain grid
   tx.putImageData(img, 0, 0);
   for (let k2 = 0; k2 < 90; k2++) { tx.strokeStyle = `rgba(60,55,50,${0.15 + rr() * 0.25})`; tx.lineWidth = 1 + rr() * 2; tx.beginPath(); const x0 = rr() * 256, y0 = rr() * 256; tx.moveTo(x0, y0); tx.lineTo(x0 + (rr() - 0.5) * 60, y0 + rr() * 40); tx.stroke(); }
   const tex = new THREE.CanvasTexture(tc); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.colorSpace = THREE.SRGBColorSpace;
-  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, map: tex }));
+  const tmat = new THREE.MeshLambertMaterial({ vertexColors: true, map: tex }), m = new THREE.Mesh(g, tmat);
   m.userData = { level: 0, ground: true }; scene.add(m); built.push(m);
+  // v6.7: the fine ground round each tunnel mouth (1 m grid; its border follows the coarse grid, so no cracks)
+  PATCH.forEach(q => { const Wq = q.nx + 1, P2 = new Float32Array(Wq * (q.ny + 1) * 3), C2 = new Float32Array(Wq * (q.ny + 1) * 3), U2 = new Float32Array(Wq * (q.ny + 1) * 2), I2 = [];
+    const hq = (a, b) => q.h[Math.min(q.ny, Math.max(0, b)) * Wq + Math.min(q.nx, Math.max(0, a))];
+    for (let b = 0; b <= q.ny; b++) for (let a = 0; a <= q.nx; a++) { const k = b * Wq + a, x = q.x0 + a * q.step, y = q.y0 + b * q.step, z = hq(a, b), steep = Math.hypot(hq(a + 1, b) - hq(a - 1, b), hq(a, b + 1) - hq(a, b - 1)) / (2 * q.step);
+      P2[k * 3] = x; P2[k * 3 + 1] = z; P2[k * 3 + 2] = y; U2[k * 2] = x / 9; U2[k * 2 + 1] = y / 9; const c = steep > 0.7 ? [0.42, 0.39, 0.36] : [0.82, 0.85, 0.88]; C2[k * 3] = c[0]; C2[k * 3 + 1] = c[1]; C2[k * 3 + 2] = c[2]; }
+    for (let b = 0; b < q.ny; b++) for (let a = 0; a < q.nx; a++) { const k = b * Wq + a; I2.push(k, k + Wq, k + 1, k + 1, k + Wq, k + Wq + 1); }
+    const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.BufferAttribute(P2, 3)); g2.setAttribute('color', new THREE.BufferAttribute(C2, 3)); g2.setAttribute('uv', new THREE.BufferAttribute(U2, 2)); g2.setIndex(I2); g2.computeVertexNormals();
+    const m2 = new THREE.Mesh(g2, tmat); m2.userData = { level: 0, ground: true }; scene.add(m2); built.push(m2); });
 }
 // railway: track, train, canopy and signals are now meshes from map-data.js (so Unreal and the GLB get them too)
 // knee-high grass

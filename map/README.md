@@ -11,6 +11,14 @@
 - stairs are 3.5–4 m wide (down stairs 3.6 m, up flights 4 m), at most 31°, risers 0.18–0.20 m;
 - passages are 5 m wide and keep 3.9 m clear (no pillars in them).
 
+**v6.7 (2026-12-22):** fixes and additions (the user's picks):
+- **Walkable station:** platforms, ramps, concourse, footbridge and the station building are walkable decks (a 0.9 m jump lands on a platform). The booking hall, booking office, two waiting rooms and the stationmaster's office are furnished rooms with open doorways.
+- **Smooth curves:** curved platform and concourse slabs; the loop's turnouts and the goods siding turn at most 5° per piece.
+- **Tunnels:** a castellated stone portal set into a hill (11 m over the mouth), a 30 m cutting with stepped retaining walls, a 1 m ground patch round each mouth, no trench past the mouth.
+- **Rugs:** 16 wall-to-wall rugs (about 90% of each floor), cut round stairs, wells, vents and built-ins; one square ring round the balcony. Under 3 cm, so you walk over them; door leaves clear them.
+- **Forest and stones:** 5,693 trees on the hills (in `valley.glb`, 8 sectors; spots in `layout.json` foliage), boulders, stones in the grounds from tiny to heavy, 7 new campfires.
+- **Electrical shaft:** an L (136 m²): breakers and a transformer on the north wall, the full switch board on the west wall.
+
 **v6.6 (2026-12-22):** the station rebuilt (the user's pick):
 - **Buildings:** a booking hall with a clock tower and two half-timbered wings; a raised concourse under a glazed canopy on cast-iron columns.
 - **Platforms:** platform 1 (brick face, stone coping, ramps) and platform 2 east of the loop with a glazed shelter; a covered lattice footbridge (4.7 m over the rails) and a barrow crossing.

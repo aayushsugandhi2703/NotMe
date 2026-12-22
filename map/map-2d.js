@@ -51,8 +51,9 @@
     s += SITE.fire.map(f => `<circle class="fire" cx="${f.at[0]}" cy="${f.at[1]}" r="0.7"/>`).join('');
     s += SITE.graves.map(g => `<rect class="grave" x="${g.at[0] - 0.4}" y="${g.at[1] - 0.15}" width="0.8" height="1.9" transform="rotate(${g.rot} ${g.at[0]} ${g.at[1]})"/>`).join('');
     s += SITE.trees.map(t => `<circle class="tree" cx="${t[0]}" cy="${t[1]}" r="2.6"/>`).join('');
-    const c = SITE.campfire;
-    s += `<circle class="fire" cx="${c[0]}" cy="${c[1]}" r="1.3"/>` + label([c[0], c[1] + 4.5], 'Campfire', 'lbl small');
+    // v6.7: stones of every size (tiny to heavy) and the campfires (the old one, 4 more in the grounds, 3 forest camps outside the wall)
+    s += SITE.stones.flatMap(g => g.rocks).map(r => `<ellipse class="stone" cx="${r.q[0]}" cy="${r.q[1]}" rx="${(r.d * 0.62).toFixed(2)}" ry="${(r.d * 0.5).toFixed(2)}" transform="rotate(${r.yaw} ${r.q[0]} ${r.q[1]})"/>`).join('');
+    SITE.campfires.forEach((c, k) => { s += `<circle class="fire" cx="${c[0]}" cy="${c[1]}" r="1.3"/>` + label([c[0], c[1] + 4.5], k ? (k < 5 ? 'Campfire' : 'Forest camp') : 'Campfire', 'lbl small'); });
     s += label([48, 119], 'Fountain plaza', 'lbl small dim') + label([122, 129], 'Graveyard', 'lbl small dim');
     // the gardens in the grounds (v6.3): the two parterres by the plaza and the hedge maze behind the house
     SITE.parterres.forEach(([x, y, w, d]) => { const cx = x + w / 2, cy = y + d / 2, bw = w / 2 - 2.5, bd = d / 2 - 2.5;
@@ -86,6 +87,9 @@
     });
     s += tags.join('');
     s += label([48, 150], 'Rolling snowy valley, about 350 m across', 'lbl big dim') + label([mt.c[0], mt.c[1] + mt.ry * 1.1], 'Foothills', 'lbl big dim');
+    // v6.7: the forest on the hills and the boulders
+    s += SITE.boulders.flatMap(g => g.rocks).map(r => `<circle class="stone" cx="${r.q[0]}" cy="${r.q[1]}" r="${Math.max(1.2, r.d * 0.6).toFixed(1)}"/>`).join('');
+    s += SITE.forest.map(t2 => `<circle class="tree" cx="${t2.at[0]}" cy="${t2.at[1]}" r="${(2.6 * t2.s).toFixed(1)}"/>`).join('') + label([-260, -330], 'Forest on the hills', 'lbl big dim');
     D.tunnelPortals().forEach(tp => { s += `<circle class="tunnel" cx="${tp.at[0]}" cy="${tp.at[1]}" r="6"/>` + label([tp.at[0] + 34, tp.at[1] + 4], 'Tunnel', 'lbl tiny2'); });
     return s;
   }
@@ -137,6 +141,7 @@
     });
     if (L === 2) { const h = MAP.helipad, oct = Array.from({ length: 8 }, (_, k) => [h.at[0] + h.r * Math.cos((k + 0.5) * Math.PI / 4), h.at[1] + h.r * Math.sin((k + 0.5) * Math.PI / 4)]); s += `<polygon class="helipad" points="${pts(oct)}"/>` + label([h.at[0], h.at[1] + 1.4], 'H', 'hmark'); }
     if (L === 1) G.slabs.filter(x => x.part === 'Water').forEach(w => { s += `<polygon class="water" points="${pts(w.poly)}"/>`; });
+    if (!site) G.slabs.filter(x => x.id === 'RUG' && x.level === L && /_(Backing|Field)\d+$/.test(x.part)).forEach(r => { s += `<path class="rug${/Field/.test(r.part) ? ' rugf' : ''}" fill-rule="evenodd" d="${shapePath({ poly: r.outer, holes: r.inner })}"/>`; });   // v6.7: the rugs
     here.filter(x => x.kind === 'stairs').forEach(x => { s += stairs(x); });
     G.plan.filter(p => p.level === L).forEach(p => {
       if (p.type === 'open') return;

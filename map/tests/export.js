@@ -62,7 +62,8 @@ const man = readGLB(mansionFile), val = readGLB(valleyFile);
 // 4. the valley is on its own; the mansion file is compact (the walled grounds and the railway between its two tunnels span about 300 m)
 {
   const valPrims = val.meshes.flatMap(m => m.primitives);
-  if (val.nodes.length !== 1 || valPrims.length !== 1 || valPrims[0].attributes.COLOR_0 === undefined) fail('valley.glb should hold only the terrain');
+  // v6.7: the terrain first (vertex colours), then only the forest sectors, the hill rocks and the forest camps
+  if (!val.nodes.length || val.nodes[0].name !== 'valley-mountains' || val.meshes[val.nodes[0].mesh].primitives[0].attributes.COLOR_0 === undefined || val.nodes.slice(1).some(n => !/^Valley\/(Forest\d|Rocks|Camps)$/.test(n.name))) fail('valley.glb should hold the terrain, then only the forest, rocks and camps');
   else console.log('valley.glb: OK (terrain only)');
   const box = [Infinity, -Infinity, Infinity, -Infinity];
   man.nodes.forEach(n => {
