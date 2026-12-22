@@ -58,13 +58,13 @@ Numbers marked *(tune)* are starting values; they will change after playtests.
 ## 4. Playing as a survivor
 - **Health:** 100 HP. Armour adds a 50 HP shield.
 - **Speed:** walk 4.5 m/s, sprint 6.5 m/s.
-- **Jumping:** allowed anywhere. Falls over 4 m cost 10 HP per extra metre *(tune)*. Jumping off the balcony into the Grand Hall is a 7.5 m drop: 35 HP.
+- **Jumping:** allowed anywhere. Falls over 4 m cost 10 HP per extra metre *(tune)*. Jumping off the balcony into the Grand Hall is a 9 m drop: 50 HP.
 - **Hide as a prop:** look at an object and press **F**.
   - As a prop you can **move anywhere** and **double jump**, and you're **faster than a demon** (7.5 m/s).
   - **Prop health:** small props have 30 HP, medium 60, big 100. Hits break the prop first; if it breaks, you pop out with your own health.
   - **Don't stay too long:** after **15 s**, your prop makes a noise and demons see where you are for 2 s. Then the timer starts again, so another noise comes 15 s later *(tune)*.
   - **No waiting:** hide again right away, or switch **straight from one prop to another** (look at a new object, press F). **Switching restarts the 15 s timer**, whether to a new prop or back to the old one.
-  - Inside only: there are no props outside (but you may walk out as one).
+  - Inside and outside: there are small props outside too (benches, barrels, carts, pots, lanterns, wood piles). The cold still applies.
   - Small props stand in groups of 3–5 (pots, crates, books, chairs), so one more doesn't stand out. Paintings on walls are props too.
 - **Stun a demon:** slam a double door in its face. It is stunned for 2 s.
 - **Swim** in the indoor Pool (1.7 m deep): 3 m/s, no sprint, no jump. Dropping in doesn't hurt. Demons swim too.
@@ -166,7 +166,7 @@ Numbers marked *(tune)* are starting values; they will change after playtests.
   - Candle sconces on the walls of the hall, passages, balcony and gallery come on and go off with their room's switch.
   - Demons can switch rooms off again.
 - **In the dark:** you can still see, dimly. More light means you see further.
-- **Cold:** outside you lose body heat. After **2.5 min** at most, you die. Go indoors or stand by the campfire to warm up.
+- **Cold:** outside you lose body heat. After **2.5 min** at most, you die. Go indoors or stand by a campfire to warm up.
 
 ---
 
@@ -185,27 +185,28 @@ Numbers marked *(tune)* are starting values; they will change after playtests.
 ---
 
 ## 11. The mansion
-A wide, gothic mansion facing south, about 72 × 36 m, with four levels. The ground floor stands 1.5 m above the yard on a stone base. Ceilings are tall: 7 m on the ground floor, 6 m upstairs, 5 m in the basement; the Grand Hall is open about 13.5 m up to the balcony ceiling. Every doorway is a big **double door** (3.2 m wide, 4.2 m tall). Stairs are wide and gentle (at most 31°).
+A wide gothic mansion facing south, 96 × 56 m, with rounded corners, set-back wings and a round apse at the back. The ground floor stands 2 m above the yard on a stone base. Ceilings are tall: 8.5 m on the ground floor, 7.5 m upstairs, 7 m in the basement. The Grand Hall is open about 16.5 m up through the balcony. Every doorway is a big **double door** (3.2 m wide, 4.2 m tall). Stairs are wide and gentle (at most 31°).
 
 | Level | Height | Spaces |
 |---|---|---|
-| Yard | 0 m | Grounds; the porch is at +0.9 m |
-| Basement | −4 m | Basement hall, Garage, Electrical shaft, Reactor hall, Boiler room, the bottom of the Cinema |
-| Ground | +1.5 m | Grand Hall, Cinema, Discussion room, Vault, Kitchen, front porch |
-| Upper | +9 m | Balcony (upper hall), Pool, Security, Comms, Lounge, Gallery room |
-| Roof terrace | +15.5 m | Helipad, chopper, the pool's glass lantern |
+| Yard | 0 m | Grounds; the porch is at +1.2 m |
+| Basement | −5.5 m | Basement hall, 2 passages, Garage, Electrical shaft, Reactor hall, Boiler room, Brewery, Barrel cellar, the bottom of the Cinema |
+| Ground | +2 m | Grand Hall, Cinema, Discussion room, Vault, Kitchen, 2 passages, front porch |
+| Upper | +11 m | Balcony (upper hall), Gallery room, Pool, Security, Comms, Lounge, 2 passages, 2 loggias |
+| Roof terrace | +19 m | Helipad and chopper in a roof garden |
 
 **Getting around**
-- **Porch:** 5 wide steps up from the yard, then 3 more up to the front door.
-- **Front door:** about 11 m inside, two curved stairs go **down**, one on each side. They meet in the basement hall.
-- **Further in**, two curved flights go **up** to the **balcony**: a square walkway round a 12 × 12 m opening over the Grand Hall, with 8 pillars and a waist-high rail you can jump over.
+- **Porch:** 6 wide steps up from the yard, then 4 more up to the front door.
+- **Front door:** about 14 m inside, two curved stairs go **down**, one on each side. They meet in the basement hall.
+- **Further in**, two curved flights go **up** to the **balcony**: a walkway round a 22 × 24 m opening over the Grand Hall, with 12 pillars and a waist-high rail you can jump over (a 9 m drop).
 - **Wings:** each has two rooms with a wide **5 m passage** between them. Every room has **2 doors**.
-- **Cinema:** its seats step down from the ground floor to the basement. It has one door on each level.
-- **Roof:** two stairs in walled stair towers, one from each upper passage, each with a gate. That way one demon can't block both.
+- **Loggias:** an open stone arcade runs round each upper wing, so you can loop round it and look out.
+- **Cinema:** its seats step down 7.5 m from the ground floor to the basement. It has one door on each level.
+- **Roof:** two stairs in walled stair towers, one from each upper passage, each with a folding iron gate. That way one demon can't block both.
 - **Shortcut:** the laundry chute, one way from the balcony down to the Boiler room.
-- **Hiding nooks:** arched alcoves under both grand stairs, full of chests, wine racks and a clock.
+- **Hiding nooks:** arched alcoves under both up flights, full of chests, wine racks and a clock.
 - **Follow the cables:** black cables along the tops of the walls lead from the Electrical shaft to the reactor and the machines.
-- **Rose window:** a round stained-glass window high in the balcony's north wall.
+- **Rose window:** a round stained-glass window high in the apse behind the balcony.
 - **Ways out:** the front porch steps, the back door's steps, and the garage stair to the yard. The garage's big shutter is stuck half-closed.
 
 | Room | Level | What's there | Machine |
@@ -220,40 +221,44 @@ A wide, gothic mansion facing south, about 72 × 36 m, with four levels. The gro
 | Pool | Upper | 1.7 m deep pool with steps, loungers, palms, glass lantern | Yes |
 | Security room | Upper | Camera wall, door-lock button | Yes |
 | Comms room | Upper | Radio to call the chopper | Yes |
-| Lounge | Upper | Sofas, books | No |
+| Lounge | Upper | Sofas, books, a piano | No |
 | Garage | Basement | Two cars (one supercar), 2 exits | Yes |
-| Electrical shaft | Basement | Light switch for every room | Yes |
+| Electrical shaft | Basement | An L-shaped room: a light switch for every room (17) | Yes |
 | Reactor hall | Basement | The reactor (final mission) | No |
 | Boiler room | Basement | Tanks, furnace | No |
+| Brewery | Basement | Copper kettles, vats, bottles | No |
+| Barrel cellar | Basement | Cask racks, bottle shelves | No |
+| Terrace | Roof | Helipad, chopper, roof garden with gazebos, pool and orangery | No |
 | Outside | Grounds | Power box | Yes |
 
 ---
 
 ## 12. Outside, the valley and the mountains
-- **Grounds:**
-  - A round stone plaza in front with a tiered fountain, and a gate.
-  - A campfire to the west, and a fenced graveyard to the south-east.
-  - Snowy pines, patches of knee-high grass, a garden shed, and a curved stone path round the mansion with lamps, benches and statues.
-- **Valley:** snowy, about 340 m across. Low wooded hills sit nearby.
-- **Mountains:** ranges in every direction, taller the further away (up to about 520 m).
+- **Grounds:** walled with tall iron railings and only two gates (main gate south, east gate to the station).
+  - A round stone plaza in front with a tiered fountain, and formal gardens on both sides.
+  - A hedge maze behind the house, with a ruined chapel and a well in the middle.
+  - 8 campfires (the main one to the west), a garden shed, and a graveyard to the south-east: about 14 graves round a withered oak, and a mausoleum.
+  - Snowy pines, grass patches, stones, and a 5 m stone path round the mansion with lamps, benches and statues.
+- **Station:** outside the east gate: a booking hall with a clock tower, two platforms and a footbridge. You can walk on all of it. The steam train stands at platform 1.
+- **Railway:** a curved line comes out of a stone tunnel in a hill, passes the station, and goes into a second tunnel.
+- **Valley:** snowy, about 350 m across. Low hills close by, covered in forest.
+- **Mountains:** ranges in every direction, taller the further away (up to about 530 m).
   - The far peaks are icy; the middle ones have patchy snow.
-  - One big icy peak stands about 1 km away.
+  - One big icy peak stands about 1 km to the north-east.
   - From the roof you see layers of mountains.
-- **Railway:** comes out of a stone tunnel in a hill, crosses the valley, and stops at a platform beside the mansion: a steam locomotive with a glowing firebox, its tender and three rusty wagons, under falling snow.
-- **Gatehouse:** two tall stone piers with lanterns and stone lions mark where the gate road meets the fountain plaza.
 
 ---
 
 ## 13. Look and mood
 - **Outside:**
-  - A gothic stone mansion on a stone base, with carved window frames, columns, cornices and slate roofs.
-  - Four corner towers with spires, a central pavilion with three spires, and a pillared entrance over the porch steps.
-  - Snow on every ledge, icicles under the eaves, stone buttresses and gargoyles, barred basement windows, half-open shutters.
+  - Gothic stone walls (dark granite, buttresses, niches with statues) with deep, tall Second Empire windows.
+  - A gothic château roof: slate mansards, 8 round turrets, domed cupolas, a clock front, and the pool's glass lantern.
+  - Snow on every ledge, icicles under the eaves, gargoyles, barred basement windows.
   - Each side room has one window on its outer side wall and two on its front or back, beside the bay. The Cinema's windows show only from outside, so it stays dark.
   - Paths flow into each other with curved joins.
-- **Inside:** marble, gold, red velvet and dark wood. The basement is concrete and pipes, with a blue-glowing reactor.
+- **Inside:** marble, gold, red velvet and dark wood. The basement is stone cellars, concrete and pipes, with a blue-glowing reactor.
 - **Condition:** partly decayed and abandoned. Dust sheets over furniture, cracked marble, vines creeping in. Broken busts and buckets make hiding as a prop feel natural.
-- **Mood:** dark and scary. Most light comes from room lights, flashlights, the campfire and the windows.
+- **Mood:** dark and scary. Most light comes from room lights, flashlights, campfires and the windows.
 
 ---
 

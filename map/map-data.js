@@ -3,7 +3,7 @@
   Units: metres. x grows east, y grows south (top-down). z grows up.
   Unreal: X = x*100, Y = y*100, Z = z*100 (cm). Three.js: X = x, Y = z, Z = y.
 
-  Levels: -1 basement (-4 m), 0 ground (+1.5 m, above the yard at 0), 1 upper (+9 m), 2 terrace (+15.5 m).
+  Levels: -1 basement (-5.5 m), 0 ground (+2 m, above the yard at 0; porch +1.2), 1 upper (+11 m), 2 terrace (+19 m).
   Every part has raised detail (plinths, mouldings, frames, coffers) so textures read with depth; build.js adds box UVs.
   Rooms are planned shapes; free outside corners are rounded (fillets made of short segments, then
   simplified with Ramer-Douglas-Peucker, no segment under 0.5 m). There are no long hallways: rooms open
@@ -220,11 +220,11 @@
   const POOL_BASIN = rrect(6.75, 10, 24.75, 22, 1.5), LANTERN = rrect(4.75, 8, 26.75, 24, 1);   // the basin centred in the Pool, the lantern = basin + 2 m
 
   const MAP = {
-    name: 'NotMe mansion v6.1 (96 x 56 m)',
+    name: 'NotMe mansion v6.7 (96 x 56 m)',
     wallThickness: T,
     doorHeight: 3.2, doubleDoorHeight: 4.2, smallDoorHeight: 2.6, shutterHeight: 4.0, roseHeight: 3.8,
     levels: LEVELS,
-    reference: 'map/reference/ (crops of map/out/inspiration/Mountain Mansion Blueprint.png)',
+    reference: 'map/reference/ (the user\'s Mountain Mansion blueprint, one crop per floor)',
 
     // kind: room | lobby | stairs. hub: rooms may open straight onto it. inRoom: stairs standing inside a room.
     // openTo: a stair in a hole of that room, open to it. machine: false = no machine in that room. sealedFrom: always a wall there.
@@ -307,7 +307,7 @@
       { id: 'TSW', name: 'Terrace stair 1 (west)', kind: 'stairs', level: [1, 2], from: [25.75, 30.5], to: [25.75, 44], width: 4.5, stepInset: 0.2, h0: ZU, h1: ZT, height: 2.8, sideTop: ZT + 1.1, gate: [25.75, 31.1], sealedFrom: ['UH'] },
       { id: 'TSE', name: 'Terrace stair 2 (east)', kind: 'stairs', level: [1, 2], from: [70.25, 30.5], to: [70.25, 44], width: 4.5, stepInset: 0.2, h0: ZU, h1: ZT, height: 2.8, sideTop: ZT + 1.1, gate: [70.25, 31.1], sealedFrom: ['UH'] },
 
-      // ---------------- terrace (+17) ----------------
+      // ---------------- terrace (+19) ----------------
       { id: 'TER', name: 'Terrace', kind: 'lobby', level: 2, floor: ZT, height: 3, open: 'rail', poly: TERRACE,
         note: 'The walkable roof over the hall, with the helipad and chopper. The wings carry steep slate mansards (not walkable).' },
     ],
@@ -2011,7 +2011,7 @@
     [[66.9, 19.5], [66.9, 23.6]].forEach(([x, y], i) => cyl(`Boiler_Tank${i}`, 'Props/BOIL', [x, y], ZB, 1.6, 3.6, 'metal', -1, 0.8));
     box('Boiler_Furnace', 'Props/BOIL', [61.6, 24.6], ZB, [2, 1.2, 2.4], 0, 'slate', -1, 0.8);
     drum('BOIL', [63.9, 25]);
-    // electrical shaft: one switch board on the west wall (15 switches, clear of both doors), breakers, a cable tray, spare parts
+    // electrical shaft: one switch board on the west wall (17 switches, clear of both doors), breakers, a cable tray, spare parts
     // v6.7: the board is centred on its 17 switches (it used to stop short of the last two), on the L's long west wall
     box('Elec_SwitchBoard', 'Props/ELEC', [28.35, 17.4], ZB + 0.9, [0.3, 8.4, 1.6], 0, 'panel', -1, 0); box('Elec_SwitchBoardFrame', 'Props/ELEC', [28.32, 17.4], ZB + 0.82, [0.28, 8.6, 1.76], 0, 'metal', -1, 0);
     colliders.push({ a: [28.35, 13.4], b: [28.35, 21.4], r: 0.3, z0: ZB, z1: ZB + 2 });
@@ -2200,7 +2200,7 @@
       }));
     }
 
-    // ---------- terrace (+17): helipad on a raised octagonal deck with beacons and a windsock, a detailed chopper, mast, tank, planters, benches ----------
+    // ---------- terrace (+19): helipad on a raised octagonal deck with beacons and a windsock, a detailed chopper, mast, tank, planters, benches ----------
     const beaconLights = [];
     {
       const h = def.helipad.at, F2 = 'Props/TER', dz = ZT + 0.6, R = def.helipad.r;

@@ -39009,10 +39009,10 @@ For colours, the third-person walk and floor cut-aways, open `map/map-3d.html` (
 | Folder | What goes there |
 |--------|-----------------|
 | `map/` | The mansion map: `map-data.js` (source), plans, 3D view, build and guide (`map/README.md`). Run `node map/build.js` after any change. |
-| `map/out/` | Built files: `mansion.glb` (mansion and grounds, box UVs, hinged doors), `valley.glb` (mountains), `mansion-valley.stl` (GitHub shows it in 3D), `plan-*.png` (plans). `inspiration/` holds the reference images. |
-| `map/tests/` | Map tests: `walk.js` (layout rules + walk routes), `sightlines.js`. Run after every map change. |
+| `map/out/` | Built files: `mansion.glb` (mansion and grounds, box UVs, hinged doors), `valley.glb` (mountains), `mansion-valley.stl` (GitHub shows it in 3D), `plan-*.png` (plans). |
+| `map/tests/` | Map tests: `walk.js` (layout rules + walk routes), `sightlines.js`, `export.js` (the Unreal files). Run after every map change. |
 | `map/ue5/` | `build_mansion.py` (builds the greybox in Unreal), `layout.json`, and the valley heightmap. |
-| `map/reference/` | The blueprint cut into one picture per floor. |
+| `map/reference/` | The user's blueprint, cut into one picture per floor. |
 | `unreal/` | The Unreal project (`NotMe.uproject`). Created in Phase 0. |
 | `assets-src/` | Source files for art: Blender files, raw textures. Not imported into the game directly. |
 | `tools/` | Helper scripts. |

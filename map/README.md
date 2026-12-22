@@ -2,11 +2,11 @@
 
 **Status:** final, approved by the user on 2026-12-21; v6 (bigger house, walled grounds, station) approved the same day. `map-data.js` is the single source.
 **Based on:**
-- The user's blueprint `out/inspiration/Mountain Mansion Blueprint.png`, cut into one image per floor in `reference/`.
+- The user's "Mountain Mansion" blueprint, cut into one image per floor in `reference/`.
 - The user's own description of the stairs, passages and doors.
 
 **View:** the game is **third person (TPP)**. The camera sits behind the shoulder on a spring arm (about 3.4 m, 80° horizontal FOV) and pulls in at walls. So:
-- ground rooms are 7 m tall, upper rooms 6 m, basement 5 m; the Grand Hall is open about 13.5 m through the balcony void;
+- ground rooms are 8.5 m tall, upper rooms 7.5 m, basement 7 m; the Grand Hall is open about 16.5 m through the balcony opening;
 - every doorway is a double door, 3.2 m wide and 4.2 m tall;
 - stairs are 3.5–4 m wide (down stairs 3.6 m, up flights 4 m), at most 31°, risers 0.18–0.20 m;
 - passages are 5 m wide and keep 3.9 m clear (no pillars in them).
@@ -16,7 +16,7 @@
 - **Smooth curves:** curved platform and concourse slabs; the loop's turnouts and the goods siding turn at most 5° per piece.
 - **Tunnels:** a castellated stone portal set into a hill (11 m over the mouth), a 30 m cutting with stepped retaining walls, a 1 m ground patch round each mouth, no trench past the mouth.
 - **Rugs:** 16 wall-to-wall rugs (about 90% of each floor), cut round stairs, wells, vents and built-ins; one square ring round the balcony. Under 3 cm, so you walk over them; door leaves clear them.
-- **Forest and stones:** 5,693 trees on the hills (in `valley.glb`, 8 sectors; spots in `layout.json` foliage), boulders, stones in the grounds from tiny to heavy, 7 new campfires.
+- **Forest and stones:** 5,689 trees on the hills (in `valley.glb`, 8 sectors; spots in `layout.json` foliage), boulders, stones in the grounds from tiny to heavy, 7 new campfires.
 - **Electrical shaft:** an L (136 m²): breakers and a transformer on the north wall, the full switch board on the west wall.
 
 **Effects (v6.7):** water, fire, flames and steam are not geometry, since players pass through them. Each is a spot in `ue5/layout.json` `effects` (an `EffectSpot` marker in Unreal) for Niagara or a water body; the empty pool is `pool`. Snow, ice and tree foliage are not in the model either: add them in Unreal (trunks stay; every tree's spot is in `foliage.trees`). Glass is clear and nothing glows (the lights in `layout.json` light the rooms); valley trees are trunks and branches only (`foliage.forest` has every tree). Rugs are one 1 cm piece each (UVs 0–1 across the rug, no collision): give them a rug material. The grounds' ground is the Landscape from `ue5/terrain_heightmap.png`; `valley.glb` leaves that area open.
@@ -58,10 +58,10 @@
 | `map-data.js` | **The source.** Every room, stair, door, machine, vent, roof and outside item, in metres |
 | `tests/walk.js`, `tests/sightlines.js`, `tests/export.js` | Tests: layout rules, walk routes, balcony, passages, stairs, grounds (wall openings, station, railway curves, clearances), paintings, switches, pool; sightlines; the GLB export (UVs, hinges, valley apart, new grounds nodes, sockets). Run after every change |
 | `build.js` | Writes the Unreal files and plan pictures below |
-| `ue5/layout.json` | Everything Unreal needs: slabs (with holes), meshes (`yaw` and `pitch` in degrees; movable parts carry `movable` + `hinge`, small props `morph: true`), `doorways`, lights (sconces have `kind: "sconce"` and their `room`; fire lamps `kind: "fire"`; helipad beacons `kind: "beacon"`), `sockets` (`SteamEmitter`, `FireLight`), `foliage` (grass clusters, pines), `decals` (drag marks, scorch, puddles, footprints), `cables`, machines, vents, switches, spawn, terrain |
+| `ue5/layout.json` | Everything Unreal needs: slabs (with holes), meshes (`yaw` and `pitch` in degrees; movable parts carry `movable` + `hinge`, small props `morph: true`), `doorways`, lights (sconces have `kind: "sconce"` and their `room`; fire lamps `kind: "fire"`; helipad beacons `kind: "beacon"`), `sockets` (`statue`, `fountain`, `steam`, `fire`), `effects` (water, fire, flame, jet and candle spots), `pool` (basin and water level), `foliage` (grass, trees, forest, boulders, stones), `paintings`, `decals` (drag marks, scorch, puddles, footprints), `cables`, machines, vents, switches, spawn, terrain |
 | `ue5/build_mansion.py` | Unreal Python script: builds the whole greybox from `layout.json` |
 | `ue5/terrain_heightmap.png` + `.json` | 16-bit heightmap of the valley and the mountain ranges (Landscape), 4 km square, 2017 × 2017 |
-| `out/mansion.glb` | The mansion and grounds: one node per folder, box UVs (TEXCOORD_0, 1 unit per metre) on every face; each door leaf, vent hatch and switch is its own node with its origin at the hinge. About 39,400 parts in 94 folders plus 109 socket nodes (empty, with extras), 74 MB (tiny parts like spear tips and grass use 4–6 sided cones to keep it small) |
+| `out/mansion.glb` | The mansion and grounds: one node per folder, box UVs (TEXCOORD_0, 1 unit per metre) on every face; each door leaf, vent hatch and switch is its own node with its origin at the hinge. About 38,300 parts in 100 folder nodes plus 103 socket nodes (empty, with extras), about 70 MB (tiny parts like spear tips and grass use 4–6 sided cones to keep it small) |
 | `out/valley.glb` | The valley and mountains only, apart from the mansion so Unreal can cull them indoors |
 | `out/mansion-valley.stl` | The mansion with the valley and mountains (2.4 km square) as STL, so GitHub shows it in 3D |
 | `out/plan-*.png` | Plan pictures of every floor, the grounds and the valley (made by `build.js` with Google Chrome, or with macOS Quick Look when Chrome is missing) |
@@ -117,18 +117,18 @@ Sizes are W × D in metres. "M" is the machine number on the plans.
 | Room | Level | Size | M | What is in it |
 |---|---|---|---|---|
 | Grand Hall | Ground | 40 × 56 (+ apse) | 3 | Two curved stairs down (about 14 m in), two curved flights up, open to the balcony; three-tier chandelier, twin fireplaces with sofas, red runner, benches, marble side tables, tall portraits between the pilasters, urns, clocks, raised panels |
-| Cinema | Basement to ground | 28 × 22.5 | 4 | Seats step down 6.5 m from the back (west, ground level) to the front (east, basement level). 21:9 screen, 18 × 7.7 m, on the east wall, in a gold proscenium on a stage; aisle lights, rope barriers, acoustic panels, spotlights, posters, booth window and projector beam, a refreshment counter. The ceiling drops under the pool basin. Doors on the south side wall only: one at ground level, one at basement level |
+| Cinema | Basement to ground | 28 × 22.5 (+ bay) | 4 | Seats step down 7.5 m in 10 tiers from the back (west, ground level) to the front (east, basement level). 21:9 screen, 16.8 × 7.2 m, on the east wall, in a gold proscenium on a stage; aisle lights, rope barriers, acoustic panels, spotlights, posters, booth window and projector beam, a refreshment counter. The ceiling drops under the pool basin. Doors on the south side wall only: one at ground level, one at basement level |
 | Discussion room | Ground | 28 × 22.5 (+ bay) | 6 | Projector wall, oval table with 12 chairs, bookshelves, a map table, a globe, a drinks trolley, desk with the player map |
 | Vault | Ground | 28 × 22.5 (+ bay) | 5 | Round vault door, player shop, demon shop, lockers, deposit wall, gold bars, crates, a counting table with cash. Safe room |
 | Kitchen | Ground | 28 × 22.5 (+ bay) | – | Counters, island with a hanging pot rack on chains, stove with copper hood, fridge, cabinets, pantry shelves, butcher block, bread oven, dining table with 6 chairs in the bay; pots, pans, plates, wine, sacks, barrels, herbs (props to hide as) |
 | Upper hall (balcony) | Upper | 40 × 56 | – | Walkways round the opening, 12 pillars, balustrade, sofas with side tables, console tables, grandfather clocks, painting rows, planters, rugs |
 | Gallery room | Upper | 18 × 12 | – | Above the front door. Busts on pedestals, glass cases, stanchions, a bench, a salon wall of paintings, red carpet; doors on both sides |
-| Pool | Upper | 28 × 22.5 (+ bay) | 8 | Basin 18 × 12 m centred in the room, water 1.7 m deep, steps at both short ends with brass ladders, lane ropes; even decks with rows of loungers, towel racks, lanterns, palms; the glass lantern above is the basin plus a 2 m border |
-| Security | Upper | 28 × 22.5 (less the stair tower) | 9 | Camera wall over 16 CRTs, two L-shaped desks with monitors and rolling chairs, 5 server racks, blueprint boards, a lit status map, radio table, reel machines, key cabinet, door-lock panel, cable tray |
-| Comms | Upper | 28 × 22.5 (+ bay) | 7 | Radio wall in the bay, long desk with transceivers and 3 chairs, antenna rack, chart table, cabinet, status map, key cabinet; call the chopper here |
-| Lounge | Upper | 28 × 22.5 (less the stair tower) | – | Chesterfields round a coffee table, fireplace with a landscape above, 5.6 m bookshelves with a ladder, armchairs, a piano, a drinks cabinet, a chess table in the bay, lamps |
+| Pool | Upper | 24.5 × 19 (+ bay) | 8 | Basin 18 × 12 m centred in the room, water 1.7 m deep, steps at both short ends with brass ladders, lane ropes; even decks with rows of loungers, towel racks, lanterns, palms; the glass lantern above is the basin plus a 2 m border |
+| Security | Upper | 24.5 × 19 (+ bay, less the stair tower) | 9 | Camera wall over 16 CRTs, two L-shaped desks with monitors and rolling chairs, 5 server racks, blueprint boards, a lit status map, radio table, reel machines, key cabinet, door-lock panel, cable tray |
+| Comms | Upper | 24.5 × 19 (+ bay) | 7 | Radio wall in the bay, long desk with transceivers and 3 chairs, antenna rack, chart table, cabinet, status map, key cabinet; call the chopper here |
+| Lounge | Upper | 24.5 × 19 (+ bay, less the stair tower) | – | Chesterfields round a coffee table, fireplace with a landscape above, 5.6 m bookshelves with a ladder, armchairs, a piano, a drinks cabinet, a chess table in the bay, lamps |
 | Garage | Basement | 28 × 22.5 | 2 | Two cars (one P1-style hypercar, no brand), workbench, tyre rack, tool pegboard, an engine on a stand, a hoist. Two exits: the basement passage and a stair up to the yard (south). The west shutter is half closed (no way through) |
-| Electrical shaft | Basement | 8 × 9.5 | 1 | Switch board on the west wall: one light switch per room (15), cable tray, spare parts |
+| Electrical shaft | Basement | L, 12 × 14.5 (136 m²) | 1 | Switch board on the west wall: one light switch per room (17); breakers and a transformer on the north wall; cable tray, spare parts |
 | Nuclear reactor hall | Basement | 40 × 16 | – | Reactor core in an octagon shield (final mission), consoles with screens, two tanks, workbench, tool chest, gauges |
 | Boiler room | Basement | 8 × 9.5 | – | Tanks, furnace; the laundry chute lands here |
 | Brewery | Basement | 28 × 22.5 (+ bay) | – | Copper kettles with domes and pipes, mash tun, 4 fermenting vats, cooling coil, bottling bench, sacks, hop baskets, bottle shelves, crates |
@@ -145,7 +145,7 @@ Sizes are W × D in metres. "M" is the machine number on the plans.
   - North, behind the house: a hedge maze (yew 2.6 m, walks about 3.3 m, two entrances, a ruined chapel and a well in the middle), reached by a path from the back steps.
   - A low iron railing on a stone kerb rings the house, open at the drive, the back steps, the garage stair and the ramp.
   - Campfire to the west; a garden shed to the west; the graveyard to the south-east: about 14 graves scattered at random round a withered oak (Celtic crosses, obelisks, ledger tombs, broken headstones, rounded headstones with iron rails), snowy mounds, candles and lanterns, a mausoleum, its own iron fence and gate.
-  - About 160 snowy pines in groves (clear of the house, paths, walls and rails), grass tufts over the lawns and the valley, and the irregular curved stone path (3 m wide, the v5 loop scaled to the bigger house) round the mansion, with lamps every 20 m, benches and statues.
+  - 117 snowy pines in groves (clear of the house, paths, walls and rails), 234 grass patches over the lawns and the valley, and the irregular curved stone path (5 m wide loop and near-house paths, far paths 3 m) round the mansion, with lamps every 20 m, benches and statues.
   - Fire lamps: iron posts and wall torches at every outside door, the porch, round the plaza, at both gates and the graveyard gate, and along the platform (each a `fire` light and a `FireLight` socket).
 - **Railway:** a curved through line (tightest curve about 190 m, tested ≥ 150 m) out of a stone tunnel in the north-east, past the station with a passing loop (2 tracks, turnouts at both ends), into a second tunnel in the south-east. Gravel ballast with shoulders, sleepers every 0.8 m along the curve, spikes, rails; 2 semaphore signals at the ends of the loop.
 - **Station** (outside the wall, by the east gate): a booking hall with a clock tower, two platforms, a footbridge, a signal box, a water tower and a goods shed (v6.6); the steam train stands at platform 1.
@@ -189,7 +189,7 @@ Sizes are W × D in metres. "M" is the machine number on the plans.
 ## Art pass
 - **Structure:** one Level Instance per floor (Basement, Ground, Upper, Terrace), plus one for Outside and one for the Valley.
 - **Modular kit** (Nanite, 50 cm grid):
-  - Walls 7.5 m high on the ground floor, 6.5 m upstairs, 6 m in the basement, 20 cm thick. Stairs are at most 31° steep with 0.18–0.20 m risers.
+  - Rooms 8.5 m high on the ground floor, 7.5 m upstairs, 7 m in the basement; walls 20 cm thick (plus the 0.5 m granite skin outside). Stairs are at most 31° steep with 0.18–0.20 m risers.
   - **Raised detail everywhere** (already in the greybox): baseboards, chair rails, crown mouldings, raised panels, hall pilasters, coffered ceilings, medallions, door casings and caps, thresholds, stair nosings, stringers, newel posts, balusters, column plinths and capitals, the whole façade. Keep it when swapping in final meshes, so textures read with depth.
   - **Every doorway is a double door:** 3.2 m wide, 4.2 m tall (garage yard-stair door 2.8 m). Two leaves (`DoorLeaves` folder) stand open flat against the wall, or at 90° into the room where the wall has no space.
   - Window bays every 3.6 m.
@@ -199,14 +199,14 @@ Sizes are W × D in metres. "M" is the machine number on the plans.
   - Cinema: red velvet.
   - Vault: steel and stone.
   - Basement: concrete, pipes, a blue-glowing reactor.
-- **Third-person readability:** keep ceilings at 6 m or more (5 m in the basement). Keep tall furniture away from doorways, so the camera stays clear (the placement code keeps door swings, machines, vents, chain spots and stairs free).
+- **Third-person readability:** keep ceilings as they are (8.5 m ground, 7.5 m upper, 7 m basement). Keep tall furniture away from doorways, so the camera stays clear (the placement code keeps door swings, machines, vents, chain spots and stairs free).
 - **Windows:** at most 3 per room, inside and out. A wing room has 1 centred on its outer west/east wall and 2 on its north/south side, one each side of the canted bay (north rooms north, south rooms south), on both floors; where a flank is too short (the upper south rooms) that one sits in the bay front. The Cinema's 3, the Discussion room's side window and the Security room's loggia window are outside only (glass and surround on the facade, solid wall inside). The rest are real holes with warm glass, a frame, a brass rod and tied-back curtains.
 - **Wall register:** every wall-mounted thing (pilasters, door zones, windows, paintings, wall art, clocks, sconces, screens, fireplaces, shelves) takes its own piece of wall; `walk.js` fails on any overlap.
 - **Paintings:** placeholders with moulded frames and a canvas whose front face has 0–1 UVs; `layout.json` → `paintings` lists each (centre, size, yaw, facing, shape: portrait 2:3, landscape 3:2, square) for the art in Unreal.
 - **Railway bed:** one smooth line between the tunnel mouths (smoothed ground, ≤ 2% grade, level by the platform); the ground is cut and filled to it within 3.5 m, blending out by 12 m; the tunnel mouths sit at the bed height.
 - **Paths:** where a side path meets or crosses another path or the plaza, curved paving patches round the corners (`SITE.pathFillets`); bends get round joints.
 - **Furniture:** placeholders in every room (`Props/<room>` folders). Big pieces are static cover; small items stand in clusters of 3–5 with `morph: true` (Unreal tag `MorphableProp`); paintings hang at 1.6–2.2 m.
-- **Foliage:** pines and grass as foliage instances. Snow and falling leaves with Niagara.
+- **Foliage:** grass, pines, the forest and boulders as foliage instances (`layout.json` → `foliage`). Snow and falling leaves with Niagara.
 - **Free sources only:** Fab free listings, Megascans, Poly Haven. Log every asset in `docs/ASSETS.md`.
 
 ## Lights (game rule: dark at start)
@@ -219,19 +219,22 @@ Sizes are W × D in metres. "M" is the machine number on the plans.
 |---|---|---|
 | `BP_Machine` | 10 | `machines` |
 | `BP_Vent` (demons and engineers) | 6 | `vents` |
-| `BP_LightSwitch` | 15 | `switches` |
+| `BP_LightSwitch` | 17 | `switches` |
 | `BP_TerraceGate` | 2 | stairs `TSW`, `TSE` (`gate`): a folding iron gate, 4 panels per leaf tagged `gate` and `Fold0`..`Fold3`, each on a `Hinge_` point at its post. It stands folded open (nothing blocks the stair); the Blueprint unfolds it to close the stair until the chopper call |
-| `BP_ReactorCore` | 1 | reactor hall (48, 8, −4.5) |
-| `BP_ChopperExit` | 1 | helipad (48, 13, 17.6) |
+| `BP_ReactorCore` | 1 | reactor hall (48, 8, −5.5) |
+| `BP_ChopperExit` | 1 | helipad (48, 13, 19.6) |
 | `BP_SafeRoom` | 1 | room `VAULT` |
 | `BP_ChainSpot` | 9 | `chainSpots` in `map-data.js` (`wall` says which wall the ring is on) |
 | `BP_LaundryChute` | 1 | `chutes` in `map-data.js` (hatch on the balcony, exit in the Boiler room) |
-| `BP_DoubleDoor` | 27 | `doorways` (or the `Hinge_` points the script makes) |
-| Sconce lights | 124 | `lights` with `kind: "sconce"`, inside their room's `BP_RoomLights` |
-| Fire lamps / beacons | 31 / 16 | `lights` with `kind: "fire"` (flicker) or `"beacon"` (pulse); `sockets` mark the steam and fire effects |
-| Decals (CC0) | 18 | `decals` |
-| Morphable props | ~120 items | meshes with `morph: true` (tag `MorphableProp`) |
-| Player start (lobby) | 1 | `playerStart` |
+| `BP_DoubleDoor` | 31 | `doorways` (or the `Hinge_` points the script makes) |
+| Sconce lights | 76 | `lights` with `kind: "sconce"`, inside their room's `BP_RoomLights` |
+| Fire lamps / beacons / candle stands | 52 / 16 / 24 | `lights` with `kind: "fire"` or `"candle"` (flicker) or `"beacon"` (pulse); `sockets` mark the steam and fire effects |
+| Decals (CC0) | 25 | `decals` |
+| Morphable props | 1,865 items | meshes with `morph: true` (tag `MorphableProp`) |
+| Player start (lobby) | 1 | `playerStart` (porch, 48, 64, +1.2) |
+| Room lights | 36 | `lights` without a `kind` (one or more per room, inside `BP_RoomLights`) |
+| Statue sockets | 73 | `sockets` with `kind: "statue"` (BUILD-PLAN 8.14) |
+| Paintings | 87 | `paintings` |
 
 ## Still to decide
 - Should any room without a machine get one: Kitchen, Lounge, Gallery room, Reactor hall, Boiler room?

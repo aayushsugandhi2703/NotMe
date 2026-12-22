@@ -42,7 +42,7 @@ Builds the final mansion map (`map/README.md`, steps under "Building it in Unrea
 
 ## Phase 2: Multiplayer, lobby, host settings
 - [ ] **2.1** Sessions: host, join, public or private. Start with LAN, then Epic Online Services. Read: GD §2.
-- [ ] **2.2** Lobby in the hallway passage outside the mansion; the doors open when enough players have joined. Read: GD §2, §5.
+- [ ] **2.2** Lobby on the front porch; the front door opens when enough players have joined. Read: GD §2, §5.
 - [ ] **2.3** Host settings: number of demons, max players, demon pick (host picks or random), vent uses for demons and engineers. Read: GD §2.
 - [ ] **2.4** Player picks an avatar (ready-made first, creator later) and a class. Read: GD §2, §6.
 - [ ] **2.5** Movement replicates. Fixed speeds for players and demons. Read: GD §6, §9.
@@ -67,8 +67,8 @@ Builds the final mansion map (`map/README.md`, steps under "Building it in Unrea
 **Done when:** a full 4-player match runs from the lobby to the result screen with no crashes, and all gameplay tests for this phase pass.
 
 ## Phase 4: Player actions
-- [ ] **4.1** Jump and fall damage: none up to 4 m, then 10 HP per extra metre; the balcony balustrade (1 m) can be jumped, a 7.5 m drop = 35 HP. Read: GD §6.
-- [ ] **4.2** Prop disguise: F on a hovered prop; move (7.5 m/s) and double jump as the prop; health shell by size (30/60/100), break it and the player pops out; after 15 s a noise plus a 2 s position ping to demons, then the 15 s timer restarts; no cooldown, F on another object switches props at once and restarts the timer; inside only. Read: GD §6.
+- [ ] **4.1** Jump and fall damage: none up to 4 m, then 10 HP per extra metre; the balcony balustrade (1 m) can be jumped, a 9 m drop = 50 HP. Read: GD §6.
+- [ ] **4.2** Prop disguise: F on a hovered prop; move (7.5 m/s) and double jump as the prop; health shell by size (30/60/100), break it and the player pops out; after 15 s a noise plus a 2 s position ping to demons, then the 15 s timer restarts; no cooldown, F on another object switches props at once and restarts the timer; works inside and outside. Read: GD §6.
 - [ ] **4.3** Door stun: a shut door stuns a demon for 2 s. Read: GD §6.
 - [ ] **4.4** Cold: body heat drops outside, then HP drains (2.5 min max); indoors and the campfire warm you. Read: GD §12.
 - [ ] **4.5** Classes: Engineer (vents), Mechanic (+20% fix speed), Scientist (sees cursed machines, +25% medkit). Read: GD §6.
@@ -129,8 +129,8 @@ Builds the final mansion map (`map/README.md`, steps under "Building it in Unrea
 - [ ] **8.12** Fire lamps and beacons: one Point Light per `layout.json` light with `kind: "fire"` (flicker) or `"beacon"` (pulse), no shadows; grass and pines as foliage from `layout.json` → `foliage`. Check the cost on the M4 Air. Read: GD §16, §18.
 - [ ] **8.10** Sconces: one small Point Light per `layout.json` light with `kind: "sconce"`, inside its room's `BP_RoomLights`, so it switches with the room. No shadows (cheap on the M4 Air). Read: GD §11.
 - [ ] **8.11** Rose window: a light function or projected light so moonlight throws the stained-glass colours onto the balcony; check the cost on the M4 Air. Read: GD §3.
-- [x] **8.1e** v6 fix list (2026-12-22): stair wells open, Cinema walls and base without gaps, chain spot on a wall, cellar-style basement, medallions removed, wall register (no overlaps), framed screen, window swap (Cinema outside only), painting placeholders, smooth railway bed with cut and fill, curved path joins. Read: GD §3, §15.
-- [ ] **8.12** Paintings: drop free public-domain or CC0 art onto the painting placeholders (`layout.json` → `paintings`; canvases tagged `Painting` + shape, UVs fill 0–1). Log each in `docs/ASSETS.md`. Read: GD §17, §19.
+- [x] **8.1l** v6 fix list (2026-12-22): stair wells open, Cinema walls and base without gaps, chain spot on a wall, cellar-style basement, medallions removed, wall register (no overlaps), framed screen, window swap (Cinema outside only), painting placeholders, smooth railway bed with cut and fill, curved path joins. Read: GD §3, §15.
+- [ ] **8.16** Paintings: drop free public-domain or CC0 art onto the painting placeholders (`layout.json` → `paintings`; canvases tagged `Painting` + shape, UVs fill 0–1). Log each in `docs/ASSETS.md`. Read: GD §17, §19.
 - [ ] **8.9** Furniture dressing: swap the placeholders for free assets (Fab free listings incl. Megascans, Poly Haven, ambientCG; commercial licence only), keep the `MorphableProp` tag on small items, log each in `docs/ASSETS.md`. Read: GD §4, §19.
 
 **Done when:** every route in `map/tests/walk.js` can be walked in Unreal, and all engine tests pass.
@@ -141,7 +141,7 @@ Builds the final mansion map (`map/README.md`, steps under "Building it in Unrea
 - [ ] **9.1** Landscape material: rock, with snow and ice by height and slope plus random noise (Megascans). Read: GD §16.
 - [ ] **9.2** Sky: Sky Atmosphere, Volumetric Clouds, Exponential Height Fog, Sky Light; sun and moon lights, only one casting shadows at a time. Read: GD §16.
 - [ ] **9.3** Day–night controller: opposite sun and moon arcs, day length, clear or cloudy blends; matches start at dusk or night. Read: GD §16.
-- [ ] **9.4** Railway: a spline track from the mountains, rusty wagons and old props. Read: GD §16.
+- [ ] **9.4** Railway: swap the greybox track for a spline track along the bed between the two tunnels; dress the station, train and goods yard. Read: GD §16.
 
 **Done when:** a full day–night loop runs at the target fps on the MacBook Air M4 (Low preset).
 

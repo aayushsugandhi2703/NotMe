@@ -86,7 +86,7 @@ The living design doc. Each section stands alone, so a task can point to one sec
 | Room | Level | What is in it | Machine |
 |------|-------|---------------|---------|
 | Grand Hall | Ground | Front door, curved stairs down and up, open to the balcony, chandelier, twin fireplaces, red runner, benches, tall portraits, urns with palms | Yes |
-| Cinema | Basement to ground | Seats step down 5.5 m to a 21:9 screen in a gold arch; aisle lights, posters, ferns; one door on each level | Yes |
+| Cinema | Basement to ground | Seats step down 7.5 m to a 21:9 screen (16.8 × 7.2 m) in a gold arch; aisle lights, posters, ferns; one door on each level | Yes |
 | Discussion room | Ground | Projector wall (goals, progress), oval table with 12 chairs, bookshelves, map table, globe, drinks trolley, desk (players left and where) | Yes |
 | Vault | Ground | Round vault door, player shop, demon shop, deposit boxes, gold bars, crates; safe room; no plants or paintings | Yes |
 | Kitchen | Ground | Island with a hanging pot rack, stove with copper hood, counters, dining table in the bay, bread oven, pots, pans, sacks, barrels, herbs | No |
@@ -278,7 +278,7 @@ The living design doc. Each section stands alone, so a task can point to one sec
 - **Rule:** outside, players lose body heat. They can last **at most 2.5 min** outside before their health is gone.
   - Body heat drops from 100 to 0 in **60 s** [tune].
   - At 0 heat, HP drains from 100 to 0 in **90 s** [tune].
-- **Warming up:** being indoors, or standing near the campfire, restores body heat.
+- **Warming up:** being indoors, or standing near a campfire (8 on the map), restores body heat.
 - **Crows:** a demon's crows lower body heat (§9).
 
 ## 13. Systems  [todo]
@@ -424,7 +424,7 @@ Every feature comes with a test script. Tests run before each merge and must pas
   - A boundary wall on a curved, irregular line: grand iron railings 3.9 m high with gilded tips, urn-topped stone piers and a yew hedge inside. Only two openings: the main gate (urn piers and an iron overthrow with a gilt crest) and the east gate to the station.
   - Gardens: a formal parterre either side of the fountain plaza (low box: cover, not walls) and a hedge maze behind the house (yew 2.6 m: no seeing over, two entrances so a demon cannot trap a survivor, a ruined chapel and a well in the middle).
   - A round stone plaza in front with a tiered fountain, a short drive up to the porch steps, and the gate road.
-  - A low iron railing round the house; a campfire to the west; a graveyard to the south-east (4 rows of 6 headstones, a mausoleum, its own iron fence); a garden shed.
+  - A low iron railing round the house; 8 campfires (the main one to the west); stones from small to heavy; a graveyard to the south-east (about 14 graves scattered round a withered oak, a mausoleum, its own iron fence); a garden shed.
   - Snowy pines in groves (clear of the house, paths, walls and rails), grass tufts over the lawns and the valley, and an irregular curved stone path round the mansion, lined with lamps, benches and statues.
   - Fire lamps (iron posts and wall torches) at every outside door, the porch, round the plaza, at both gates, on wall piers, at the graveyard gate and along the platform.
 - **Valley:** snowy, about 350 m across, rolling gently beyond the grounds. Low hills close by (8–30 m), with dark forest patches.
@@ -439,7 +439,7 @@ Every feature comes with a test script. Tests run before each merge and must pas
 
 ## 17. Look and style  [todo]
 - **Theme:** a dark, grand gothic mansion (see `map/reference/0-exterior.png`).
-  - Outside: a rusticated stone plinth, string courses and a dentil cornice, pilasters, arched window surrounds, a balustrade parapet, a gothic château roof (slate mansards with dormers, a glass lantern over the pool, round turrets on the corners, cone roofs on the wings and domed cupolas on the hall, a roof garden with a glass orangery and the clock front), chimneys, and a pillared portal with a pediment over the porch steps.
+  - Outside (v6.4): Gothic Revival walls (dark granite skin, battered plinth, quoins, buttresses with pinnacles, niches with statues, a corbel table and plain parapet) with Second Empire windows (deep, pedimented, with balconettes), a gothic château roof (slate mansards with dormers, a glass lantern over the pool, round turrets on the corners, cone roofs on the wings and domed cupolas on the hall, a roof garden with a glass orangery and the clock front), chimneys, and a pillared portal with a pediment over the porch steps.
   - Winter: snow caps on roofs, sills, ledges, cornices and tower bands; icicles under the porch eaves, the station canopy, the gargoyles and the tower cornices; stepped buttresses between the ground-floor windows; 8 gargoyle spouts; iron bars on the basement windows; half-open shutters on the side windows.
   - In Unreal: a master material adds snow and frost on upward faces outdoors and damp moss and grime near the ground; free CC0 decals add drag marks to the chains, scorch marks, pool puddles and snowy footprints (spots in `layout.json` → `decals`).
   - Materials: marble, gold, stone and dark wood.
@@ -472,6 +472,7 @@ Every feature comes with a test script. Tests run before each merge and must pas
 - Every **[tune]** number, after playtests.
 
 ## Change log
+- 2026-12-22: Docs brought up to v6.7: notme.md §11–13 rewritten (was v5); map/README room sizes, heights, counts and Unreal actor table fixed; GD cinema drop (7.5 m), graveyard, façade and campfires; BUILD-PLAN lobby on the porch, 9 m = 50 HP, props inside and outside, duplicate task ids (8.1l, 8.16), railway task; map name v6.7; no links to the removed inspiration images.
 - 2026-12-22: No placeholder glow or pretend effects: every window is clear glass (the rose window keeps its colours), no material glows (lights stay), the 52 fire-box lanterns are lantern glass, the pool's steam spots are gone, cables have no collision, the valley firs lost their canopy cones (trunks, branches and forest spots stay; 9 low branches removed). The 3D view draws no flame, steam, water or leaf effects.
 - 2026-12-22: Rugs are one piece each for Unreal: a 1 cm slab in the rug's outline (holes kept), its main colour, UVs 0–1 across the rug for one rug texture, no collision. The layered borders, stripes, medallions and fringe are gone.
 - 2026-12-22: The empty pool is clear: two cinema spotlights that poked up through the basin floor now hang from the cinema's lower ceiling under it, and the two pool ladders are gone (the west and east steps stay). export.js checks nothing else stands in the pool.

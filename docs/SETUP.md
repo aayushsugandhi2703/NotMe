@@ -21,7 +21,7 @@ Checked on this Mac on 2026-12-21: Apple M4, macOS 27.3.
 | **Disk space** | Only **42 GB free**. The project, Unreal's cache (DDC) and Megascans need 100 GB or more. | Free up space: empty the Trash, clear old Xcode data (`~/Library/Developer/Xcode/DerivedData`), and remove unused Unreal versions and the `MyProject` test project. Use an external drive only if you already own one. |
 | Blender (optional, free) | Fix or convert models, check GLB files | `brew install --cask blender` |
 | **Epic Developer Portal** (free) | Online sessions, lobbies and voice with Epic Online Services | Create a product at dev.epicgames.com. You have to do this sign-up yourself. |
-| itch.io account (free) | Publish the game for free | At ship time (Phase 10) |
+| itch.io account (free) | Publish the game for free | At ship time (Phase 12) |
 | Mixamo (free Adobe account) | Character animations | Phase 3 onward |
 
 ## Unreal plugins to turn on (Edit > Plugins)
