@@ -174,6 +174,8 @@ def spawn_shape(d, mats):
         tags.append(unreal.Name(MORPH_TAG))  # a small prop a survivor can turn into
     if d.get("painting"):
         tags += [unreal.Name("Painting"), unreal.Name(d["painting"])]  # a canvas placeholder: drop the art material on it (UVs fill 0-1)
+    if d.get("swap"):
+        tags.append(unreal.Name("SwapPlaceholder"))  # v6.5: a placeholder statue; BP_ArtSocket hides it when a real statue is set on its socket
     if d.get("movable") and d.get("hinge"):
         # doors, vent hatches and switches: a Movable part attached to a hinge point, so a Blueprint can rotate the hinge
         hx, hy, hz = d["hinge"]
@@ -253,7 +255,7 @@ def spawn_light(l):
     c.set_editor_property("source_radius", 20.0)
     c.set_editor_property("light_color", fcolor(l["color"]))
     kind = l.get("kind")
-    if kind in ("sconce", "fire", "beacon"):
+    if kind in ("sconce", "fire", "beacon", "candle"):
         # many small lights: no shadows (cheap on the M4 Air); tagged so a Blueprint can flicker fires and pulse beacons
         c.set_editor_property("cast_shadows", False)
         a.tags = [unreal.Name(kind)]
@@ -261,11 +263,19 @@ def spawn_light(l):
 
 
 def spawn_socket(s):
-    # an empty marker where an effect goes: SteamEmitter (a Niagara steam plume on the locomotive), FireLight (a flickering light),
-    # FountainEmitter (a small Niagara water jet on the roof garden fountain)
-    a = eas.spawn_actor_from_class(unreal.TargetPoint, unreal.Vector(s["at"][0] * CM, s["at"][1] * CM, s["at"][2] * CM))
-    a.tags = [unreal.Name(s["kind"])]
-    return finish(a, "Socket_" + s["name"], "Effects")
+    # an empty marker: SteamEmitter (a Niagara steam plume on the locomotive), FireLight (a flickering light), FountainEmitter (a small
+    # Niagara water jet on the roof garden fountain), candle (a small flickering light on a floor candle stand), and (v6.5) statue: where
+    # a real statue stands. A statue socket is at the statue's bottom centre and carries its turn and the biggest size that fits
+    # (MaxBounds=w,d,h in metres); BP_ArtSocket scales a Fab statue (pivot at its bottom centre) to fit and hides the SwapPlaceholder.
+    rot = unreal.Rotator(roll=0.0, pitch=0.0, yaw=float(s.get("facing", s.get("yaw", 0.0))))
+    a = eas.spawn_actor_from_class(unreal.TargetPoint, unreal.Vector(s["at"][0] * CM, s["at"][1] * CM, s["at"][2] * CM), rot)
+    folder = "Statues" if s["kind"] == "statue" else "Effects"
+    finish(a, "Socket_" + s["name"], folder)
+    tags = [unreal.Name(TAG), unreal.Name(s["kind"])]
+    if s["kind"] == "statue":
+        tags += [unreal.Name("StatueSocket"), unreal.Name("MaxBounds=" + ",".join(str(v) for v in s["maxBounds"]))]
+    a.set_editor_property("tags", tags)   # after finish(), which sets the tags too
+    return a
 
 
 def spawn_room_label(room):

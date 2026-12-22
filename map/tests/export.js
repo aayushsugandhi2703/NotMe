@@ -43,6 +43,16 @@ const man = readGLB(mansionFile), val = readGLB(valleyFile);
   else console.log(`Hinged parts: OK (${kinds.door} door leaves, ${kinds.vent || 0} vent hatches, ${kinds.switch || 0} switches, each its own node at its hinge)`);
 }
 
+// 2b. v6.5: every socket is an empty node in mansion.glb with its kind; statue sockets carry the biggest size that fits, and every
+//     statue placeholder sits in the Swap/Statues folder
+{
+  const empty = man.nodes.filter(n => n.mesh === undefined), byN = Object.fromEntries(empty.map(n => [n.name, n])), miss = (G.sockets || []).filter(s => !byN[s.name] || byN[s.name].extras.kind !== s.kind);
+  const st = (G.sockets || []).filter(s => s.kind === 'statue'), badSt = st.filter(s => !(byN[s.name] && byN[s.name].extras.maxBounds && byN[s.name].extras.maxBounds.length === 3));
+  const ph = G.meshes.filter(m => /^(Bust|Figure|Armour|NicheFigure|NicheHeadStone|Statue_\d)/.test(m.name.replace(/^[A-Z]+_/, '')) && m.folder !== 'Swap/Statues');
+  if (miss.length || badSt.length || ph.length || !man.nodes.some(n => n.name === 'Swap/Statues')) fail(`sockets: ${miss.length} missing, ${badSt.length} statue sockets without a size, ${ph.length} placeholders outside Swap/Statues`);
+  else console.log(`Sockets: OK (${empty.length} empty nodes, ${st.length} statue sockets with sizes, placeholders in Swap/Statues)`);
+}
+
 // 3. the mansion is split into folder nodes, not one merged mesh
 {
   const folders = man.nodes.filter(n => !n.extras).length;
@@ -56,6 +66,7 @@ const man = readGLB(mansionFile), val = readGLB(valleyFile);
   else console.log('valley.glb: OK (terrain only)');
   const box = [Infinity, -Infinity, Infinity, -Infinity];
   man.nodes.forEach(n => {
+    if (n.mesh === undefined) return;   // socket markers (v6.5) have no mesh
     const t = n.translation || [0, 0, 0];
     man.meshes[n.mesh].primitives.forEach(p => { const a = man.accessors[p.attributes.POSITION]; box[0] = Math.min(box[0], a.min[0] + t[0]); box[1] = Math.max(box[1], a.max[0] + t[0]); box[2] = Math.min(box[2], a.min[2] + t[2]); box[3] = Math.max(box[3], a.max[2] + t[2]); });
   });

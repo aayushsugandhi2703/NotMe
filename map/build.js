@@ -137,6 +137,12 @@ function addTerrain(P, t, runs) {
     [[ax, y0], [bx, y0], [ax, y1], [bx, y1]].forEach(([x, y]) => { p.pos.push(x, z, y); p.nor.push(0, 1, 0); p.uv.push(x / 10, y / 10); p.col.push(0.80, 0.83, 0.86); });
     p.idx.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
   });
+  // v6.5: the snow mounds, 1 m cells with their corner heights (their edges meet the flat strips at 0)
+  if (runs) M.moundCells().forEach(([x, y, h00, h10, h01, h11]) => {
+    const base = p.pos.length / 3, z = -0.08, nx = ((h10 - h00) + (h11 - h01)) / 2, ny = ((h01 - h00) + (h11 - h10)) / 2, nm = norm3([-nx, -ny, 1]);
+    [[x, y, h00], [x + 1, y, h10], [x, y + 1, h01], [x + 1, y + 1, h11]].forEach(([vx, vy, h]) => { p.pos.push(vx, z + h, vy); p.nor.push(nm[0], nm[2], nm[1]); p.uv.push(vx / 10, vy / 10); p.col.push(0.84, 0.87, 0.90); });
+    p.idx.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
+  });
 }
 
 // write a GLB: nodes = [{ name, prims, origin }]; each node holds one mesh, translated to its origin (a hinge, or 0)
@@ -160,6 +166,8 @@ function writeGLB(nodes, file) {
     materials.push(mat); return (matIndex[name] = materials.length - 1);
   };
   nodes.forEach(nd => {
+    // an empty node (v6.5): a socket marker with no mesh, at its spot, carrying its data in extras
+    if (nd.empty) { const o = nd.origin; gltfNodes.push({ name: nd.name, translation: [o[0], o[2], o[1]], extras: nd.extras }); return; }
     const prims = [];
     Object.keys(nd.prims.by).forEach(name => {
       const p = nd.prims.by[name], pos = new Float32Array(p.pos), nor = new Float32Array(p.nor), uv = new Float32Array(p.uv), idx = new Uint32Array(p.idx);
@@ -206,7 +214,9 @@ const kb = n => (n / 1024).toFixed(0) + ' KB';
     addMesh(group(m.folder).prims, m);
   });
   const all = Object.values(groups).concat(nodes);
-  console.log(`out/mansion.glb: ${kb(writeGLB(all, path.join(GAME, 'mansion.glb')))}, ${Object.keys(groups).length} folder nodes, ${nodes.length} hinged parts`);
+  // sockets (statues, candle lights, fire, steam, the fountain) as empty nodes, so tools reading the GLB find them too
+  (g.sockets || []).forEach(s => all.push({ name: s.name, empty: true, origin: s.at, extras: { kind: s.kind, ...(s.maxBounds ? { maxBounds: s.maxBounds } : {}), ...(s.yaw !== undefined ? { yaw: s.yaw } : {}), ...(s.facing !== undefined ? { facing: s.facing } : {}) } }));
+  console.log(`out/mansion.glb: ${kb(writeGLB(all, path.join(GAME, 'mansion.glb')))}, ${Object.keys(groups).length} folder nodes, ${nodes.length} hinged parts, ${(g.sockets || []).length} socket nodes`);
   const valley = new Prims(); addTerrain(valley, terrain, groundRuns);
   console.log('out/valley.glb:', kb(writeGLB([{ name: 'valley-mountains', prims: valley }], path.join(GAME, 'valley.glb'))));
   const old = path.join(GAME, 'mansion-layout.glb'); if (fs.existsSync(old)) fs.unlinkSync(old);   // replaced by the two files above
@@ -243,6 +253,7 @@ const kb = n => (n / 1024).toFixed(0) + ' KB';
   }
   // the flat grounds as strips with holes over the basement (v6.1)
   groundRuns.forEach(([rx0, ry0, rx1, ry1]) => { const ax = Math.max(rx0, cut[0]), bx = Math.min(rx1, cut[2]); if (bx - ax < 1e-6 || ry0 < cut[1] - 1e-6 || ry1 > cut[3] + 1e-6) return; const a = [ax, ry0, -0.08], b = [bx, ry0, -0.08], c = [ax, ry1, -0.08], d = [bx, ry1, -0.08]; ter.push([a, b, c], [b, d, c]); });
+  M.moundCells().forEach(([x, y, h00, h10, h01, h11]) => { const a = [x, y, h00 - 0.08], b = [x + 1, y, h10 - 0.08], c = [x, y + 1, h01 - 0.08], d = [x + 1, y + 1, h11 - 0.08]; ter.push([a, b, c], [b, d, c]); });   // v6.5 snow mounds
   writeSTL('mansion-valley.stl', tris.concat(ter), 'NotMe mansion, valley and mountains');
 }
 
@@ -366,7 +377,7 @@ const kb = n => (n / 1024).toFixed(0) + ' KB';
       // Quick Look draws an SVG exactly only on a square canvas: draw the plan on a square and crop it back out of the middle
       const doc = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x - (S - vw) / 2} ${y - pad - (S - vh) / 2} ${S} ${S}" width="${N}" height="${N}" class="${cls}"><style>${vars}${css}svg{width:${N}px;height:${N}px;max-height:none}</style>`
         + `<rect x="${x - (S - vw) / 2}" y="${y - pad - (S - vh) / 2}" width="${S}" height="${S}" fill="${V.bg || '#f3ece1'}"/>${roomFill(svg)}`
-        + `<text x="${x + w * 0.012}" y="${y - pad * 0.3}" style="text-anchor:start;font-weight:700;font-size:${(pad * 0.55).toFixed(2)}px;fill:#1d1216;stroke:none">NotMe mansion v6.3: ${title}</text></svg>`;
+        + `<text x="${x + w * 0.012}" y="${y - pad * 0.3}" style="text-anchor:start;font-weight:700;font-size:${(pad * 0.55).toFixed(2)}px;fill:#1d1216;stroke:none">NotMe mansion v6.5: ${title}</text></svg>`;
       const svgFile = path.join(tmp, `plan-${v}.svg`), png = path.join(GAME, `plan-${v}.png`), out = svgFile + '.png';
       fs.writeFileSync(svgFile, doc);
       spawnSync('qlmanage', ['-t', '-s', String(N), '-o', tmp, svgFile], { stdio: 'ignore', timeout: 60000 });

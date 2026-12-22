@@ -181,10 +181,12 @@ walk('path loop -> east gate -> station', [[125, 25], [140, 24], [150, 23.5], [1
   let minR = Infinity; const tr = S.railway;
   for (let i = 5; i + 5 < tr.length; i++) { const a = tr[i - 5], b = tr[i], c = tr[i + 5], A = Math.hypot(b[0] - c[0], b[1] - c[1]), B = Math.hypot(a[0] - c[0], a[1] - c[1]), C = Math.hypot(a[0] - b[0], a[1] - b[1]), area2 = Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])); if (area2 > 1e-9) minR = Math.min(minR, A * B * C / (2 * area2)); }
   if (minR < 150) bad.push(`the railway has a curve of radius ${minR.toFixed(0)} m (must be 150 m or more)`);
-  const paths = S.paths.concat([S.pathLoop.concat([S.pathLoop[0]])]);
-  S.trees.forEach(t => { if (t[0] > -14 && t[0] < 110 && t[1] > -16 && t[1] < 80) bad.push(`tree at (${t}) is too close to the house`); else if (paths.some(p => lineD(t, p) < 4.9)) bad.push(`tree at (${t}) is on a path`); else if (lineD(t, wallLoop) < 4.9) bad.push(`tree at (${t}) is in the wall`); else if (lineD(t, S.railway) < 8.9) bad.push(`tree at (${t}) is on the railway`); });
-  const [gx0, gy0, gx1, gy1] = S.graveyard.rect;
-  S.graves.forEach(g => { if (g.at[0] < gx0 + 1.5 || g.at[0] > gx1 - 1.5 || g.at[1] < gy0 + 1.5 || g.at[1] > gy1 - 1.5) bad.push(`grave at (${g.at}) is outside its plot`); });
+  const paths = S.paths.concat([S.loopLine]);
+  S.trees.forEach(t => { if (t[0] > -14 && t[0] < 110 && t[1] > -16 && t[1] < 80) bad.push(`tree at (${t}) is too close to the house`); else if (paths.some(p => lineD(t, p) < 4.9 + (S.widthOf(p) - S.pathWidth) / 2)) bad.push(`tree at (${t}) is on a path`); else if (lineD(t, wallLoop) < 4.9) bad.push(`tree at (${t}) is in the wall`); else if (lineD(t, S.railway) < 8.9) bad.push(`tree at (${t}) is on the railway`); });
+  // v6.5: the plot is irregular; every grave stays 1.5 m inside its fence, and so does the mausoleum
+  const plot = S.graveyard.poly, edgeD = p => lineD(p, plot.concat([plot[0]]));
+  S.graves.forEach(g => { if (!M.inPoly(g.at, plot) || edgeD(g.at) < 1.5) bad.push(`grave at (${g.at}) is outside its plot`); });
+  { const m = S.graveyard.mausoleum; [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([sx, sy]) => { const q = [m.at[0] + sx * m.size[0] / 2, m.at[1] + sy * m.size[1] / 2]; if (!M.inPoly(q, plot) || edgeD(q) < 1.5) bad.push('the mausoleum is not inside the graveyard'); }); }
   if (S.graves.length < 12 || S.graves.length > 16) bad.push(`there are ${S.graves.length} graves (want about 14)`);
   if (new Set(S.graves.map(g => Math.round(g.at[1]))).size < S.graves.length * 0.6) bad.push('the graves stand in rows (they should be scattered)');
   // no ground strip runs through a basement space (the white ground glitch)
@@ -264,7 +266,7 @@ walk('path loop -> east gate -> station', [[125, 25], [140, 24], [150, 23.5], [1
     if (has(/^WallPier\d+$/) < 80 || has(/^WallPier\d+_Urn$/) < 50) bad.push('too few rusticated piers with urns');
     if (has(/^Wall_Hedge\d+$/) < 60) bad.push('the yew hedge inside the railings is missing');
     if (has(/^Gatehouse_Overthrow[OI]\d$/) !== 20 || !has(/^Gatehouse_Crest$/) || has(/^Gatehouse_Gate\d$/) !== 2) bad.push('the main gate needs its overthrow, crest and two iron gates');
-    if (has(/^Parterre\d_Bed\d_BorderN$/) !== 8) bad.push('the two parterres need 4 box beds each');
+    if (new Set(G.meshes.filter(m => /^Parterre\d_Bed\d_Border_/.test(m.name)).map(m => m.name.slice(0, 15))).size !== 8) bad.push('the two parterres need 4 box beds each');
     if (Z.H < 2.4) bad.push('maze hedges are low enough to see over');
     if (Math.min(Z.cw, Z.ch) - Z.T < 3.2) bad.push(`maze walks are ${(Math.min(Z.cw, Z.ch) - Z.T).toFixed(2)} m wide (want 3.2 for the camera)`);
     const inBoxes = p => S.parterres.some(([x, y, w, d]) => p[0] > x && p[0] < x + w && p[1] > y && p[1] < y + d) || (p[0] > Z.x0 && p[0] < Z.x0 + Z.w && p[1] > Z.y0 && p[1] < Z.y0 + Z.d);
@@ -326,6 +328,96 @@ walk('path loop -> east gate -> station', [[125, 25], [140, 24], [150, 23.5], [1
   if (fil.length < 16 || fil.some(f => f.length < 8 || M.area(f) < 0.3)) bad.push(`path joins: ${fil.length} curved patches (expected at least 16, all with a curved edge)`);
   if (bad.length) { failed++; console.log('v6 fixes:\n- ' + bad.join('\n- ')); }
   else console.log(`v6 fixes: OK (stair wells open, chain spots on walls, ${W.length} wall items with no overlap, no base gaps, ${canv.length} painting placeholders with fit UVs, track grade ${(mg * 100).toFixed(1)}%, pieces meet, ground under the bed, ${fil.length} curved path joins)`);
+}
+
+// v6.4 facade (the user's pick): gothic-revival walls with second-empire windows. A 0.5 m granite skin on the outer walls (rooms keep
+// their size), wide windows with deep reveals, buttresses, niches with statues, a corbel table, cornice and parapet, a gothic arcade
+{
+  const bad = [], c = r => G.meshes.filter(m => r.test(m.name) && /^Exterior\//.test(m.folder)), mat = M.MATERIALS || (G.materials || {});
+  if ((mat.facade || {}).color !== '#5f5c58' || !mat.dressing) bad.push('facade is not granite with limestone dressings');
+  const skin = c(/^Skin/); if (skin.length < 300 || skin.some(m => Math.abs(m.size[1] - 0.5) > 0.01)) bad.push(`skin: ${skin.length} pieces, want 300+ all 0.5 m deep`);
+  // outer windows are wide (2.2 m or more where the wall allows; at most 3 narrower ones) with the glass 0.6 m or more behind the skin's face
+  const outer = G.windowHoles.filter(h => h.type === 'window' && h.outside), narrow = outer.filter(h => h.w < 2.2);
+  if (narrow.length > 3) bad.push(`${narrow.length} outer windows narrower than 2.2 m`);
+  const glass = G.meshes.filter(m => /^Window_/.test(m.name) && m.mat === 'window_glass');
+  const shallow = glass.filter(m => { const w = G.windows.find(w2 => Math.hypot(w2.at[0] - m.pos[0], w2.at[1] - m.pos[1]) < 0.4); return !w || Math.hypot(w.at[0] - m.pos[0], w.at[1] - m.pos[1]) + 0.5 < 0.58; });
+  if (shallow.length) bad.push(`${shallow.length} windows with a shallow reveal`);
+  // second-empire windows: ground ones under voussoirs and a keystone, upper ones with a pediment and a balconette
+  const g0 = G.windows.filter(w => w.level === 0 && !w.wall.A.open).length, keys = c(/^WindowKey_/).length, peds = c(/^PedimentRakeL_/).length, upper = G.windows.filter(w => w.level === 1 && !/WindowIn/.test(w.name || '')).length;
+  if (keys < g0 - 3 || c(/^Voussoir_/).length < keys * 6) bad.push(`ground windows: ${keys} keystones for ${g0} windows`);
+  if (!peds || c(/^Baluster_/).length < peds * 6) bad.push(`upper windows: ${peds} pediments, too few balconette balusters`);
+  // walls: buttresses with caps on the yard, pinnacles above the parapet, niches with a statue each, parapet over every cornice
+  const butt = c(/^Buttress_.*_0$/).length, caps = c(/^ButtressCap_/).length, pin = c(/Pinnacle_/).length, nf = G.meshes.filter(m => /^NicheFigure_/.test(m.name)).length, np = c(/^NichePlinth_/).length;
+  if (butt < 30 || caps < butt * 2) bad.push(`${butt} ground buttresses, ${caps} caps`);
+  if (pin < 20) bad.push(`only ${pin} pinnacles`);
+  if (nf < 20 || nf !== np) bad.push(`niches: ${nf} statues on ${np} plinths`);
+  if (c(/^Cornice_/).length !== c(/^Parapet_/).length || c(/^ParapetCoping_/).length !== c(/^Parapet_/).length) bad.push('a cornice without its parapet and coping');
+  if (c(/^ArcadeRing_/).length < 100 || c(/^ArcadeRoundel_/).length < 20) bad.push('the loggia arcade has no gothic arches');
+  // nothing floats: each niche figure stands on its plinth, each pinnacle on its buttress top
+  G.meshes.filter(m => /^NicheFigure_/.test(m.name)).forEach(m => { const p = G.meshes.find(q => q.name === m.name.replace('NicheFigure', 'NichePlinth')); if (!p || m.pos[2] - m.size[2] / 2 > p.pos[2] + p.size[2] / 2 + 0.01) bad.push(`${m.name} floats`); });
+  // the skin never pushes into a space (a room or the loggia): its middle stays outside every space on its level
+  const into = skin.filter(m => G.spaces.some(s => s.levels.includes(m.level) && !s.overYard && !s.open && s.kind !== 'stairs' && M.inside(s, [m.pos[0], m.pos[1]])));
+  if (into.length) bad.push(`${into.length} skin pieces inside a space, e.g. ${into[0].name}`);
+  // the user's fixes: no '+' crosses on the facade, and no old beige wall showing outside (every outer wall face above the yard, the
+  // trench walls by the garage and the step cheeks are granite, limestone, a niche back or window glass)
+  if (G.meshes.some(m => /Foil/.test(m.name))) bad.push("'+' crosses on the facade");
+  // the west and east outer walls mirror each other (the garage ramp splits the west wall but not its layout): windows, niches and
+  // buttresses at the same heights along the wall on both sides
+  [/^Window_/, /^NicheFigure_/, /^Buttress_.*_0$/].forEach(re => {
+    const ys = side => G.meshes.filter(m => re.test(m.name) && /^Exterior\//.test(m.folder) && m.pos[2] < M.ZU && (side ? m.pos[0] > 95 : m.pos[0] < 1)).map(m => m.pos[1]).sort((a, b) => a - b);
+    const w = ys(false), e = ys(true);
+    if (w.length !== e.length || w.some((y, i) => Math.abs(y - e[i]) > 0.25)) bad.push(`west and east walls differ (${re.source}: west ${w.map(v => v.toFixed(1))}, east ${e.map(v => v.toFixed(1))})`);
+  });
+  { const cover = G.meshes.filter(m => /^Exterior\//.test(m.folder) && /facade|dressing|niche|window/.test(m.mat));
+    const inBox = (s, p, z) => { const a = s.yaw * Math.PI / 180, dx = p[0] - s.pos[0], dy = p[1] - s.pos[1], lx = dx * Math.cos(a) + dy * Math.sin(a), ly = -dx * Math.sin(a) + dy * Math.cos(a);
+      return Math.abs(lx) <= s.size[0] / 2 + 0.02 && Math.abs(ly) <= s.size[1] / 2 + 0.03 && z >= s.pos[2] - s.size[2] / 2 - 0.02 && z <= s.pos[2] + s.size[2] / 2 + 0.02; };
+    const shown = [];
+    G.pieces.filter(p => p.type === 'wall' && p.level >= -1 && p.level <= 1 && !p.mat && p.z1 > 0.1).forEach(p => {
+      const L = Math.hypot(p.p1[0] - p.p0[0], p.p1[1] - p.p0[1]); if (L < 0.05) return; const u = [(p.p1[0] - p.p0[0]) / L, (p.p1[1] - p.p0[1]) / L], n = [-u[1], u[0]];
+      for (let t = 0.1; t < L; t += 0.6) [1, -1].forEach(sg => { const q = [p.p0[0] + u[0] * t + n[0] * sg * 0.12, p.p0[1] + u[1] * t + n[1] * sg * 0.12];
+        if (G.spaces.some(s => s.levels.includes(p.level) && !s.overYard && !(s.open === 'cut') && M.inside(s, q))) return;
+        if (p.level === -1 && !G.spaces.some(s => s.open === 'cut' && M.inside(s, q)) && G.spaces.some(s => s.levels.includes(0) && M.inside(s, q))) return;
+        for (let z = Math.max(p.z0, 0) + 0.15; z < p.z1; z += 1.2) if (!cover.some(s => inBox(s, q, z))) shown.push(`${q.map(v => v.toFixed(1))} z ${z.toFixed(1)}`); });
+    });
+    if (shown.length > 6) bad.push(`${shown.length} spots of bare wall outside, e.g. ${shown.slice(0, 3).join(', ')}`); }
+  if (bad.length) { failed++; console.log('v6.4 facade: ' + bad.slice(0, 8).join('; ')); }
+  else console.log(`v6.4 facade: OK (${skin.length} skin pieces, ${outer.length} outer windows ${narrow.length ? `(${narrow.length} narrower) ` : ''}up to ${Math.max(...outer.map(h => h.w))} m wide, ${keys} keystones, ${peds} pediments, ${butt} buttresses, ${pin} pinnacles, ${nf} niche statues)`);
+}
+
+// v6.5: statue sockets, rounded gardens and graveyard, the irregular graveyard, 5 m paths and loop, candles, snow mounds, stair side boards
+{
+  const bad = [], S = M.SITE, segDp = (p, a, b) => segD(p[0], p[1], a, b), lineDp = (p, L) => { let m = Infinity; for (let i = 0; i + 1 < L.length; i++) m = Math.min(m, segDp(p, L[i], L[i + 1])); return m; };
+  // statues: every placeholder is in Swap/Statues next to a statue socket that has a size
+  const socks = G.sockets.filter(s => s.kind === 'statue'), sw = G.meshes.filter(m => m.folder === 'Swap/Statues');
+  if (socks.length < 68 || socks.some(s => !s.maxBounds || s.maxBounds.length !== 3)) bad.push(`${socks.length} statue sockets (want 68+, each with a size)`);
+  const lone = sw.filter(m => !socks.some(s => Math.hypot(s.at[0] - m.pos[0], s.at[1] - m.pos[1]) < 1.5 && Math.abs(s.at[2] - (m.pos[2] - m.size[2] / 2)) < 2.5)); if (lone.length) bad.push(`${lone.length} statue placeholders without a socket, e.g. ${lone[0].name}`);
+  // rounded shapes: the irregular graveyard outline turns gently (no corner over 30 deg); the maze has round caps and inner-turn fillets
+  const P = S.graveyard.poly; let sharp = 0; for (let i = 0; i < P.length; i++) { const a = P[(i - 1 + P.length) % P.length], b = P[i], c = P[(i + 1) % P.length], u = [b[0] - a[0], b[1] - a[1]], v = [c[0] - b[0], c[1] - b[1]];
+    const ang = Math.acos(Math.max(-1, Math.min(1, (u[0] * v[0] + u[1] * v[1]) / (Math.hypot(...u) * Math.hypot(...v))))) * 180 / Math.PI; if (ang > 30) sharp++; }
+  if (sharp) bad.push(`the graveyard outline has ${sharp} sharp corners`);
+  if (G.meshes.filter(m => /^Maze_Cap/.test(m.name)).length < 40 || G.meshes.filter(m => /^Maze_Fillet/.test(m.name)).length < 30) bad.push('the maze lacks round caps or inner-turn fillets');
+  if (!G.meshes.some(m => /^Parterre\d_Border_/.test(m.name)) || !G.meshes.some(m => /^Parterre\d_Apron/.test(m.name))) bad.push('the parterres lack their rounded border or apron');
+  // paths: the loop and the four paths by the house (plus the maze path) are 5 m, the rest 3 m; the loop keeps 1.2 m from the maze hedges
+  if (S.widthOf(S.loopLine) !== 5 || [0, 2, 7, 8, 10].some(i => S.widthOf(S.paths[i]) !== 5) || S.paths.some((p, i) => ![0, 2, 7, 8, 10].includes(i) && S.widthOf(p) !== 3)) bad.push('path widths are not 5 m by the house and 3 m further out');
+  { const Z = S.maze, mb = [Z.x0 - Z.T / 2, Z.y0 - Z.T / 2, Z.x0 + Z.w + Z.T / 2, Z.y0 + Z.d + Z.T / 2], gap = Math.min(...S.loopLine.map(p => Math.hypot(Math.max(mb[0] - p[0], 0, p[0] - mb[2]), Math.max(mb[1] - p[1], 0, p[1] - mb[3])))) - 2.5; if (gap < 1.15) bad.push(`the loop's edge is only ${gap.toFixed(2)} m from the maze`); }
+  // candles: 60+ spots, none on stairs, every flame on its candle
+  const spots = G.meshes.filter(m => /CandleStandShaft|CandleTray|CandelabrumBase|CandleDish/.test(m.name)), flames = G.meshes.filter(m => /CandleFlame/.test(m.name) && !/^Grave_/.test(m.name)), cands = G.meshes.filter(m => /_Candle\d/.test(m.name));
+  if (spots.length < 60) bad.push(`only ${spots.length} candle spots`);
+  const onStairs = spots.filter(m => G.spaces.some(s => s.kind === 'stairs' && s.levels.includes(m.level) && M.inside(s, [m.pos[0], m.pos[1]]))); if (onStairs.length) bad.push(`${onStairs.length} candles on stairs`);
+  const floating = flames.filter(f => !cands.some(c => Math.hypot(c.pos[0] - f.pos[0], c.pos[1] - f.pos[1]) < 0.01 && Math.abs((c.pos[2] + c.size[2] / 2) - (f.pos[2] - f.size[2] / 2)) < 0.02)); if (floating.length) bad.push(`${floating.length} candle flames float`);
+  // mounds: up to 0.6 m, gentle, flat on every path, never under something standing outside; the yard floor follows them
+  const g = M.MOUND.grid; let mx = 0, ms = 0; for (let j = 0; j < g.ny; j++) for (let i = 0; i < g.nx; i++) { const h = g.H[g.id(i, j)]; mx = Math.max(mx, h); ms = Math.max(ms, Math.atan(Math.hypot(g.H[g.id(i + 1, j)] - h, g.H[g.id(i, j + 1)] - h)) * 180 / Math.PI); }
+  if (mx > 0.6 + 1e-6 || mx < 0.3) bad.push(`mounds reach ${mx.toFixed(2)} m (want up to 0.6)`); if (ms > 12.5) bad.push(`a mound slope of ${ms.toFixed(1)} deg (want 12 or less)`);
+  let onPath = 0; S.paths.concat([S.loopLine]).forEach(L => { for (let i = 0; i + 1 < L.length; i++) { const a = L[i], b = L[i + 1], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1])); for (let k = 0; k <= n; k++) { const p = [a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]; if (M.moundHeight(p[0], p[1]) > 0.001) onPath++; } } });
+  if (onPath) bad.push(`${onPath} path points sit on a mound`);
+  const stand = G.meshes.filter(m => (/^Outside\//.test(m.folder) && !/^Outside\/(Grass|Trees|Railway)/.test(m.folder) || m.folder === 'Props/OUT') && m.pos[2] - m.size[2] / 2 < 0.1 && M.moundHeight(m.pos[0], m.pos[1]) > 0.01);
+  if (stand.length) bad.push(`${stand.length} outside parts stand on a mound, e.g. ${stand[0].name}`);
+  { let k = -1, h = 0; for (let i = 0; i < g.H.length && h < 0.3; i++) if (g.H[i] > 0.3) { k = i; h = g.H[i]; } if (k >= 0) { const x = g.gx0 + (k % (g.nx + 1)), y = g.gy0 + Math.floor(k / (g.nx + 1)), sp = G.spaceAt([x, y], 0); if (!sp || Math.abs(G.floorAt(sp, [x, y]) - h) > 0.01) bad.push('the yard floor does not follow the mounds'); } }
+  // the terrace stairs' side boards keep off the tower walls
+  ['TSW', 'TSE'].forEach(id => { const s = G.byId[id], xs = s.poly.map(p => p[0]), hx = m => { const y = (m.yaw || 0) * Math.PI / 180; return Math.abs(Math.cos(y) * m.size[0] / 2) + Math.abs(Math.sin(y) * m.size[1] / 2); };
+    G.meshes.filter(m => new RegExp(`^${id}_Stringer`).test(m.name)).forEach(m => { if (m.pos[0] - hx(m) < Math.min(...xs) + 0.1 + 0.02 - 1e-6 || m.pos[0] + hx(m) > Math.max(...xs) - 0.1 - 0.02 + 1e-6) bad.push(`${m.name} touches the tower wall`); }); });
+  if (bad.length) { failed++; console.log('v6.5: ' + bad.slice(0, 8).join('; ')); }
+  else console.log(`v6.5: OK (${socks.length} statue sockets, placeholders swappable; rounded maze, parterres and an irregular graveyard; 5 m loop and paths by the house; ${spots.length} candle spots; mounds up to ${mx.toFixed(2)} m, slopes up to ${ms.toFixed(1)} deg, flat on paths; stair side boards off the walls)`);
 }
 
 console.log(failed ? `\n${failed} problem(s)` : '\nAll checks pass');

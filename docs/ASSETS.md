@@ -40,8 +40,9 @@ Props players can turn into (`MorphableProp`) and set dressing the map now place
 | Barrels, casks, crates, sacks, buckets, toolboxes (brewery, cellar, basement hall, garage, outside) | Quaternius Fantasy Props MegaKit; Megascans on Fab | CC0; Fab Standard |
 | Chairs, armchairs, side tables, bookshelves, books, lamps, globe (hall, balcony, lounge, discussion) | Kenney Furniture Kit; Poly Haven models | CC0 |
 | Vases, urns, pots, umbrella stands, candles, candlesticks (hall, balcony, passages, porch) | Poly Haven models; Megascans | CC0; Fab Standard |
+| Floor candle stands, table candelabra, candle groups (v6.5: 61 spots in the house and grounds) | Poly Haven models (search "candle", "candlestick"); free Fab listings; Quaternius MegaKit candles | CC0; Fab Standard |
 | Copper kettles, steel vats, bottles (brewery) | Megascans and free Fab listings; else model in Blender | Fab Standard |
-| Statues, busts, suit of armour, halberds, stag trophy (hall, balcony, loggias, passages) | Megascans scanned statues on Fab; Quaternius medieval weapons | Fab Standard; CC0 |
+| Statues, busts, suit of armour, halberds, stag trophy (hall, balcony, loggias, passages; v6.5: 73 statue sockets, see map/README) | Megascans scanned statues on Fab; Quaternius medieval weapons | Fab Standard; CC0 |
 | Headstones, crosses, mausoleum, dead oak (graveyard) | Megascans (scanned graves and trees) | Fab Standard |
 | Clocks (grandfather, wall, pavilion, station) | Free Fab listings; else model in Blender | Fab Standard |
 | Benches, carts, wood piles, lanterns (outside) | Quaternius; Megascans | CC0; Fab Standard |

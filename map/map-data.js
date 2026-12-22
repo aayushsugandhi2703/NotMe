@@ -400,6 +400,8 @@
     pathLoop: catmull([[-14, -9], [8, -16], [36, -12], [62, -17], [85, -6], [91, 16], [86, 40], [66, 53], [48, 51], [36, 53], [24, 51], [8, 55], [-12, 46], [-20, 22]]
       .map(p => [round(48 + (p[0] - 36) * 1.42), round(28 + (p[1] - 18) * 1.5)]), true, 1.5),
     pathWidth: 3,
+    loopWidth: 5,          // v6.5: the loop round the house is 5 m (the user asked); far paths stay pathWidth
+    pathW: [],             // each path's width, by index in paths (v6.5: the paths by the house are 5 m)
     plaza: { c: [48, 100], r: 14 },
     fountain: { at: [48, 100], r: 3.4 },
     // the boundary wall follows a curved, irregular line round the estate: stone base, iron railings, piers every 4 m.
@@ -416,7 +418,10 @@
     trees: [], grass: [], fire: [],
     campfire: [-38, 92],
     // the graveyard: 4 neat rows of 6 headstones, a mausoleum, its own iron fence with a gate on the west side
-    graveyard: { rect: [102, 90, 142, 124], gate: [102, 107], mausoleum: { at: [135, 106], size: [7, 10] } },
+    graveyard: { rect: [102, 90, 142, 124], gate: [102, 107], mausoleum: { at: [135, 106], size: [7, 10] },
+      // v6.5 (the user asked): an irregular plot instead of the rectangle; a smooth curve through these points, round the same graves
+      outline: [[101.5, 96], [104, 89.2], [111, 87.9], [118, 89.6], [125, 87.6], [133, 89], [140.2, 88.4], [143.4, 93], [142.6, 101], [143.6, 109], [142.8, 117],
+        [140.6, 125], [132, 125.8], [124, 124.4], [116, 126.6], [108, 125.4], [102.4, 122.2], [100.4, 114], [101.4, 107], [100.6, 100.5]] },
     graves: [],
     // the railway: a smooth through line out of a tunnel in the north-east, past the station (with a passing loop), into a tunnel in the south-east
     railway: catmull([[230, -140], [212, -92], [199, -44], [190, -6], [187, 30], [190, 66], [199, 104], [212, 152], [230, 200]], false, 2),
@@ -435,15 +440,29 @@
     const nearestOn = (L, t) => L.reduce((bi, p, i) => len(sub(p, t)) < len(sub(L[bi], t)) ? i : bi, 0);
     [['Main gate', [48, 138], 4], ['East gate', [158, 23], 3]].forEach(([name, t, h]) => { const i = nearestOn(S.wall, t); S.gates.push({ name, at: S.wall[i], a: S.wall[i - h], b: S.wall[i + h], i0: i - h, i1: i + h }); });
     const gM = S.gates[0].at, gE = S.gates[1].at;
+    // v6.5: the 5 m loop runs close behind the house to the maze (x 4..66, y -42.5..-25.5, 1 m hedges); there it moves away along its
+    // own normal, eased along its length (Gaussian, sigma 7 m), so the path's edge keeps 1.2 m from the hedges
+    {
+      const mb = [3.5, -43, 66.5, -25], mc = [35, -34], P0 = S.pathLoop, n = P0.length, LW = S.loopWidth;
+      const bd = p => Math.hypot(Math.max(mb[0] - p[0], 0, p[0] - mb[2]), Math.max(mb[1] - p[1], 0, p[1] - mb[3]));
+      const need = P0.map(p => Math.max(0, LW / 2 + 1.2 - bd(p))), s0 = [0];
+      for (let k = 1; k < n; k++) s0.push(s0[k - 1] + len(sub(P0[k], P0[k - 1])));
+      const tot = s0[n - 1] + len(sub(P0[0], P0[n - 1]));
+      const shift = P0.map((p, k) => Math.max(...P0.map((q, j) => { let ds = Math.abs(s0[k] - s0[j]); ds = Math.min(ds, tot - ds); return need[j] * Math.exp(-(ds * ds) / 98); })));
+      S.pathLoop = P0.map((p, k) => { if (shift[k] < 0.01) return p; let nn = perp(norm(sub(P0[(k + 1) % n], P0[(k - 1 + n) % n]))); if (dot(nn, sub(p, mc)) < 0) nn = mul(nn, -1); return rp(add(p, mul(nn, shift[k]))); });
+    }
     S.paths.push(
       [[48, 73.4], [48, S.plaza.c[1] - S.plaza.r + 0.4]], [[48, S.plaza.c[1] + S.plaza.r - 0.4], rp(add(gM, [0, 3]))], [[34, -4.6], [34, -20.5]],
       catmull([[125, 25], [141, 24], gE], false), [gE, [162, 23]],
       catmull([[-20, 70], [-30, 82], [-37, 89]], false), catmull([[-31.5, 34], [-40, 38], [-45.5, 40]], false), [[-14, 46], [-28.5, 46]], [[20, 63.4], [20, 80.5]],
       catmull([[91, 80.5], [95, 96], [100.8, 107]], false));
+    S.pathW = S.paths.map((pl, i) => [0, 2, 7, 8].includes(i) ? 5 : S.pathWidth);   // the porch drive, back steps, ramp drive and garage-stair path are 5 m
+    S.widthOf = pl => pl === S.loopLine ? S.loopWidth : (S.pathW[S.paths.indexOf(pl)] || S.pathWidth);
+    S.loopLine = S.pathLoop.concat([S.pathLoop[0]]);
     // curved joins (v6 fix): where a side path meets the loop, another path or the plaza rim, both corners get a round fillet (radius 3.5 m)
     // so the paths flare into each other instead of meeting at a sharp corner. Each fillet is a curved patch of paving.
     {
-      const W2 = S.pathWidth / 2, RF = 3.5, lines = S.paths.concat([S.pathLoop.concat([S.pathLoop[0]])]);
+      const RF = 3.5, lines = S.paths.concat([S.loopLine]);
       const nearest = (p, L) => { let best = null; for (let i = 0; i + 1 < L.length; i++) { const a = L[i], b = L[i + 1], ab = sub(b, a), L2 = dot(ab, ab); if (!L2) continue; const t = Math.max(0, Math.min(1, dot(sub(p, a), ab) / L2)), q = add(a, mul(ab, t)), d = len(sub(p, q)); if (!best || d < best.d) best = { q, t: norm(ab), d }; } return best; };
       const meet = (p1, d1, p2, d2) => { const den = cross(d1, d2); if (Math.abs(den) < 1e-6) return null; const k = cross(sub(p2, p1), d2) / den; return add(p1, mul(d1, k)); };
       S.pathFillets = [];
@@ -455,9 +474,9 @@
         const dir = norm(r); out.push([X, sub(X, dir)], [X, add(X, dir)]);
       } }); return out; };
       S.paths.forEach(pl => [[pl[0], pl[1]], [pl[pl.length - 1], pl[pl.length - 2]], ...crossings(pl)].forEach(([E, Fn]) => {
-        const tS = norm(sub(E, Fn));   // along the side path, into the junction
+        const tS = norm(sub(E, Fn)), W2 = S.widthOf(pl) / 2;   // along the side path, into the junction; the side path's half width
         let J = null;
-        lines.forEach(L => { if (L === pl) return; const r = nearest(E, L); if (r && r.d < W2 + 1.0 && (!J || r.d < J.d)) J = { ...r, off: W2, L }; });
+        lines.forEach(L => { if (L === pl) return; const r = nearest(E, L), WL = S.widthOf(L) / 2; if (r && r.d < WL + 1.0 && (!J || r.d < J.d)) J = { ...r, off: WL, L }; });
         const dc = len(sub(E, S.plaza.c)); if (Math.abs(dc - S.plaza.r) < 1.5 && (!J || Math.abs(dc - S.plaza.r) < J.d)) { const rn = norm(sub(E, S.plaza.c)); J = { q: add(S.plaza.c, mul(rn, S.plaza.r)), t: perp(rn), d: 0, off: 0 }; }
         if (!J || Math.abs(dot(tS, J.t)) > 0.97) return;   // end to end along the same line: nothing to round
         let nF = perp(J.t); if (dot(nF, tS) > 0) nF = mul(nF, -1);   // from the main path towards the side path
@@ -469,7 +488,7 @@
           let a1 = Math.atan2(T1[1] - O[1], T1[0] - O[0]), a2 = Math.atan2(T2[1] - O[1], T2[0] - O[0]), da = a2 - a1;
           while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
           // the closing side follows the real edge of the main path (curved loop or plaza rim), not its straight tangent, so no sliver sticks out
-          const edgeAt = X => { if (!J.L) { const rn = norm(sub(X, S.plaza.c)); return add(S.plaza.c, mul(rn, S.plaza.r - 0.05)); } const r = nearest(X, J.L); let n2 = perp(r.t); if (dot(n2, sub(X, r.q)) < 0) n2 = mul(n2, -1); return add(r.q, mul(n2, W2 - 0.05)); };
+          const edgeAt = X => { if (!J.L) { const rn = norm(sub(X, S.plaza.c)); return add(S.plaza.c, mul(rn, S.plaza.r - 0.05)); } const r = nearest(X, J.L); let n2 = perp(r.t); if (dot(n2, sub(X, r.q)) < 0) n2 = mul(n2, -1); return add(r.q, mul(n2, J.off - 0.05)); };
           const pts = [T1]; for (let k = 1; k < 8; k++) { const a = a1 + da * k / 8; pts.push([O[0] + rf * Math.cos(a), O[1] + rf * Math.sin(a)]); }
           for (let k = 0; k <= 6; k++) pts.push(edgeAt(lerp(T2, C, k / 6)));   // back along the real edge to the corner
           pts.push(sub(add(E, mul(nS, W2 - 0.05)), mul(tS, 0)));   // the side path's edge at its end
@@ -483,6 +502,12 @@
       S.railLoop = offsetLine(idx.map(i => tr[i]), k => -4.5 * smoothT(Math.min(1, k / ramp, (n - 1 - k) / ramp)));
       S.platform = { line: offsetLine(tr.filter(p => p[1] > 0 && p[1] < 60), 5.3), w: 5 };
     }
+    // the graveyard's irregular plot (v6.5): its outline, and where the gate sits on it (nearest to the old gate spot) with the outline's
+    // direction and outward normal there
+    { const g = S.graveyard; g.poly = catmull(g.outline, true, 1.2).map(rp); const n = g.poly.length; let best = null;
+      g.poly.forEach((a, i) => { const b = g.poly[(i + 1) % n], ab = sub(b, a), t2 = Math.max(0, Math.min(1, dot(sub(g.gate, a), ab) / dot(ab, ab))), q = add(a, mul(ab, t2)), d = len(sub(q, g.gate)); if (!best || d < best.d) best = { d, q, u: norm(ab) }; });
+      const c = [(g.rect[0] + g.rect[2]) / 2, (g.rect[1] + g.rect[3]) / 2]; let nOut = perp(best.u); if (dot(nOut, sub(best.q, c)) < 0) nOut = mul(nOut, -1);
+      g.gateAt = rp(best.q); g.gateU = best.u; g.gateN = nOut; }
     // the graveyard: rows of headstones with small tilts, mixed styles
     // about 14 graves scattered at random round a withered oak and the mausoleum, turned and leaning, five kinds (v6.1)
     {
@@ -503,10 +528,10 @@
       L.forEach((p, i) => {
         const q = L[(i + 1) % L.length], seg = len(sub(q, p)), out = norm(sub(p, cM)), t = norm(sub(q, p)), yaw = Math.round(Math.atan2(t[1], t[0]) * 180 / Math.PI);
         const off = k => rp(add(p, mul(out, k)));
-        const clearOf = () => len(sub(p, S.plaza.c)) > S.plaza.r + 4 && S.paths.every(pl => lineD(p, pl) > 4) && lineD(p, S.garden.poly.concat([S.garden.poly[0]])) > 3;
-        if (d >= nextLamp) { if (clearOf()) S.lamps.push(off(2.6)); nextLamp += 20; }
-        if (d >= nextBench) { if (clearOf()) S.benches.push({ at: off(2.6), yaw }); nextBench += 40; }
-        if (d >= nextStatue) { if (clearOf()) S.statues.push(off(3.2 + (flip++ % 2) * 0.4)); nextStatue += 40; }
+        const clearOf = () => len(sub(p, S.plaza.c)) > S.plaza.r + 4 && S.paths.every(pl => lineD(p, pl) > S.widthOf(pl) / 2 + 2.5) && lineD(p, S.garden.poly.concat([S.garden.poly[0]])) > 3;
+        if (d >= nextLamp) { if (clearOf()) S.lamps.push(off(S.loopWidth / 2 + 1.5)); nextLamp += 20; }
+        if (d >= nextBench) { if (clearOf()) S.benches.push({ at: off(S.loopWidth / 2 + 1.9), yaw }); nextBench += 40; }
+        if (d >= nextStatue) { if (clearOf()) S.statues.push(off(S.loopWidth / 2 + 2.5 + (flip++ % 2) * 0.4)); nextStatue += 40; }
         d += seg;
       });
     }
@@ -527,11 +552,11 @@
         if (a !== c) walls.delete(`v${Math.min(a, c)},${r}`); else walls.delete(`h${c},${Math.min(b, r)}`); vis[id(a, b)] = true; stack.push([a, b]); }
       walls.delete('h6,0'); walls.delete('h7,2');   // the clearing joins the maze above and below
       S.maze = { x0, y0, w, d, cols, rows, cw, ch, H: 2.6, T: 1.0, walls: [...walls], clear, south: 7, west: 1 };
-      S.paths.push([[34, -20.5], [35.6, -23.6], [round(x0 + 7.5 * cw), y0 + d]]);   // from the back steps to the maze's south entrance
+      S.paths.push([[34, -20.5], [35.6, -23.6], [round(x0 + 7.5 * cw), y0 + d]]); S.pathW.push(5);   // from the back steps to the maze's south entrance (5 m)
     }
     const gardenBoxes = [[2, 84, 94, 116], [S.maze.x0 - 2, S.maze.y0 - 2, S.maze.x0 + S.maze.w + 2, S.maze.y0 + S.maze.d + 1.5]];
-    const allPaths = () => S.paths.concat([S.pathLoop.concat([S.pathLoop[0]])]);
-    const nearPath = (p, d) => allPaths().some(pl => lineD(p, pl) < d) || len(sub(p, S.plaza.c)) < S.plaza.r + d;
+    const allPaths = () => S.paths.concat([S.loopLine]);
+    const nearPath = (p, d) => allPaths().some(pl => lineD(p, pl) < d + (S.widthOf(pl) - S.pathWidth) / 2) || len(sub(p, S.plaza.c)) < S.plaza.r + d;   // d is from a 3 m path's centre; wider paths add their extra half width
     const inBox = (p, b) => p[0] > b[0] && p[0] < b[2] && p[1] > b[1] && p[1] < b[3];
     const gy = S.graveyard.rect, houseBox = [-14, -16, 110, 80], stationBox = [150, -20, 196, 80];
     const dressing = () => S.lamps.concat(S.benches.map(b => b.at), S.statues, [S.shed]);
@@ -560,7 +585,7 @@
     S.gates.forEach((g, gi) => { const n0 = perp(norm(sub(g.b, g.a))), inward = len(sub(add(g.at, n0), [48, 40])) < len(sub(g.at, [48, 40])) ? n0 : mul(n0, -1);
       [g.a, g.b].forEach(q => fire(gi ? add(q, mul(norm(sub(q, g.at)), 1.6)) : add(add(q, mul(norm(sub(q, g.at)), 0.6)), mul(inward, 3.4)), 'post')); });
     { const Z = S.maze, fy1 = Z.y0 + 3 * Z.ch; [[Z.x0 + 6 * Z.cw + 0.9, fy1 - 0.9], [Z.x0 + 8 * Z.cw - 0.9, fy1 - 0.9]].forEach(q => fire(q, 'post')); }
-    [[gy[0] - 1.2, S.graveyard.gate[1] - 3], [gy[0] - 1.2, S.graveyard.gate[1] + 3]].forEach(q => fire(q, 'post'));
+    { const g = S.graveyard; [-3, 3].forEach(s => fire(add(add(g.gateAt, mul(g.gateN, 1.2)), mul(g.gateU, s)), 'post')); }   // either side of the gate, just outside
     S.platform.line.forEach((p, i) => { if (i % 5 === 2) fire(p, 'post'); });
     // a ring of mountains all around: mixed heights; the tallest are icy, mid ones patchy snow, low ones bare rock
     const mt = S.mountains, N = 26;
@@ -578,7 +603,7 @@
   const MATERIALS = {
     wall: { color: '#b8ab98' }, ceiling: { color: '#6d6358' }, frame: { color: '#c9a24a' }, rail: { color: '#d8cdb8' }, step: { color: '#9b8f80' },
     lobby: { color: '#7d7062' }, gallery: { color: '#8a6f5a' }, stair: { color: '#a09484' }, terrace: { color: '#8f8a82' }, balcony: { color: '#8a8378' },
-    beam: { color: '#9e9282' }, facade: { color: '#a59a8a' },
+    beam: { color: '#9e9282' }, facade: { color: '#5f5c58' }, dressing: { color: '#b7af9f' }, niche: { color: '#45423e' },   // v6.4: granite walls, limestone dressings
     wood: { color: '#5a3a26' }, darkwood: { color: '#3a2618' }, velvet: { color: '#7a1f2b' }, gold: { color: '#d9b24c', glow: 0.3 }, marble: { color: '#e4ddd0' },
     fabric: { color: '#5e2a36' }, rug: { color: '#5a1d26' }, glass: { color: '#cfe8f5', glow: 0.6, opacity: 0.5 }, lamp: { color: '#ffe2a8', glow: 3 },
     screen: { color: '#9fd3e6', glow: 2 }, bigscreen: { color: '#dfe9f2', glow: 2 }, console: { color: '#2b2f36' }, metal: { color: '#7c838c' }, steel: { color: '#aab2bb' },
@@ -590,7 +615,7 @@
     stone: { color: '#8d8a84' }, path: { color: '#9a958c' }, grave: { color: '#a3a19b' }, dirt: { color: '#4a3d30' },
     bark: { color: '#4a3526' }, leaf: { color: '#6a4a24' }, leaf2: { color: '#8a5a22' }, grass: { color: '#5d6b3a' }, fire: { color: '#ff8a3c', glow: 4 }, log: { color: '#3e2a1c' },
     railsteel: { color: '#5d5048' }, sleeper: { color: '#3a2e26' }, wagon: { color: '#7a4a32' }, ground: { color: '#cfd5da' }, snow: { color: '#eef2f5' },
-    plaster: { color: '#d9d1c2' }, concrete: { color: '#8f8c86' }, rust: { color: '#7a4a2e' }, terracotta: { color: '#b0603a' }, brass: { color: '#b8913a' },
+    plaster: { color: '#d9d1c2' }, concrete: { color: '#8f8c86' }, rust: { color: '#7a4a2e' }, terracotta: { color: '#b0603a' }, brass: { color: '#b8913a' }, wax: { color: '#efe6cf' },
     copper: { color: '#b56a3c' }, leather: { color: '#4a2a1c' }, mahogany: { color: '#4e2318' }, canvas: { color: '#c9b99a' }, plant: { color: '#3f6b3a' },
     paint: { color: '#c8c0a8' }, hardhat: { color: '#e0b020' }, extinguisher: { color: '#b3262b' }, paper: { color: '#a8865a' },
     iron: { color: '#2b2b30' }, ice: { color: '#d9eefb', glow: 0.2, opacity: 0.85 }, ash: { color: '#3a3632' }, coal: { color: '#1c1c1c' }, ballast: { color: '#6e6a64' },
@@ -646,6 +671,7 @@
   }
   const floorAt = (s, p) => {
     if (!s) return 0;
+    if (s.kind === 'yard') return moundHeight(p[0], p[1]);   // v6.5: the snow mounds
     if (s.slope) {
       const q = sub(p, s.slope.from), D = dot(q, s.slope.u) + s.slope.curve * (dot(q, s.slope.n) / s.slope.half) ** 2;
       const t = Math.max(0, Math.min(1, D / s.slope.L));
@@ -761,7 +787,8 @@
           if (!host || iv.L < 2.1) return;   // 2.1 m: a 1.5 m window with 0.3 m either side (bay fronts, short flank walls)
           iv.wins = []; (byHost[host.id] = byHost[host.id] || { host, walls: [] }).walls.push(iv);
         });
-        const ww = 1.5, z0 = L === 0 ? ZG + 1.2 : ZU + 1.1, h = L === 0 ? 3.4 : 3.0;
+        // ww plans the spots (unchanged since v6.1); v6.4 windows are wider and taller where the wall allows (second-empire proportions)
+        const ww = 1.5, wBig = L === 0 ? 2.6 : 2.4, z0 = L === 0 ? ZG + 1.0 : ZU + 1.0, h = L === 0 ? 4.2 : 4.0;
         Object.values(byHost).forEach(({ host, walls }) => {
           let budget = 3;
           const mid = iv => add(iv.p0, mul(iv.u, iv.L / 2));
@@ -772,8 +799,10 @@
           const tryAdd = (iv, t0, blind) => {
             if (budget <= 0) return false;
             const t = [t0, t0 - 1.2, t0 + 1.2, t0 - 0.6, t0 + 0.6].find(t2 => clear(iv, t2)); if (t === undefined) return false;
-            if (blind) { (iv.blindWins = iv.blindWins || []).push(t); iv.blocked = (iv.blocked || []).concat([[t - ww / 2, t + ww / 2]]); if (iv.b) blindInner.push({ c: add(iv.p0, mul(iv.u, t)), u: iv.u, w: ww, z0, z1: z0 + h, host: host.id, level: L }); }
-            else iv.openings.push({ type: 'window', at: rp(add(iv.p0, mul(iv.u, t))), level: L, w: ww, s0: t - ww / 2, s1: t + ww / 2, z0, dh: h, outside: !iv.b, host: host.id });
+            const fitsW = w2 => t >= w2 / 2 + 0.3 && t <= iv.L - w2 / 2 - 0.3 && !iv.openings.some(o => t + w2 / 2 + 0.8 > o.s0 && t - w2 / 2 - 0.8 < o.s1);
+            const w = [wBig, 2.2, 1.9, 1.7, ww].find(fitsW) || ww; (iv.winW = iv.winW || {})[t] = w;
+            if (blind) { (iv.blindWins = iv.blindWins || []).push(t); iv.blocked = (iv.blocked || []).concat([[t - w / 2, t + w / 2]]); if (iv.b) blindInner.push({ c: add(iv.p0, mul(iv.u, t)), u: iv.u, w, z0, z1: z0 + h, host: host.id, level: L }); }
+            else iv.openings.push({ type: 'window', at: rp(add(iv.p0, mul(iv.u, t))), level: L, w, s0: t - w / 2, s1: t + w / 2, z0, dh: h, outside: !iv.b, host: host.id });
             iv.wins.push(t); budget--; return true;
           };
           const byLen = walls.slice().sort((p2, q2) => q2.L - p2.L);
@@ -791,7 +820,10 @@
             const side = walls.filter(iv => Math.abs(iv.u[1]) > 0.9 && (west ? outN(iv)[0] < -0.7 : outN(iv)[0] > 0.7)).sort((p2, q2) => q2.L - p2.L)[0];
             const horiz = walls.filter(iv => Math.abs(iv.u[0]) > 0.9 && (north ? outN(iv)[1] < -0.7 : outN(iv)[1] > 0.7));
             const bay = horiz.slice().sort((p2, q2) => north ? mid(p2)[1] - mid(q2)[1] : mid(q2)[1] - mid(p2)[1])[0];
-            if (side) tryAdd(side, side.L / 2, blindFor(side));
+            // centred on the room's whole outer side, counting parts of it that face the garage ramp (so it matches its mirror twin)
+            const lineMid = iv => { const same = intervals.filter(j => (j.a === host || j.b === host) && (!j.b || j.a.outdoor || j.b.outdoor) && Math.abs(cross(j.u, iv.u)) < 0.01 && Math.abs(cross(iv.u, sub(j.p0, iv.p0))) < 0.05);
+              const ts = same.flatMap(j => [dot(sub(j.p0, iv.p0), iv.u), dot(sub(j.p1, iv.p0), iv.u)]); return ts.length ? (Math.min(...ts) + Math.max(...ts)) / 2 : iv.L / 2; };
+            if (side) tryAdd(side, lineMid(side), blindFor(side));
             if (bay) {
               const bx = mid(bay)[0], flat = horiz.filter(iv => iv !== bay && Math.abs(mid(iv)[1] - mid(bay)[1]) > 0.5);
               const l = flat.filter(iv => mid(iv)[0] < bx).sort((p2, q2) => q2.L - p2.L)[0], r = flat.filter(iv => mid(iv)[0] > bx).sort((p2, q2) => q2.L - p2.L)[0];
@@ -808,10 +840,10 @@
       const P = (iv, s) => add(iv.p0, mul(iv.u, s));
       let lo = band[0];   // lowest wall point on this level; the ground level may reach down to the yard where no basement space shares the wall
       const wt = x => x.wallTop ?? x.top;
-      const push = (iv, s0, s1, z0, z1, type, ext0, ext1) => {
+      const push = (iv, s0, s1, z0, z1, type, ext0, ext1, mat) => {
         z0 = Math.max(z0, lo); z1 = Math.min(z1, band[1]);
         if (s1 - s0 < 0.01 || z1 - z0 < 0.01) return;
-        const piece = { p0: P(iv, s0), p1: P(iv, s1), z0, z1, type, ext0, ext1, level: L };
+        const piece = { p0: P(iv, s0), p1: P(iv, s1), z0, z1, type, ext0, ext1, level: L, ...(mat ? { mat } : {}) };
         pieces.push(piece);
         if (z1 - z0 >= 0.15) colliders.push({ a: piece.p0, b: piece.p1, r: T / 2, z0, z1 });   // thin slivers at a level edge are steps, not walls
       };
@@ -827,7 +859,7 @@
       // the loggia arcade (v6.1): stone piers about every 3.6 m, a jumpable balustrade between them, stepped arch heads, a spandrel wall to the cornice
       const arcade = (iv, A) => {
         const f = A.floor, top = wt(A), n = Math.max(1, Math.round(iv.L / 3.6)), pw = 0.7;
-        exterior.push({ p0: iv.p0, p1: iv.p1, u: iv.u, L: iv.L, A, level: L, arcade: true, wins: [] });
+        exterior.push({ p0: iv.p0, p1: iv.p1, u: iv.u, L: iv.L, A, level: L, arcade: true, wins: [], piers: n, pw });
         push(iv, 0, iv.L, f - 0.2, f, 'wall', true, true);
         for (let k = 0; k <= n; k++) { const t = iv.L * k / n; push(iv, Math.max(0, t - pw / 2), Math.min(iv.L, t + pw / 2), f, top, 'wall', k === 0, k === n); }
         for (let k = 0; k < n; k++) {
@@ -888,7 +920,7 @@
         }
         if (!B && A.open === 'steps') {
           // low outdoor steps: a solid stone cheek under the treads, open above
-          each1m(iv, (s0, s1, m) => { const f = floorAt(A, m); if (f > 0.05) push(iv, s0, s1, -0.3, f, 'wall', false, false); });
+          each1m(iv, (s0, s1, m) => { const f = floorAt(A, m); if (f > 0.05) push(iv, s0, s1, -0.3, f, 'wall', false, false, 'facade'); });   // v6.4: granite cheeks
           plan.push({ p0: iv.p0, p1: iv.p1, type: 'open', level: L });
           return;
         }
@@ -930,12 +962,13 @@
           }
           if (A.open === 'cut') {
             let any = false;
-            each1m(iv, (s0, s1, m) => { const f = floorAt(A, m); if (f > -0.4) return; push(iv, s0, s1, f - 0.2, 0.8, 'wall', false, false); any = true; });
+            each1m(iv, (s0, s1, m) => { const f = floorAt(A, m); if (f > -0.4) return; push(iv, s0, s1, f - 0.2, 0.8, 'wall', false, false, 'facade'); any = true; });   // v6.4: granite, like the house
             plan.push({ p0: iv.p0, p1: iv.p1, type: any ? 'wall' : 'open', level: L });
             return;
           }
           const lowA = (A.slope ? Math.min(A.slope.h0, A.slope.h1, ...fl(A)) : Math.min(...fl(A))) - 0.2;   // a sloped room's walls reach its lowest floor
-          if (A.kind !== 'stairs') exterior.push({ p0: iv.p0, p1: iv.p1, u: iv.u, L: iv.L, A, level: L, wins: iv.wins || [], blindWins: iv.blindWins || [] });
+          exterior.push({ p0: iv.p0, p1: iv.p1, u: iv.u, L: iv.L, A, level: L, stairs: A.kind === 'stairs', wins: iv.wins || [], blindWins: iv.blindWins || [], winW: iv.winW || {},
+            ops: iv.openings.filter(o => o.type !== 'window').map(o => ({ s0: o.s0, s1: o.s1, type: o.type, bot: floorAt(A, o.at) + (o.sill || 0), top: floorAt(A, o.at) + (o.sill || 0) + (o.dh || 3) })) });
           wallWithDoors(iv, lowA, A.sideTop ?? wt(A), A, null);
           return;
         }
@@ -956,6 +989,10 @@
           plan.push({ p0: iv.p0, p1: iv.p1, type: anyRail ? 'rail' : 'open', level: L });
           return;
         }
+        // a wall between the house and an outdoor space (the garage ramp and stair trenches, the back and porch steps) is an outer wall for the facade
+        if ((L === 0 || L === 1) && !!A.outdoor !== !!B.outdoor) { const In = A.outdoor ? B : A;
+          exterior.push({ p0: iv.p0, p1: iv.p1, u: iv.u, L: iv.L, A: In, level: L, stairs: In.kind === 'stairs', wins: [], blindWins: [], winW: {},
+            ops: iv.openings.filter(o => o.type !== 'window').map(o => ({ s0: o.s0, s1: o.s1, type: o.type, bot: floorAt(In, o.at) + (o.sill || 0), top: floorAt(In, o.at) + (o.sill || 0) + (o.dh || 3) })) }); }
         wallWithDoors(iv, lowest, highest, A, B);
       });
 
@@ -982,7 +1019,7 @@
       const a = p.ext0 ? sub(p.p0, mul(u, T / 2)) : p.p0, b = p.ext1 ? add(p.p1, mul(u, T / 2)) : p.p1;
       const c = lerp(a, b, 0.5), Lp = len(sub(b, a));
       M('cube', `${p.type === 'rail' ? 'Rail' : 'Wall'}_${i}`, p.type === 'wall' ? 'Walls' : 'Railings',
-        [c[0], c[1], (p.z0 + p.z1) / 2], [Lp, p.type === 'rail' ? 0.08 : T, p.z1 - p.z0], yawOf(a, b), p.type === 'rail' ? 'rail' : 'wall', p.level);
+        [c[0], c[1], (p.z0 + p.z1) / 2], [Lp, p.type === 'rail' ? 0.08 : T, p.z1 - p.z0], yawOf(a, b), p.type === 'rail' ? 'rail' : p.mat || 'wall', p.level);
       if (p.type === 'rail') M('cube', `RailPost_${i}`, 'Railings', [a[0], a[1], p.z0 - 0.46], [0.06, 0.06, 1.0], 0, 'rail', p.level);
     });
     // ============================================================
@@ -998,6 +1035,11 @@
     const ball = (name, folder, at, z, d, mat, lv, opts) => M('sphere', name, folder, [at[0], at[1], z + d / 2], [d, d, d], 0, mat, lv, opts);
     const lvOf = id => id === 'OUT' ? 0 : byId[id].levels[0];
     const MORPH = { morph: true };
+    // v6.5 statue sockets (the user's pick): pedestals and niches stay in the model; each figure is a swappable placeholder in its own
+    // Swap/Statues folder, and a socket says where a real (Fab) statue stands: its bottom centre, its turn and the biggest size that fits
+    const statueSockets = [], sockN = {}, candleLights = [];
+    const toSwap = (from, sock) => { for (let i = from; i < meshes.length; i++) { meshes[i].folder = 'Swap/Statues'; meshes[i].swap = 'statue'; }
+      const k = sock.area; sockN[k] = (sockN[k] || 0) + 1; statueSockets.push({ name: `StatueSocket_${k}_${String(sockN[k]).padStart(2, '0')}`, kind: 'statue', at: sock.at.map(round), yaw: round(sock.yaw || 0), ...(sock.facing !== undefined ? { facing: round(sock.facing) } : {}), maxBounds: sock.maxBounds, level: sock.level }); };
     // icicles: thin cones hanging tip-down (pitch 180) under an edge, in uneven lengths
     let iceN = 0;
     const icicle = (name, folder, p, z, lv) => { const k = iceN++, h = 0.22 + ((k * 37) % 9) * 0.06, d = 0.07 + ((k * 13) % 4) * 0.015; M('cone', `${name}_${k}`, folder, [p[0], p[1], z - h / 2], [d, d, h], 0, 'ice', lv, { pitch: 180, sides: 5 }); };
@@ -1047,7 +1089,7 @@
     const RUNNER = new Set(['SDW', 'SDE', 'SUW', 'SUE', 'TSW', 'TSE']);
     sp.filter(s => s.kind === 'stairs').forEach(s => {
       const rise = Math.abs(s.h1 - s.h0), N = Math.ceil(rise / 0.2 - 1e-9), lo = s.inRoom ? s.room.floor - 0.2 : s.open === 'rail' ? null : Math.min(s.h0, s.h1) - 0.2;
-      const lv = s.levels[0], mat = s.outdoor || s.basinStep ? 'stone' : 'stair', SW = s.width - 2 * (s.stepInset || 0);   // stepInset: steps stop short of the tower walls
+      const lv = s.levels[0], mat = s.outdoor || s.basinStep ? 'stone' : 'stair', SW = s.width - 2 * (s.stepInset || 0);   // stepInset: steps stop short of the tower walls (v6.5: and the side boards 3 cm off them)
       if (!N) return;
       s.riser = rise / N;
       for (let k = 0; k < N; k++) {
@@ -1064,7 +1106,7 @@
         // the nosing sits on the front (downhill) edge of each tread
         const down = s.h1 > s.h0 ? -1 : 1, nz = add(c, mul(f.t, down * (s.L / N) / 2));
         M('cube', `${s.id}_Nosing${k}`, 'Stairs', [nz[0], nz[1], topZ - 0.02], [0.08, SW + 0.04, 0.05], yaw, 'stone', lv);
-        if (!s.outdoor && !s.basinStep) [-1, 1].forEach(sg => { const q = add(c, mul(f.n, sg * (SW / 2 + 0.05))); M('cube', `${s.id}_Stringer${k}_${sg > 0 ? 'R' : 'L'}`, 'Stairs', [q[0], q[1], topZ - 0.1], [run + 0.02, 0.1, 0.4], yaw, 'darkwood', lv); });
+        if (!s.outdoor && !s.basinStep) [-1, 1].forEach(sg => { const q = add(c, mul(f.n, sg * (SW / 2 + 0.05 - (s.stepInset ? 0.03 : 0)))); M('cube', `${s.id}_Stringer${k}_${sg > 0 ? 'R' : 'L'}`, 'Stairs', [q[0], q[1], topZ - 0.1], [run + 0.02, 0.1, 0.4], yaw, 'darkwood', lv); });
       }
       if (s.inRoom === 'HALL' || s.openTo === 'HALL') [0, s.L].forEach((d, e) => [-1, 1].forEach(sg => {
         const f = pathFrame(s, Math.min(Math.max(d, 0.05), s.L - 0.05)), q = add(f.p, mul(f.n, sg * (s.width / 2 - 0.05))), z = floorAt(s, f.p);
@@ -1475,7 +1517,7 @@
       cyl(nm(room, 'StatuePedestal'), F2, p, z + 0.15, 0.62, 0.85, 'marble', lv, 0, { sides: 12 });
       [0.18, 0.95].forEach(h => cyl(nm(room, 'StatueTrim'), F2, p, z + h, 0.7, 0.06, 'gold', lv));
       box(nm(room, 'StatueCap'), F2, p, z + 1.0, [0.8, 0.8, 0.12], yaw, 'marble', lv);
-      const t = z + 1.12;
+      const t = z + 1.12, from = meshes.length;
       if (kind === 'bust') { box(nm(room, 'BustChest'), F2, p, t, [0.55, 0.32, 0.4], yaw, 'marble', lv, 0, MORPH); ball(nm(room, 'BustHead'), F2, p, t + 0.4, 0.34, 'marble', lv, MORPH); }
       if (kind === 'figure') { cone(nm(room, 'FigureRobe'), F2, p, t, 0.6, 1.3, 'marble', lv, MORPH); ball(nm(room, 'FigureHead'), F2, p, t + 1.22, 0.26, 'marble', lv, MORPH); box(nm(room, 'FigureArm'), F2, add(p, rot([0.18, 0], yaw)), t + 0.7, [0.1, 0.1, 0.45], yaw, 'marble', lv, 0, MORPH); }
       if (kind === 'armour') {
@@ -1484,6 +1526,7 @@
         ball(nm(room, 'ArmourHelm'), F2, p, t + 1.3, 0.28, 'steel', lv); cone(nm(room, 'ArmourPlume'), F2, p, t + 1.56, 0.1, 0.3, 'velvet', lv);
         const h = add(p, rot([0.34, 0], yaw)); cyl(nm(room, 'ArmourHalberd'), F2, h, t, 0.05, 2.0, 'darkwood', lv); box(nm(room, 'ArmourBlade'), F2, h, t + 1.8, [0.05, 0.3, 0.3], yaw, 'steel', lv);
       }
+      toSwap(from, { area: room, at: [p[0], p[1], t], yaw, maxBounds: [1.0, 1.0, 2.2], level: lv });
     });
     // wall art (v6.1), hung only where a real wall stands behind: a stone relief medallion, a stag trophy on a shield board, crossed halberds
     const wallArt = (room, at, kind, zc) => {
@@ -1730,7 +1773,8 @@
       box(nm('GALL', 'PedestalBase'), 'Props/GALL', p, z, [0.7, 0.7, 0.15], 0, 'marble', lv, 0.4);
       box(nm('GALL', 'Pedestal'), 'Props/GALL', p, z + 0.15, [0.5, 0.5, 0.8], 0, 'marble', lv);
       box(nm('GALL', 'PedestalTop'), 'Props/GALL', p, z + 0.95, [0.66, 0.66, 0.15], 0, 'marble', lv);
-      ball(nm('GALL', 'Bust'), 'Props/GALL', p, z + 1.1, 0.55, 'marble', lv, MORPH);
+      const from = meshes.length; ball(nm('GALL', 'Bust'), 'Props/GALL', p, z + 1.1, 0.55, 'marble', lv, MORPH);
+      toSwap(from, { area: 'GALL', at: [p[0], p[1], z + 1.1], yaw: 0, maxBounds: [0.66, 0.66, 1.0], level: lv });   // a bust on a gallery pedestal
     }));
     [[45.5, 50], [50.5, 50]].forEach(q => put('GALL', q, 0.5, (p, lv, z) => { box(nm('GALL', 'CaseBase'), 'Props/GALL', p, z, [1.0, 0.7, 0.9], 0, 'darkwood', lv, 0.5); box(nm('GALL', 'CaseGlass'), 'Props/GALL', p, z + 0.9, [0.96, 0.66, 0.6], 0, 'glass', lv); }));
     bench('GALL', [48, 52], 0, 'velvet');
@@ -1937,6 +1981,15 @@
     // ---------- the gardens in the grounds (v6.3): a formal parterre round the fountain plaza, a hedge maze behind the house ----------
     {
       const GF = 'Outside/Parterre', MF = 'Outside/Maze', SNW = 'Exterior/Snow';
+      // v6.5 (rounded shapes, the user asked): a hedge along a closed rounded outline, a round joint at every bend, open where gap(p) says
+      const hedgeLoop = (folder, name, poly, h, t, mat, gaps = []) => { const n = poly.length;
+        poly.forEach((a, i) => { const b = poly[(i + 1) % n], L = len(sub(b, a)), u = norm(sub(b, a)); let pieces = [[0, L]];
+          gaps.forEach(({ c, r }) => { const s = dot(sub(c, a), u), off = Math.abs(cross(u, sub(c, a))); if (off > r) return; const hw = Math.sqrt(r * r - off * off), g0 = s - hw, g1 = s + hw;
+            pieces = pieces.flatMap(([p0, p1]) => g1 <= p0 || g0 >= p1 ? [[p0, p1]] : [[p0, Math.max(p0, g0)], [Math.min(p1, g1), p1]].filter(([q0, q1]) => q1 - q0 > 0.05)); });
+          pieces.forEach(([p0, p1], k) => { const A = add(a, mul(u, p0)), B = add(a, mul(u, p1)); hedgeRun(folder, `${name}_${i}_${k}`, A, B, h, t, mat);
+            if (p0 > 0.01) cyl(`${name}_Cap${i}_${k}a`, folder, A, 0, t, h, mat, 0, 0, { sides: 8 });
+            cyl(`${name}_Cap${i}_${k}b`, folder, B, 0, t, h, mat, 0, 0, { sides: 8 }); }); }); };   // a round cap at every piece end and bend
+      SITE.roundSlabs = SITE.roundSlabs || [];
       const hedgeRun = (folder, name, a, b, h, t, mat) => { const c = lerp(a, b, 0.5), L = len(sub(b, a)), yw = yawOf(a, b);
         M('cube', name, folder, [c[0], c[1], h / 2], [L, t, h], yw, mat, 0); M('cube', `Snow_${name}`, SNW, [c[0], c[1], h + 0.03], [Math.max(0.1, L - 0.05), t - 0.1, 0.05], yw, 'snow', 0);
         colliders.push({ a, b, r: t / 2, z0: 0, z1: h }); };
@@ -1944,12 +1997,13 @@
       // a yew ball in a stone basin at the centre; statues at the four outer corners
       SITE.parterres.forEach(([x, y, w, d], g) => {
         const P = `Parterre${g}`, cx = x + w / 2, cy = y + d / 2, bw = w / 2 - 2.5, bd = d / 2 - 2.5;   // 3 m cross walks
-        M('cube', `${P}_Gravel`, GF, [cx, cy, 0.02], [w, d, 0.04], 0, 'path', 0);
+        SITE.roundSlabs.push({ part: `${P}_Gravel`, poly: rrect(x, y, x + w, y + d, 2.5), z1: 0.04 });   // v6.5: rounded corners
+        hedgeLoop(GF, `${P}_Border`, rrect(x + 0.3, y + 0.3, x + w - 0.3, y + d - 0.3, 2.2), 0.7, 0.5, 'hedge', [[cx, y + 0.3], [cx, y + d - 0.3], [x + 0.3, cy], [x + w - 0.3, cy]].map(c => ({ c, r: 1.8 })));
+        cyl(`${P}_Apron`, GF, [cx, cy], 0, 5.0, 0.05, 'path', 0, 0, { sides: 24 });
         [[x + 1, y + 1], [cx + 1.5, y + 1], [x + 1, cy + 1.5], [cx + 1.5, cy + 1.5]].forEach(([qx, qy], j) => {
           const K = `${P}_Bed${j}`, x1 = qx + bw, y1 = qy + bd, cross = qx < cx ? 'E' : 'W', gap = 0.7, my = (qy + y1) / 2, mx = (qx + x1) / 2;
-          const sides = { N: [[qx, qy], [x1, qy]], S: [[x1, y1], [qx, y1]], W: [[qx, y1], [qx, qy]], E: [[x1, qy], [x1, y1]] };
-          Object.entries(sides).forEach(([k, [a, b]]) => { if (k !== cross) { hedgeRun(GF, `${K}_Border${k}`, a, b, 0.9, 0.5, 'hedge'); return; }
-            const m = lerp(a, b, 0.5), u = norm(sub(b, a)); hedgeRun(GF, `${K}_Border${k}a`, a, sub(m, mul(u, gap)), 0.9, 0.5, 'hedge'); hedgeRun(GF, `${K}_Border${k}b`, add(m, mul(u, gap)), b, 0.9, 0.5, 'hedge'); });
+          const open = [cross === 'E' ? x1 : qx, my];   // the bed opens onto the cross walk in the middle of that side
+          hedgeLoop(GF, `${K}_Border`, rrect(qx, qy, x1, y1, 1.2), 0.9, 0.5, 'hedge', [{ c: open, r: gap }]);
           const sc = []; for (let t = 0; t <= 1.0001; t += 0.1) sc.push([mx - bw * 0.36 + bw * 0.72 * t, my - Math.sin(t * Math.PI * 2) * bd * 0.28]);
           for (let i = 0; i + 1 < sc.length; i++) hedgeRun(GF, `${K}_Scroll${i}`, sc[i], sc[i + 1], 0.45, 0.3, 'hedge');
           ball(`${K}_Topiary`, GF, [qx + 0.9, qy + 0.9], 0, 0.9, 'hedge', 0);
@@ -1964,13 +2018,28 @@
       {
         const Z = SITE.maze, { x0, y0, w, d, cw, ch } = Z, H = Z.H, Tk = Z.T, run = (name, a, b) => hedgeRun(MF, name, a, b, H, Tk, 'yew');
         M('cube', 'Maze_Gravel', MF, [x0 + w / 2, y0 + d / 2, 0.02], [w, d, 0.04], 0, 'path', 0);
-        const ext = (a, b) => { const u = norm(sub(b, a)); return [sub(a, mul(u, Tk / 2)), add(b, mul(u, Tk / 2))]; };
+        const ext = (a, b) => [a, b];   // v6.5: hedges stop at their nodes; a round cap on every node closes the joints (no square corners)
         run('Maze_OuterN', ...ext([x0, y0], [x0 + w, y0])); run('Maze_OuterE', [x0 + w, y0], [x0 + w, y0 + d]);
         run('Maze_OuterS0', ...ext([x0, y0 + d], [x0 + Z.south * cw, y0 + d])); run('Maze_OuterS1', ...ext([x0 + (Z.south + 1) * cw, y0 + d], [x0 + w, y0 + d]));
         run('Maze_OuterW0', [x0, y0], [x0, y0 + Z.west * ch]); run('Maze_OuterW1', [x0, y0 + (Z.west + 1) * ch], [x0, y0 + d]);
         Z.walls.forEach(k => { const [c, r] = k.slice(1).split(',').map(Number);
           if (k[0] === 'v') run(`Maze_${k}`, ...ext([x0 + (c + 1) * cw, y0 + r * ch], [x0 + (c + 1) * cw, y0 + (r + 1) * ch]));
           else run(`Maze_${k}`, ...ext([x0 + c * cw, y0 + (r + 1) * ch], [x0 + (c + 1) * cw, y0 + (r + 1) * ch])); });
+        // v6.5 (no square corners, the user asked): a round cap on every hedge node (ends, bends, junctions), and a curved fillet of three
+        // short hedge pieces (r 0.8 m) in every inner turn
+        { const E = [];
+          for (let c = 0; c < Z.cols; c++) { E.push([[c, 0], [c + 1, 0]]); if (c !== Z.south) E.push([[c, Z.rows], [c + 1, Z.rows]]); }
+          for (let r = 0; r < Z.rows; r++) { E.push([[Z.cols, r], [Z.cols, r + 1]]); if (r !== Z.west) E.push([[0, r], [0, r + 1]]); }
+          Z.walls.forEach(k => { const [c, r] = k.slice(1).split(',').map(Number); E.push(k[0] === 'v' ? [[c + 1, r], [c + 1, r + 1]] : [[c, r + 1], [c + 1, r + 1]]); });
+          const nodes = {}; E.forEach(([a, b]) => { const d = [b[0] - a[0], b[1] - a[1]]; (nodes[a.join(',')] = nodes[a.join(',')] || []).push(d); (nodes[b.join(',')] = nodes[b.join(',')] || []).push([-d[0], -d[1]]); });
+          const XY = ([i, j]) => [x0 + i * cw, y0 + j * ch], h2 = Tk / 2, rF = 0.8, th = 0.35;
+          Object.entries(nodes).forEach(([key, ds], ni) => { const c0 = XY(key.split(',').map(Number));
+            cyl(`Maze_Cap${ni}`, MF, c0, 0, Tk, H, 'yew', 0, 0, { sides: 10 }); M('cylinder', `Snow_Maze_Cap${ni}`, 'Exterior/Snow', [c0[0], c0[1], H + 0.03], [Tk - 0.1, Tk - 0.1, 0.05], 0, 'snow', 0, { sides: 10 });
+            [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(([sx, sy], q) => { if (!ds.some(d => d[0] === sx && d[1] === 0) || !ds.some(d => d[0] === 0 && d[1] === sy)) return;
+              const C = [c0[0] + sx * (h2 + rF), c0[1] + sy * (h2 + rF)], P = [0, 1, 2, 3].map(k => { const f = k * Math.PI / 6; return [C[0] - sx * rF * Math.cos(f), C[1] - sy * rF * Math.sin(f)]; });
+              for (let k = 0; k < 3; k++) { const m = lerp(P[k], P[k + 1], 0.5), inw = norm(sub(c0, m)), cc = add(m, mul(inw, th / 2));
+                M('cube', `Maze_Fillet${ni}_${q}_${k}`, MF, [cc[0], cc[1], H / 2], [len(sub(P[k + 1], P[k])) + 0.05, th, H], yawOf(P[k], P[k + 1]), 'yew', 0);
+                colliders.push({ a: P[k], b: P[k + 1], r: 0.1, z0: 0, z1: H }); } }); }); }
         // stone arches at the two entrances: two piers and a pointed head
         [[[x0 + (Z.south + 0.5) * cw, y0 + d], [1, 0], cw], [[x0, y0 + (Z.west + 0.5) * ch], [0, 1], ch]].forEach(([c, u, span], k) => {
           const hw = span / 2 - 0.05, yw = Math.atan2(u[1], u[0]) * 180 / Math.PI;
@@ -2189,19 +2258,19 @@
 
     // ---------- outside: organic paths, the fountain plaza, lamps, benches, statues, hedges, the shed, pines, graves, fences, campfire ----------
     const pathStrips = [];
-    SITE.paths.concat([SITE.pathLoop.concat([SITE.pathLoop[0]])]).forEach((pl, j) => pl.slice(0, -1).forEach((a, i) => {
+    SITE.paths.concat([SITE.loopLine]).forEach((pl, j) => { const PW = SITE.widthOf(pl); pl.slice(0, -1).forEach((a, i) => {
       const b = pl[i + 1], c = lerp(a, b, 0.5), Ls = len(sub(b, a));
-      M('cube', `Path_${j}_${i}`, 'Outside/Paths', [c[0], c[1], 0.03], [Ls + 0.6, SITE.pathWidth, 0.06], yawOf(a, b), 'path', 0);
+      M('cube', `Path_${j}_${i}`, 'Outside/Paths', [c[0], c[1], 0.03], [Ls + 0.6, PW, 0.06], yawOf(a, b), 'path', 0);
       // a round joint wherever the path bends, so the pieces meet without spikes
-      const nx = pl[i + 2]; if (nx && Math.abs(yawOf(b, nx) - yawOf(a, b)) % 360 > 2 && Math.abs(yawOf(b, nx) - yawOf(a, b)) % 360 < 358) M('cylinder', `PathJoint_${j}_${i}`, 'Outside/Paths', [b[0], b[1], 0.03], [SITE.pathWidth, SITE.pathWidth, 0.06], 0, 'path', 0, { sides: 24 });
-      pathStrips.push({ a, b });
-    }));
+      const nx = pl[i + 2]; if (nx && Math.abs(yawOf(b, nx) - yawOf(a, b)) % 360 > 2 && Math.abs(yawOf(b, nx) - yawOf(a, b)) % 360 < 358) M('cylinder', `PathJoint_${j}_${i}`, 'Outside/Paths', [b[0], b[1], 0.03], [PW, PW, 0.06], 0, 'path', 0, { sides: 24 });
+      pathStrips.push({ a, b, w: PW });
+    }); });
     {
       const pz = SITE.plaza, f = SITE.fountain;
       cyl('Plaza', 'Outside/Courtyard', pz.c, 0, pz.r * 2, 0.06, 'path', 0);
       for (let k = 0; k < 48; k++) {
         const a0 = 2 * Math.PI * k / 48, a1 = 2 * Math.PI * (k + 1) / 48, p0 = [pz.c[0] + (pz.r + 0.1) * Math.cos(a0), pz.c[1] + (pz.r + 0.1) * Math.sin(a0)], p1 = [pz.c[0] + (pz.r + 0.1) * Math.cos(a1), pz.c[1] + (pz.r + 0.1) * Math.sin(a1)], m = lerp(p0, p1, 0.5);
-        if (SITE.paths.some(pl => pl.some(q => len(sub(q, m)) < 1.8))) continue;   // gaps where the drive and arms join
+        if (SITE.paths.some(pl => pl.some(q => len(sub(q, m)) < SITE.widthOf(pl) / 2 + 0.3))) continue;   // gaps where the drive and arms join
         M('cube', `Plaza_Curb${k}`, 'Outside/Courtyard', [m[0], m[1], 0.08], [len(sub(p1, p0)) + 0.05, 0.25, 0.16], yawOf(p0, p1), 'stone', 0);
       }
       cyl('Fountain_Basin', 'Outside/Courtyard', f.at, 0, f.r * 2, 0.6, 'stone', 0, f.r);
@@ -2216,7 +2285,9 @@
       ball('Fountain_Finial', 'Outside/Courtyard', f.at, 3.25, 0.45, 'marble', 0);
       SITE.lamps.forEach((p, i) => { cyl(`Lamp_Base${i}`, 'Outside/Lamps', p, 0, 0.4, 0.4, 'metal', 0, 0.25); cyl(`Lamp_Post${i}`, 'Outside/Lamps', p, 0.4, 0.16, 2.8, 'metal', 0); box(`Lamp_${i}`, 'Outside/Lamps', p, 3.2, [0.45, 0.45, 0.55], 0, 'lamp', 0); cone(`Lamp_Cap${i}`, 'Outside/Lamps', p, 3.75, 0.6, 0.35, 'metal', 0); });
       SITE.benches.forEach((b, i) => { box(`Yard_Bench${i}`, 'Outside/Benches', b.at, 0.42, [2.0, 0.55, 0.08], b.yaw, 'darkwood', 0, 0.7); [-1, 1].forEach(sg => box(`Yard_BenchLeg${i}_${sg}`, 'Outside/Benches', add(b.at, rot([sg * 0.85, 0], b.yaw)), 0, [0.14, 0.5, 0.42], b.yaw, 'metal', 0)); });
-      SITE.statues.forEach((p, i) => { box(`Statue_Plinth${i}`, 'Outside/Statues', p, 0, [1.1, 1.1, 0.3], 0, 'stone', 0, 0.6); box(`Statue_Pedestal${i}`, 'Outside/Statues', p, 0.3, [0.8, 0.8, 1.1], 0, 'stone', 0); box(`Statue_Cap${i}`, 'Outside/Statues', p, 1.4, [1.0, 1.0, 0.15], 0, 'stone', 0); M('sphere', `Statue_${i}`, 'Outside/Statues', [p[0], p[1], 2.4], [0.7, 0.7, 1.8], 0, 'marble', 0); });
+      SITE.statues.forEach((p, i) => { box(`Statue_Plinth${i}`, 'Outside/Statues', p, 0, [1.1, 1.1, 0.3], 0, 'stone', 0, 0.6); box(`Statue_Pedestal${i}`, 'Outside/Statues', p, 0.3, [0.8, 0.8, 1.1], 0, 'stone', 0); box(`Statue_Cap${i}`, 'Outside/Statues', p, 1.4, [1.0, 1.0, 0.15], 0, 'stone', 0);
+        const from = meshes.length, face = Math.atan2(28 - p[1], 48 - p[0]) * 180 / Math.PI; M('sphere', `Statue_${i}`, 'Outside/Statues', [p[0], p[1], 2.4], [0.7, 0.7, 1.8], 0, 'marble', 0);
+        toSwap(from, { area: 'GROUNDS', at: [p[0], p[1], 1.55], yaw: 0, facing: face, maxBounds: [1.2, 1.2, 2.6], level: 0 }); });   // faces the house, across the loop
       SITE.hedges.forEach((h, i) => { const c = lerp(h[0], h[1], 0.5); M('cube', `Hedge_${i}`, 'Outside/Hedges', [c[0], c[1], 0.55], [len(sub(h[1], h[0])), 0.9, 1.1], yawOf(h[0], h[1]), 'pine', 0); colliders.push({ a: h[0], b: h[1], r: 0.45, z0: 0, z1: 1.1 }); });
       const sh = SITE.shed;
       box('Shed', 'Outside/Shed', sh, 0, [4, 3, 2.4], 0, 'wood', 0); colliders.push({ a: [sh[0] - 1.5, sh[1]], b: [sh[0] + 1.5, sh[1]], r: 1.5, z0: 0, z1: 2.4 });
@@ -2274,20 +2345,28 @@
         box('Mausoleum_Roof', F2, m.at, 4.2, [w + 0.6, d + 0.6, 0.4], 0, 'slate', 0); cone('Mausoleum_Spire', F2, m.at, 4.6, 3, 3.2, 'slate', 0); box('Snow_Mausoleum', 'Exterior/Snow', m.at, 4.6, [w + 0.4, d + 0.4, 0.06], 0, 'snow', 0);
         box('Mausoleum_Door', F2, [m.at[0] - w / 2 - 0.03, m.at[1]], 0, [0.06, 1.6, 2.6], 0, 'iron', 0);
         [-1, 1].forEach(sg => column(`Mausoleum_Column${sg > 0 ? 'R' : 'L'}`, F2, [m.at[0] - w / 2 - 0.6, m.at[1] + sg * 1.3], 0, 3.6, 0.4, 0, 'stone')); }
-      // the fence: stone kerb, iron bars with spear tips, corner posts; open at the gate (west side)
-      const ring = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+      // the fence (v6.5: a rounded outline, r 4 m, the user asked): stone kerb, iron bars with spear tips, posts along the outline about
+      // every 2.5 m and at each end of a curve; open at the gate (west side)
+      const ring = g.poly, nR = ring.length;
+      let sincePost = 99, lastU = null;
       ring.forEach((a, k) => {
-        const b = ring[(k + 1) % 4], u = norm(sub(b, a)), Ls = len(sub(b, a)), yaw = yawOf(a, b);
-        box(`GraveFence_Post${k}`, F2, a, 0, [0.6, 0.6, 1.6], 0, 'stone', 0, 0.35); ball(`GraveFence_PostCap${k}`, F2, a, 1.6, 0.4, 'stone', 0);
-        const gap = t => k === 3 && Math.abs(add(a, mul(u, t))[1] - g.gate[1]) < 1.6;
-        for (let t = 0.4; t < Ls - 0.2; t += 0.32) { if (gap(t)) continue; const q = add(a, mul(u, t)); box(`GraveFence_Bar${k}_${round(t)}`, F2, q, 0.25, [0.03, 0.03, 1.05], 0, 'iron', 0); cone(`GraveFence_Tip${k}_${round(t)}`, F2, q, 1.3, 0.07, 0.14, 'iron', 0, { sides: 4 }); }
-        [[0, Ls]].forEach(() => {
-          const runs = k === 3 ? [[0, Math.abs(g.gate[1] - a[1]) - 1.6], [Math.abs(g.gate[1] - a[1]) + 1.6, Ls]] : [[0, Ls]];
-          runs.forEach(([t0, t1], j) => { const c = add(a, mul(u, (t0 + t1) / 2)), L2 = t1 - t0; M('cube', `GraveFence_Kerb${k}_${j}`, F2, [c[0], c[1], 0.12], [L2, 0.35, 0.25], yaw, 'stone', 0); [0.4, 1.15].forEach((z, r) => M('cube', `GraveFence_Rail${k}_${j}_${r}`, F2, [c[0], c[1], z], [L2, 0.05, 0.05], yaw, 'iron', 0)); colliders.push({ a: add(a, mul(u, t0)), b: add(a, mul(u, t1)), r: 0.2, z0: 0, z1: 1.3 }); });
-        });
+        const b = ring[(k + 1) % nR], u = norm(sub(b, a)), Ls = len(sub(b, a)), yaw = yawOf(a, b);
+        const turn = lastU ? Math.abs(cross(lastU, u)) : 1; lastU = u;
+        // posts about every 3 m along the curve, and where it bends more sharply
+        if (sincePost >= 3.0 || (turn > 0.25 && sincePost >= 1.2)) { box(`GraveFence_Post${k}`, F2, a, 0, [0.5, 0.5, 1.6], 0, 'stone', 0, 0.3); ball(`GraveFence_PostCap${k}`, F2, a, 1.6, 0.36, 'stone', 0); sincePost = 0; }
+        sincePost += Ls;
+        // open 3.2 m round the gate
+        const sG = dot(sub(g.gateAt, a), u), offG = Math.abs(cross(u, sub(g.gateAt, a)));
+        let runs = [[0, Ls]]; if (offG < 1.6) { const hw = Math.sqrt(1.6 * 1.6 - offG * offG); runs = [[0, Math.min(Ls, sG - hw)], [Math.max(0, sG + hw), Ls]].filter(([p0, p1]) => p1 - p0 > 0.05); }
+        runs.forEach(([t0, t1], j) => { const c = add(a, mul(u, (t0 + t1) / 2)), L2 = t1 - t0;
+          M('cube', `GraveFence_Kerb${k}_${j}`, F2, [c[0], c[1], 0.12], [L2 + 0.06, 0.35, 0.25], yaw, 'stone', 0); [0.4, 1.15].forEach((z, r) => M('cube', `GraveFence_Rail${k}_${j}_${r}`, F2, [c[0], c[1], z], [L2 + 0.04, 0.05, 0.05], yaw, 'iron', 0));
+          colliders.push({ a: add(a, mul(u, t0)), b: add(a, mul(u, t1)), r: 0.2, z0: 0, z1: 1.3 });
+          for (let tb = t0 + 0.16; tb < t1 - 0.08; tb += 0.32) { const q = add(a, mul(u, tb)); box(`GraveFence_Bar${k}_${j}_${round(tb)}`, F2, q, 0.25, [0.03, 0.03, 1.05], 0, 'iron', 0); cone(`GraveFence_Tip${k}_${j}_${round(tb)}`, F2, q, 1.3, 0.07, 0.14, 'iron', 0, { sides: 4 }); } });
       });
+      // stone gate piers either side of the opening
+      [-1, 1].forEach(sg => { const q = add(g.gateAt, mul(g.gateU, sg * 1.75)); box(`GraveGate_Pier${sg > 0 ? 'R' : 'L'}`, F2, q, 0, [0.6, 0.6, 1.9], 0, 'stone', 0, 0.35); ball(`GraveGate_PierCap${sg > 0 ? 'R' : 'L'}`, F2, q, 1.9, 0.42, 'stone', 0); });
       // the open gate leaves
-      [-1, 1].forEach(sg => { const h = [x0, g.gate[1] + sg * 1.6], ang = sg > 0 ? 120 : -120, d = [Math.cos(ang * Math.PI / 180), Math.sin(ang * Math.PI / 180)], m2 = add(h, mul(d, 0.75)); M('cube', `GraveGate${sg > 0 ? 'R' : 'L'}`, F2, [m2[0], m2[1], 0.7], [1.5, 0.05, 1.1], ang, 'iron', 0, { movable: 'gate', hinge: [h[0], h[1], 0.15] }); });
+      [-1, 1].forEach(sg => { const h = add(g.gateAt, mul(g.gateU, sg * 1.6)), dir = norm(add(mul(g.gateU, -sg * 0.5), mul(g.gateN, 0.866))), ang = Math.atan2(dir[1], dir[0]) * 180 / Math.PI, m2 = add(h, mul(dir, 0.75)); M('cube', `GraveGate${sg > 0 ? 'R' : 'L'}`, F2, [m2[0], m2[1], 0.7], [1.5, 0.05, 1.1], ang, 'iron', 0, { movable: 'gate', hinge: [h[0], h[1], 0.15] }); });   // standing open, swung outwards
     }
     // the boundary wall round the estate (v6.3, design A of the grounds proposal: grand ironwork): a 0.9 m stone base and coping with a
     // band of dog bars, iron bars every 0.3 m to 3.9 m with gilded spear tips, three rails and a band of iron rings, rusticated stone piers
@@ -2424,81 +2503,256 @@
       M('cube', `Tunnel${j}_Wall`, 'Outside/Railway', [wall[0], wall[1], z + 4.5], [3, 22, 12], tp.yaw, 'stone', 0);
     });
 
-    // ---------- facade, after the blueprint's exterior view: plinth, string courses, windows with surrounds, pilasters, cornice, quoins ----------
+    // ---------- facade (v6.4, the user's pick): gothic-revival walls with second-empire windows ----------
+    //   walls: a 0.5 m granite skin outside every ground and upper wall (rooms keep their size), a battered plinth, long-and-short quoins on
+    //   sharp outer corners, stepped buttresses with pinnacles between the window axes, lancet niches with statues (ground) and roundel
+    //   panels (upper) on blank stretches, a corbel table, a cornice and a plain parapet (no crosses, the user asked).
+    //   windows: ground ones under fanned voussoirs with a keystone; upper ones with an architrave, a balconette and a triangular pediment.
     const windows = [], cornices = [], plinthWins = {};   // plinthWins: at most 3 small barred windows per basement room
     {
+      const SK = 0.5, FF = 'Exterior/Facade', FB = 'Exterior/Buttresses', FN = 'Exterior/Niches', FW = 'Exterior/Windows', SNW = 'Exterior/Snow';
       const outN = e => { const n = perp(e.u), m = lerp(e.p0, e.p1, 0.5); return inside(e.A, add(m, mul(n, 0.3))) ? mul(n, -1) : n; };
       const openNear = (p, lv, d) => def.openings.some(o => o.level === lv && len(sub(o.at, p)) < (o.w || 3.2) / 2 + d);
-      let k = 0;
-      exterior.filter(e => e.level >= 0 && e.level <= 1 && !e.A.open && e.L > 0.6).forEach(e => {
-        const n = outN(e), lv = e.level, A = e.A, f0 = lv === 0 ? (A.slope ? Math.min(A.slope.h0, A.slope.h1, ZG) : A.floor) : ZU, yaw = yawOf(e.p0, e.p1), id = k++;
-        const at = (t, off) => add(add(e.p0, mul(e.u, t)), mul(n, T / 2 + off));
-        const run = (name, t0, t1, off, z0, z1, depth, mat, folder) => { if (t1 - t0 < 0.2) return; const c = at((t0 + t1) / 2, off + depth / 2); M('cube', name, folder || 'Exterior/Facade', [c[0], c[1], (z0 + z1) / 2], [t1 - t0, depth, z1 - z0], yaw, mat, lv); };
-        const snowOn = (name, t0, t1, z, depth) => run(`Snow_${name}`, t0 + 0.04, t1 - 0.04, 0.02, z, z + 0.07, depth - 0.04, 'snow', 'Exterior/Snow');   // a snow cap on a ledge's top face
-        if (lv === 0) {
-          // rusticated plinth: blocks in two courses, alternate ones set back, from below the yard to the ground floor
-          const top = A.levels.includes(-1) || A.floor > 1 ? ZG : A.floor;
-          for (let c = 0; c < 2; c++) for (let t = c ? -0.6 : 0; t < e.L - 0.05; t += 1.2) { const t1 = Math.min(e.L, t + 1.16);   // the offset course starts with a part block, so no gap at the run ends
-           run(`Plinth_${id}_${c}_${round(t)}`, Math.max(0, t), t1, 0, -0.3 + c * (top + 0.3) / 2, -0.3 + (c + 1) * (top + 0.3) / 2 - 0.03, (Math.round(t / 1.2) + c) % 2 ? 0.3 : 0.26, 'stone'); }
-          colliders.push({ a: at(0, 0.15), b: at(e.L, 0.15), r: 0.18, z0: -0.3, z1: top });
-          run(`StringCourse0_${id}`, -0.15, e.L + 0.15, 0, top - 0.05, top + 0.25, 0.34, 'stone'); snowOn(`SC0_${id}`, -0.15, e.L + 0.15, top + 0.25, 0.34);
-          // basement windows in the plinth where a basement room is behind
-          for (let t = 2; t < e.L - 1.5; t += 4.8) { const q = at(t, -0.8), s2 = spaceAt(q, ZB); if (s2 && s2.levels.includes(-1) && s2.kind !== 'stairs' && !openNear(at(t, 0), 0, 1) && (plinthWins[s2.id] = (plinthWins[s2.id] || 0) + 1) <= 3) { const g = at(t, 0.31); M('cube', `PlinthWindow_${id}_${round(t)}`, 'Exterior/Windows', [g[0], g[1], 0.55], [1.0, 0.04, 0.5], yaw, 'window', 0); run(`PlinthWindowFrame_${id}_${round(t)}`, t - 0.62, t + 0.62, 0.28, 0.22, 0.28, 0.1, 'stone');
-            for (let b = 0; b < 6; b++) run(`Grille_${id}_${round(t)}_${b}`, t - 0.45 + b * 0.18 - 0.012, t - 0.45 + b * 0.18 + 0.012, 0.36, 0.28, 0.82, 0.025, 'iron', 'Exterior/Grilles');   // iron bars
-            run(`GrilleRail_${id}_${round(t)}`, t - 0.5, t + 0.5, 0.36, 0.7, 0.73, 0.03, 'iron', 'Exterior/Grilles'); } }
-        }
-        if (lv === 1) {
-          run(`StringCourse1_${id}`, -0.15, e.L + 0.15, 0, ZU - 0.3, ZU + 0.02, 0.3, 'stone'); snowOn(`SC1_${id}`, -0.15, e.L + 0.15, ZU + 0.02, 0.3);
-          const ct = A.wallTop ?? A.top;
-          run(`CorniceA_${id}`, -0.25, e.L + 0.25, 0, ct - 0.45, ct, 0.32, 'stone');
-          run(`CorniceB_${id}`, -0.4, e.L + 0.4, 0, ct, ct + 0.2, 0.5, 'stone'); snowOn(`CB_${id}`, -0.4, e.L + 0.4, ct + 0.2, 0.5);
-          cornices.push({ e, n, at, ct });
-          for (let t = 0.3; t < e.L - 0.2; t += 0.6) run(`Dentil_${id}_${round(t)}`, t - 0.08, t + 0.08, 0, ct - 0.62, ct - 0.45, 0.14, 'stone');
-        }
-        if (A.id === 'ENTRY' || e.arcade) return;
-        // windows: the real openings cut when the walls were built (same spots); stone surrounds outside, glass in the hole; pilasters between them
-        const wz = lv === 0 ? ZG + 1.2 : ZU + 1.1, wh = lv === 0 ? 3.4 : 3.0, ww = 1.5;
-        const ts = (e.wins || []).slice();
-        ts.forEach((t, j) => {
-          const p = at(t, 0);
-          windows.push({ at: p, level: lv, z0: wz, z1: wz + wh, n, wall: e });
-          const blind = (e.blindWins || []).includes(t), g = at(t, blind ? 0.025 : -T / 2);
-          M('cube', `Window_${id}_${j}`, 'Exterior/Windows', [g[0], g[1], wz + wh / 2], [ww, 0.04, wh], yaw, blind ? 'window' : 'window_glass', lv, blind ? { blind: true } : undefined);
-          run(`WindowJambL_${id}_${j}`, t - ww / 2 - 0.18, t - ww / 2, 0, wz, wz + wh, 0.2, 'stone');
-          run(`WindowJambR_${id}_${j}`, t + ww / 2, t + ww / 2 + 0.18, 0, wz, wz + wh, 0.2, 'stone');
-          run(`WindowSill_${id}_${j}`, t - ww / 2 - 0.3, t + ww / 2 + 0.3, 0, wz - 0.14, wz, 0.32, 'stone'); snowOn(`Sill_${id}_${j}`, t - ww / 2 - 0.3, t + ww / 2 + 0.3, wz, 0.32);
-          if (lv === 0 && Math.abs(n[0]) > 0.9) [-1, 1].forEach(sg => {
-            // half-open wooden shutters on the side windows, standing 60 degrees off the wall, with iron hinges
-            const h = at(t + sg * (ww / 2 + 0.2), 0.12), ang = yaw + (sg > 0 ? 0 : 180) + (sg > 0 ? 1 : -1) * Math.sign(cross(e.u, n)) * 60, d = [Math.cos(ang * Math.PI / 180), Math.sin(ang * Math.PI / 180)], q = add(h, mul(d, 0.42));
-            M('cube', `Shutter_${id}_${j}_${sg > 0 ? 'R' : 'L'}`, 'Exterior/Shutters', [q[0], q[1], wz + wh / 2], [0.8, 0.06, wh - 0.1], ang, 'darkwood', lv);
-            [0.25, 0.75].forEach((f2, k2) => M('cube', `ShutterHinge_${id}_${j}_${sg > 0 ? 'R' : 'L'}${k2}`, 'Exterior/Shutters', [h[0], h[1], wz + wh * f2], [0.12, 0.1, 0.06], yaw, 'iron', lv));
-          });
-          run(`WindowHead1_${id}_${j}`, t - ww / 2 - 0.18, t + ww / 2 + 0.18, 0, wz + wh, wz + wh + 0.18, 0.2, 'stone'); snowOn(`Head_${id}_${j}`, t - ww * 0.38, t + ww * 0.38, wz + wh + 0.52, 0.2);
-          run(`WindowHead2_${id}_${j}`, t - ww * 0.38, t + ww * 0.38, 0, wz + wh + 0.18, wz + wh + 0.36, 0.2, 'stone');
-          run(`WindowHead3_${id}_${j}`, t - ww * 0.22, t + ww * 0.22, 0, wz + wh + 0.36, wz + wh + 0.52, 0.2, 'stone');
-          run(`WindowKey_${id}_${j}`, t - 0.15, t + 0.15, 0, wz + wh + 0.1, wz + wh + 0.62, 0.26, 'stone');
-          run(`WindowMullion_${id}_${j}`, t - 0.04, t + 0.04, 0.02, wz, wz + wh, 0.06, 'stone');
-          run(`WindowTransom_${id}_${j}`, t - ww / 2, t + ww / 2, 0.02, wz + wh * 0.68, wz + wh * 0.68 + 0.07, 0.06, 'stone');
-        });
-        const fz = lv === 0 ? ZG + 0.25 : ZU + 0.02, tz = lv === 0 ? ZU - 0.3 : (A.wallTop ?? A.top) - 0.62;
-        for (let j = 0; j + 1 < ts.length; j++) {
-          const t = (ts[j] + ts[j + 1]) / 2; if (openNear(at(t, 0), lv, 1.2)) continue;
-          if (lv === 0) {
-            // a stepped stone buttress on the plinth between ground-floor windows (only where the yard is open in front of it)
-            if (!yardOk(at(t, 1.1)) || !yardOk(at(t, 0.5))) continue;
-            [[1.0, -0.3, ZG + 1.2, 0.8], [0.72, ZG + 1.2, ZG + 2.7, 0.66], [0.46, ZG + 2.7, ZG + 4.1, 0.52]].forEach(([dp, z0, z1, w], k) => {
-              run(`Buttress_${id}_${j}_${k}`, t - w / 2, t + w / 2, 0, z0, z1, dp, 'stone', 'Exterior/Buttresses');
-              const cap = at(t, dp - 0.1); M('cube', `ButtressCap_${id}_${j}_${k}`, 'Exterior/Buttresses', [cap[0], cap[1], z1 + 0.05], [0.36, w + 0.06, 0.14], yaw + 90, 'stone', lv, { pitch: -30 });
-              snowOn(`Buttress_${id}_${j}_${k}`, t - w / 2, t + w / 2, z1, dp - 0.25);
-            });
-            colliders.push({ a: at(t, 0), b: at(t, 0.85), r: 0.42, z0: -0.3, z1: ZG + 4.1 });
-            continue;
+      // a run whose outside is really another space (a room wall that only nearly meets the loggia's edge) gets no skin, just its window glass
+      const facesSpace = e => { const n = outN(e), m = lerp(e.p0, e.p1, 0.5); return [0.6, 1.2].some(d => sp.some(s => s !== e.A && s.levels.includes(e.level) && !s.overYard && !s.outdoor && inside(s, add(m, mul(n, T / 2 + d))))); };
+      const inner = exterior.filter(e => e.level >= 0 && e.level <= 1 && !e.A.open && e.L > 0.15 && facesSpace(e));
+      inner.forEach((e, i) => { const n = outN(e), yaw = yawOf(e.p0, e.p1), wz = e.level === 0 ? ZG + 1.0 : ZU + 1.0, wh = e.level === 0 ? 4.2 : 4.0;
+        (e.wins || []).forEach((t, j) => { const w = (e.winW || {})[t] || 1.5, blind = (e.blindWins || []).includes(t), p = add(e.p0, mul(e.u, t)), g = add(p, mul(n, blind ? T / 2 + 0.025 : 0));
+          windows.push({ at: add(p, mul(n, T / 2)), level: e.level, z0: wz, z1: wz + wh, n, wall: e });
+          M('cube', `WindowIn_${i}_${j}`, FW, [g[0], g[1], wz + wh / 2], [w, 0.04, wh], yaw, blind ? 'window' : 'window_glass', e.level, blind ? { blind: true } : undefined); }); });
+      const runs = exterior.filter(e => e.level >= 0 && e.level <= 1 && !e.A.open && e.L > 0.15 && !inner.includes(e));
+      // how far a run's skin reaches past its end: at an outer corner, far enough to close the corner; at an inner corner or a straight join, not at all
+      const joint = (e, end) => {
+        const J = end ? e.p1 : e.p0, f = runs.find(g2 => g2 !== e && g2.level === e.level && (len(sub(g2.p0, J)) < 0.05 || len(sub(g2.p1, J)) < 0.05));
+        if (!f) return { ext: 0, sharp: false };
+        const dF = len(sub(f.p0, J)) < 0.05 ? f.u : mul(f.u, -1), dE = end ? mul(e.u, -1) : e.u, phi = Math.acos(Math.max(-1, Math.min(1, dot(dE, dF)))), th = Math.PI - phi;
+        if (dot(dF, outN(e)) > -0.01 || th < 0.05) return { ext: 0, sharp: false };
+        return { ext: Math.min(2, (T / 2 + SK) * Math.tan(th / 2)), sharp: th > 1.0 };
+      };
+      const lowerButts = [];   // ground-floor buttress spots, so the upper tiers stand on them
+      // free stretches of a wall (clear of window surrounds, doors and the wall's ends) are laid out as buttress, niche, buttress, ... buttress;
+      // a short stretch gets just a buttress or just a niche (ground) / panel (upper)
+      const layoutLine = (Ln, wins, doors, lv) => {
+        const blanks = [], spots = [], NW = lv === 0 ? 1.5 : 1.1, BW = lv === 0 ? 1.0 : 0.6;
+        const busy = wins.map(w => [w.t - Math.max(1.35, w.w / 2 + 0.5), w.t + Math.max(1.35, w.w / 2 + 0.5)])
+          .concat(doors.map(o => [o.s0 - 0.6, o.s1 + 0.6]), [[-9, 0.7], [Ln - 0.7, Ln + 9]]).sort((p2, q2) => p2[0] - q2[0]);
+        let a = -9; busy.forEach(([b0, b1]) => { const g = b0 - a;
+          if (a > -9 && g >= 1.1) {
+            if (g < 1.9) spots.push(a + g / 2);
+            else if (g < 3.0) blanks.push(a + g / 2);
+            else { const kN = Math.max(1, Math.floor((g - 1.0) / 2.9)), gap = (g - (kN + 1) * BW - kN * NW) / (2 * kN + 2); let pos = a + gap;
+              for (let q = 0; q < 2 * kN + 1; q++) { const w = q % 2 ? NW : BW; (q % 2 ? blanks : spots).push(pos + w / 2); pos += w + gap; } }
           }
-          run(`Pilaster_${id}_${j}`, t - 0.28, t + 0.28, 0, fz, tz, 0.16, 'facade');
-          run(`PilasterBase_${id}_${j}`, t - 0.38, t + 0.38, 0, fz, fz + 0.35, 0.26, 'stone');
-          run(`PilasterCap_${id}_${j}`, t - 0.38, t + 0.38, 0, tz - 0.3, tz, 0.26, 'stone');
+          a = Math.max(a, b1); });
+        return { blanks, spots };
+      };
+      // a straight wall of one room may come in several runs (the garage ramp splits the Discussion room's west wall): lay it out whole,
+      // so it matches its mirror twin, then give each run the niches and buttresses that fall on it
+      const chainPlan = new Map();
+      { const cand = runs.filter(e => !e.arcade && !e.stairs && e.A.id !== 'ENTRY'), seen = new Set();
+        cand.forEach(e0 => { if (seen.has(e0)) return; const ch = [e0]; seen.add(e0);
+          for (let grew = true; grew;) { grew = false; cand.forEach(f => { if (seen.has(f) || f.level !== e0.level || f.A !== e0.A || Math.abs(cross(f.u, e0.u)) > 0.01 || Math.abs(cross(e0.u, sub(f.p0, e0.p0))) > 0.05) return;
+            if (ch.some(g => [g.p0, g.p1].some(a => [f.p0, f.p1].some(b => len(sub(a, b)) < 0.05)))) { ch.push(f); seen.add(f); grew = true; } }); }
+          const O = e0.p0, U = e0.u, R = ch.map(g => { const a = dot(sub(g.p0, O), U), d = Math.sign(dot(g.u, U)) || 1; return { g, a, d, lo: Math.min(a, a + d * g.L), hi: Math.max(a, a + d * g.L) }; });
+          const T0 = Math.min(...R.map(r => r.lo)), T1 = Math.max(...R.map(r => r.hi)), toT = (r, t) => r.a + r.d * t - T0, toLocal = (r, T) => (T + T0 - r.a) * r.d;
+          const wins = R.flatMap(r => (r.g.wins || []).map(t => ({ t: toT(r, t), w: (r.g.winW || {})[t] || 1.5 })));
+          const doors = R.flatMap(r => (r.g.ops || []).map(o => { const x0 = toT(r, o.s0), x1 = toT(r, o.s1); return { s0: Math.min(x0, x1), s1: Math.max(x0, x1) }; }));
+          const lay = layoutLine(T1 - T0, wins, doors, e0.level);
+          R.forEach(r => { const own = T => { const t = toLocal(r, T); return t >= -0.01 && t <= r.g.L + 0.01; };
+            chainPlan.set(r.g, { blanks: lay.blanks.filter(own).map(T => toLocal(r, T)), spots: lay.spots.filter(own).map(T => toLocal(r, T)),
+              nicheAt: lay.blanks.map(T => toLocal(r, T)).filter(t => t > -0.7 && t < r.g.L + 0.7), chained: ch.length > 1 }); });
+        });
+      }
+      let k = 0;
+      // ground runs first (their buttress spots guide the upper floor)
+      runs.slice().sort((a, b) => a.level - b.level).forEach(e => {
+        const n = outN(e), lv = e.level, A = e.A, yaw = yawOf(e.p0, e.p1), id = k++, ct = A.wallTop ?? A.top;
+        const at = (t, off) => add(add(e.p0, mul(e.u, t)), mul(n, T / 2 + SK + off));   // off: out from the skin's face
+        const run = (name, t0, t1, off, z0, z1, depth, mat, folder) => { if (t1 - t0 < 0.02 || z1 - z0 < 0.02) return; const c = at((t0 + t1) / 2, off + depth / 2); M('cube', name, folder || FF, [c[0], c[1], (z0 + z1) / 2], [t1 - t0, depth, z1 - z0], yaw, mat, lv); };
+        const snowOn = (name, t0, t1, z, off, depth) => run(`Snow_${name}`, t0 + 0.04, t1 - 0.04, off + 0.02, z, z + 0.07, depth - 0.04, 'snow', SNW);
+        const tilt = (name, t, off, z, size, pitch, mat, folder) => { const c = at(t, off); M('cube', name, folder || FF, [c[0], c[1], z], size, yaw, mat, lv, { pitch: round(pitch) }); };
+        const J0 = joint(e, false), J1 = joint(e, true), t0 = -J0.ext, t1 = e.L + J1.ext;
+        const plTop = A.levels.includes(-1) || A.floor > 1 ? ZG : A.floor;
+        const zb = lv === 0 ? plTop : ZU - 0.2, zt = lv === 0 ? Math.min(ct + 0.2, ZU - 0.2) : ct;
+        const fz = lv === 0 ? ZG : ZU, wz = lv === 0 ? ZG + 1.0 : ZU + 1.0, wh = lv === 0 ? 4.2 : 4.0;
+        // ----- openings in the skin: windows, doors, niches -----
+        const wins = (e.wins || []).map(t => ({ t, w: (e.winW || {})[t] || 1.5, blind: (e.blindWins || []).includes(t) }));
+        const doors = e.ops || [];
+        const holes = wins.map(w => ({ a: w.t - w.w / 2, b: w.t + w.w / 2, z0: wz, z1: wz + wh }))
+          .concat(doors.map(o => ({ a: o.s0, b: o.s1, z0: o.type === 'rose' ? o.bot : zb - 1, z1: o.top })));
+        // free stretches (clear of window surrounds, doors and the run's ends) are laid out as buttress, niche, buttress, niche, ... buttress:
+        // a short stretch gets just a buttress or just a niche (ground) / panel (upper)
+        const lay0 = chainPlan.get(e) || { blanks: [], spots: [], nicheAt: [] };
+        const blanks = lay0.blanks.slice(), spots = lay0.spots.slice();
+        if (lv === 0) lay0.nicheAt.forEach(t => holes.push({ a: t - 0.65, b: t + 0.65, z0: fz + 1.3, z1: fz + 5.6, niche: true }));
+        // ----- the skin, cut round its openings -----
+        if (e.arcade) {
+          // the loggia arcade keeps its open bays: skin on the piers and on the spandrel band above the arch heads
+          const f = A.floor, nP = e.piers || 1, pw = e.pw || 0.7;
+          for (let j = 0; j <= nP; j++) { const t = e.L * j / nP; run(`SkinPier_${id}_${j}`, Math.max(t0, t - pw / 2 - 0.15), Math.min(t1, t + pw / 2 + 0.15), -SK, zb, f + 4.4, SK, 'facade'); }
+          run(`SkinSpandrel_${id}`, t0, t1, -SK, f + 4.4, zt, SK, 'facade');
+          for (let j = 0; j < nP; j++) { const s0 = e.L * j / nP + pw / 2, s1 = e.L * (j + 1) / nP - pw / 2; if (s1 - s0 < 0.6) run(`SkinBay_${id}_${j}`, s0, s1, -SK, zb, f + 4.4, SK, 'facade'); }   // too narrow to open: solid wall
+        } else {
+          const hs = holes.filter(h => h.b > t0 && h.a < t1).sort((p2, q2) => p2.a - q2.a);
+          let t = t0, j = 0, solid = t0;
+          hs.forEach(h => {
+            if (h.a > t) run(`Skin_${id}_${j++}`, t, h.a, -SK, zb, zt, SK, 'facade');
+            const a = Math.max(h.a, t, t0), b = Math.min(h.b, t1);
+            run(`Skin_${id}_${j++}`, a, b, -SK, zb, Math.max(zb, h.z0), SK, 'facade'); run(`Skin_${id}_${j++}`, a, b, -SK, Math.min(zt, h.z1), zt, SK, 'facade');
+            if (h.z0 < zb + 0.1) { if (h.a > solid + 0.05) colliders.push({ a: at(solid, -SK / 2), b: at(h.a, -SK / 2), r: SK / 2, z0: zb, z1: zt }); solid = h.b; }   // doors stay open
+            t = Math.max(t, h.b);
+          });
+          if (t < t1) run(`Skin_${id}_${j++}`, t, t1, -SK, zb, zt, SK, 'facade');
+          if (t1 > solid + 0.05) colliders.push({ a: at(solid, -SK / 2), b: at(t1, -SK / 2), r: SK / 2, z0: zb, z1: zt });
         }
+        // ----- ground floor: battered plinth in two courses and a cap, basement windows in it -----
+        if (lv === 0) {
+          const doorAt = (ta, tb) => doors.some(o => tb > o.s0 - 0.1 && ta < o.s1 + 0.1);
+          const spans = []; { let a = t0; doors.filter(o => o.s1 > t0 && o.s0 < t1).sort((p2, q2) => p2.s0 - q2.s0).forEach(o => { if (o.s0 > a) spans.push([a, o.s0]); a = Math.max(a, o.s1); }); if (a < t1) spans.push([a, t1]); }
+          spans.forEach(([a, b], j) => {
+            run(`Plinth_${id}_${j}_0`, a, b, -SK, -0.3, 0.9, SK + 0.8, 'facade'); run(`Plinth_${id}_${j}_1`, a, b, -SK, 0.9, plTop - 0.3, SK + 0.6, 'facade');
+            run(`PlinthCap_${id}_${j}`, a, b, -SK, plTop - 0.3, plTop, SK + 0.65, 'dressing'); snowOn(`PlinthCap_${id}_${j}`, a, b, plTop, 0.3, 0.35);
+            colliders.push({ a: at(a, 0.15), b: at(b, 0.15), r: 0.65, z0: -0.3, z1: plTop });
+          });
+          for (let t0 = 2; t0 < e.L - 1.5; t0 += 4.8) { const t = [t0, t0 + 1.2, t0 - 1.2, t0 + 2.4].find(t2 => t2 > 1 && t2 < e.L - 1 && spots.every(s2 => Math.abs(s2 - t2) > 1.2)); if (t === undefined) continue; const q = at(t, -SK - 0.8), s2 = spaceAt(q, ZB); if (s2 && s2.levels.includes(-1) && s2.kind !== 'stairs' && !openNear(at(t, -SK), 0, 1) && !openNear(at(t, -SK), -1, 1.2) && !sp.some(s => s.open === 'cut' && inside(s, at(t, 0.5))) && !doorAt(t - 0.7, t + 0.7) && (plinthWins[s2.id] = (plinthWins[s2.id] || 0) + 1) <= 3) { const g = at(t, 0.81); M('cube', `PlinthWindow_${id}_${round(t)}`, FW, [g[0], g[1], 0.55], [1.0, 0.04, 0.5], yaw, 'window', 0); run(`PlinthWindowFrame_${id}_${round(t)}`, t - 0.62, t + 0.62, 0.78, 0.22, 0.28, 0.1, 'dressing');
+            for (let b = 0; b < 6; b++) run(`Grille_${id}_${round(t)}_${b}`, t - 0.45 + b * 0.18 - 0.012, t - 0.45 + b * 0.18 + 0.012, 0.86, 0.28, 0.82, 0.025, 'iron', 'Exterior/Grilles');
+            run(`GrilleRail_${id}_${round(t)}`, t - 0.5, t + 0.5, 0.86, 0.7, 0.73, 0.03, 'iron', 'Exterior/Grilles'); } }
+        }
+        // ----- upper floor: string course, corbel table, cornice, a plain parapet with a coping -----
+        if (lv === 1) {
+          run(`StringCourse1_${id}`, t0 - 0.05, t1 + 0.05, -SK, ZU - 0.3, ZU + 0.1, SK + 0.45, 'dressing'); snowOn(`SC1_${id}`, t0, t1, ZU + 0.1, 0.25, 0.2);
+        }
+        if (lv === 1 && !e.stairs) {
+          const nC = Math.max(1, Math.round((t1 - t0) / 0.9)); for (let j = 0; j < nC; j++) { const t = t0 + (t1 - t0) * (j + 0.5) / nC; run(`Corbel_${id}_${j}`, t - 0.12, t + 0.12, 0, ct - 1.25, ct - 0.85, 0.5, 'dressing'); }
+          run(`Cornice_${id}`, t0 - 0.05, t1 + 0.05, -SK, ct - 0.85, ct - 0.25, SK + 0.65, 'dressing'); snowOn(`Cornice_${id}`, t0, t1, ct - 0.25, 0.25, 0.4);
+          run(`Parapet_${id}`, t0, t1, -SK, ct - 0.25, ct + 0.8, SK + 0.25, 'facade');
+          run(`ParapetCoping_${id}`, t0 - 0.05, t1 + 0.05, -SK, ct + 0.8, ct + 0.98, SK + 0.35, 'dressing'); snowOn(`Coping_${id}`, t0, t1, ct + 0.98, -SK, SK + 0.35);
+          cornices.push({ e, n, at, ct });
+        }
+        // ----- long-and-short quoins on sharp outer corners -----
+        if (!e.arcade) [[J0, false], [J1, true]].forEach(([J, end]) => { if (!J.sharp) return;
+          const zq0 = lv === 0 ? plTop + 0.15 : ZU + 0.25, zq1 = lv === 0 ? ZU - 0.4 : ct - 1.35;
+          for (let z = zq0, q = 0; z + 0.5 <= zq1; z += 0.62, q++) { const l = q % 2 ? 0.45 : 0.8, a = end ? t1 - l : t0, b = end ? t1 : t0 + l; run(`Quoin_${id}_${end ? 1 : 0}_${q}`, a, b, 0, z, z + 0.52, 0.1, 'dressing'); } });
+        // ----- the loggia arcade, gothic: a buttress on every pier rising to a pinnacle, a pointed arch ring over each bay, a roundel above it -----
+        if (e.arcade) {
+          const f = A.floor, nP = e.piers || 1, pw = e.pw || 0.7, bay = e.L / nP;
+          for (let j = 0; j <= nP; j++) { const t = e.L * j / nP; if (t < 0.3 || t > e.L - 0.3) continue;
+            run(`ArcadeButtress_${id}_${j}`, t - 0.32, t + 0.32, 0, f - 0.2, ct + 1.3, 0.35, 'facade', FB);
+            run(`ArcadeButtressTop_${id}_${j}`, t - 0.4, t + 0.4, 0, ct + 1.3, ct + 1.6, 0.42, 'dressing', FB);
+            const p = at(t, 0.2); M('cone', `ArcadePinnacle_${id}_${j}`, FB, [p[0], p[1], ct + 2.6], [0.6, 0.6, 2.0], yaw + 45, 'dressing', lv, { sides: 4 });
+            M('sphere', `ArcadeFinial_${id}_${j}`, FB, [p[0], p[1], ct + 3.62], [0.16, 0.16, 0.16], 0, 'dressing', lv); }
+          for (let j = 0; j < nP; j++) {
+            const s0 = bay * j + pw / 2 + 0.15, s1 = bay * (j + 1) - pw / 2 - 0.15; if (s1 - s0 < 1.0) continue;
+            [[0.25, 3.5, 3.8], [0.55, 3.8, 4.1], [0.95, 4.1, 4.4]].forEach(([inset, za, zc], q) => { const ins = Math.min(inset, (s1 - s0) / 2); run(`ArcadeHead_${id}_${j}_${q}L`, s0, s0 + ins, -SK, f + za, f + zc, SK, 'facade'); run(`ArcadeHead_${id}_${j}_${q}R`, s1 - ins, s1, -SK, f + za, f + zc, SK, 'facade'); });
+            // the ring: a two-centred pointed arch from the springing (f + 3.3) to the apex (f + 4.6), in short tilted stones
+            const w = s1 - s0, zs = f + 3.3, za = f + 4.6, kz = (za - zs) / (w * Math.sin(Math.PI / 3)), pts = [];
+            for (let i = 0; i <= 4; i++) { const a = Math.PI - i / 4 * Math.PI / 3; pts.push([s1 + Math.cos(a) * w, zs + Math.sin(a) * w * kz]); }
+            for (let i = 3; i >= 0; i--) { const a = i / 4 * Math.PI / 3; pts.push([s0 + Math.cos(a) * w, zs + Math.sin(a) * w * kz]); }
+            for (let i = 0; i + 1 < pts.length; i++) { const [ta, za2] = pts[i], [tb, zb2] = pts[i + 1], Ls = Math.hypot(tb - ta, zb2 - za2);
+              tilt(`ArcadeRing_${id}_${j}_${i}`, (ta + tb) / 2, 0.08, (za2 + zb2) / 2, [Ls + 0.06, 0.16, 0.24], Math.atan2(zb2 - za2, tb - ta) * 180 / Math.PI, 'dressing'); }
+            run(`ArcadeImpostL_${id}_${j}`, s0 - 0.1, s0 + 0.15, 0, zs - 0.18, zs, 0.2, 'dressing'); run(`ArcadeImpostR_${id}_${j}`, s1 - 0.15, s1 + 0.1, 0, zs - 0.18, zs, 0.2, 'dressing');
+            const m = (s0 + s1) / 2, rz = f + 5.75, c = at(m, 0.05);
+            M('cylinder', `ArcadeRoundel_${id}_${j}`, FN, [c[0], c[1], rz], [0.95, 0.95, 0.1], yaw + 90, 'dressing', lv, { pitch: 90 });
+          }
+          return;
+        }
+        if (A.id === 'ENTRY' || e.stairs) return;
+        // ----- windows (second empire) -----
+        wins.forEach(({ t, w, blind }, j) => {
+          windows.push({ at: at(t, -SK), level: lv, z0: wz, z1: wz + wh, n, wall: e });
+          const g = at(t, blind ? -SK + 0.025 : -SK - T / 2);
+          M('cube', `Window_${id}_${j}`, FW, [g[0], g[1], wz + wh / 2], [w, 0.04, wh], yaw, blind ? 'window' : 'window_glass', lv, blind ? { blind: true } : undefined);
+          const gOff = blind ? -SK + 0.03 : -SK - T / 2 - 0.05;
+          (w >= 2.1 ? [-w / 6, w / 6] : [0]).forEach((dm, q) => run(`WindowMullion_${id}_${j}_${q}`, t + dm - 0.04, t + dm + 0.04, gOff, wz, wz + wh, 0.08, 'dressing', FW));
+          run(`WindowTransom_${id}_${j}`, t - w / 2, t + w / 2, gOff, wz + wh * 0.72, wz + wh * 0.72 + 0.08, 0.08, 'dressing', FW);
+          if (lv === 0) {
+            run(`WindowJambL_${id}_${j}`, t - w / 2 - 0.22, t - w / 2, 0, wz, wz + wh, 0.18, 'dressing');
+            run(`WindowJambR_${id}_${j}`, t + w / 2, t + w / 2 + 0.22, 0, wz, wz + wh, 0.18, 'dressing');
+            run(`WindowSill_${id}_${j}`, t - w / 2 - 0.35, t + w / 2 + 0.35, 0, wz - 0.25, wz, 0.4, 'dressing'); snowOn(`Sill_${id}_${j}`, t - w / 2 - 0.35, t + w / 2 + 0.35, wz, 0, 0.4);
+            // a segmental arch of fanned voussoirs over the head, and a big keystone
+            const R = 1.55 * w / 1.9, cz = wz + wh + 0.45 - R;
+            const nv = w > 2.1 ? 4 : 3; Array.from({ length: 2 * nv }, (_, q) => q < nv ? q - nv : q - nv + 1).forEach(i => { const a = i / (nv + 1) * 0.75; tilt(`Voussoir_${id}_${j}_${i + 3}`, t + Math.sin(a) * R, 0.15, cz + Math.cos(a) * R, [0.34, 0.3, 0.75], -a * 180 / Math.PI, 'dressing'); });
+            run(`WindowKey_${id}_${j}`, t - 0.25, t + 0.25, 0, cz + R - 0.45, cz + R + 0.45, 0.36, 'marble');
+            snowOn(`Key_${id}_${j}`, t - 0.25, t + 0.25, cz + R + 0.45, 0, 0.36);
+          } else {
+            // architrave all round, a balconette on the string course, a triangular pediment
+            run(`WindowJambL_${id}_${j}`, t - w / 2 - 0.22, t - w / 2, 0, wz, wz + wh + 0.22, 0.2, 'dressing');
+            run(`WindowJambR_${id}_${j}`, t + w / 2, t + w / 2 + 0.22, 0, wz, wz + wh + 0.22, 0.2, 'dressing');
+            run(`WindowHead_${id}_${j}`, t - w / 2, t + w / 2, 0, wz + wh, wz + wh + 0.22, 0.2, 'dressing');
+            const bh = w / 2 + 0.4, nb = Math.round(bh * 2 / 0.3) - 1;
+            run(`BalconetteBase_${id}_${j}`, t - bh, t + bh, 0, ZU + 0.1, ZU + 0.25, 0.45, 'dressing');
+            for (let b = 0; b < nb; b++) { const c = at(t - bh + 0.3 * (b + 1), 0.3); M('cylinder', `Baluster_${id}_${j}_${b}`, FF, [c[0], c[1], (ZU + 0.25 + wz - 0.15) / 2], [0.13, 0.13, wz - 0.15 - ZU - 0.25], 0, 'dressing', lv, { sides: 6 }); }
+            run(`WindowSill_${id}_${j}`, t - bh, t + bh, 0, wz - 0.15, wz, 0.42, 'dressing'); snowOn(`Sill_${id}_${j}`, t - bh, t + bh, wz, 0, 0.42);
+            const pz = wz + wh + 0.22;
+            const half = w / 2 + 0.45, rise = Math.min(1.0, half * 0.55);
+            run(`PedimentBed_${id}_${j}`, t - half + 0.1, t + half - 0.1, 0, pz, pz + 0.23, 0.4, 'dressing');
+            const Lr = Math.hypot(half, rise), th = Math.atan2(rise, half) * 180 / Math.PI;
+            tilt(`PedimentRakeL_${id}_${j}`, t - half / 2, 0.2, pz + 0.23 + rise / 2, [Lr, 0.4, 0.16], th, 'dressing');
+            tilt(`PedimentRakeR_${id}_${j}`, t + half / 2, 0.2, pz + 0.23 + rise / 2, [Lr, 0.4, 0.16], -th, 'dressing');
+            run(`Tympanum_${id}_${j}`, t - half * 0.62, t + half * 0.62, 0, pz + 0.23, pz + 0.23 + rise * 0.35, 0.12, 'dressing'); run(`Tympanum2_${id}_${j}`, t - half * 0.3, t + half * 0.3, 0, pz + 0.23 + rise * 0.35, pz + 0.23 + rise * 0.68, 0.12, 'dressing');
+          }
+        });
+        // ----- blank axes: lancet niches with statues (ground), roundel panels (upper) -----
+        blanks.forEach((t, j) => {
+          if (lv === 0) {
+            const z0 = fz + 1.3, z1 = fz + 5.6;
+            run(`NicheBack_${id}_${j}`, t - 0.65, t + 0.65, -SK, z0, z1, 0.06, 'niche', FN);
+            [[0.25, z1 - 1.0, z1 - 0.7], [0.45, z1 - 0.7, z1 - 0.35], [0.58, z1 - 0.35, z1]].forEach(([inset, za, zc], q) => { run(`NicheHead_${id}_${j}_${q}L`, t - 0.65, t - 0.65 + inset, -SK, za, zc, SK, 'facade', FN); run(`NicheHead_${id}_${j}_${q}R`, t + 0.65 - inset, t + 0.65, -SK, za, zc, SK, 'facade', FN); });
+            run(`NicheSill_${id}_${j}`, t - 0.75, t + 0.75, -SK, z0 - 0.25, z0, SK + 0.25, 'dressing', FN); snowOn(`NicheSill_${id}_${j}`, t - 0.75, t + 0.75, z0, 0, 0.25);
+            const s = at(t, -0.25); M('cube', `NichePlinth_${id}_${j}`, FN, [s[0], s[1], z0 + 0.25], [0.6, 0.36, 0.5], yaw, 'dressing', lv);
+            const from = meshes.length;
+            M('sphere', `NicheFigure_${id}_${j}`, FN, [s[0], s[1], z0 + 1.32], [0.5, 0.36, 1.7], yaw, 'marble', lv);
+            M('sphere', `NicheHeadStone_${id}_${j}`, FN, [s[0], s[1], z0 + 2.3], [0.34, 0.32, 0.38], yaw, 'marble', lv);
+            toSwap(from, { area: 'NICHE', at: [s[0], s[1], z0 + 0.5], yaw, facing: Math.atan2(n[1], n[0]) * 180 / Math.PI, maxBounds: [1.1, 0.45, 2.4], level: lv });   // the niche: 1.3 x 4.3 m, 0.5 m deep
+          } else {
+            const z0 = fz + 1.6, z1 = fz + 4.4;
+            [[t - 0.5, t - 0.38, z0, z1], [t + 0.38, t + 0.5, z0, z1], [t - 0.38, t + 0.38, z0, z0 + 0.12], [t - 0.38, t + 0.38, z1 - 0.12, z1]].forEach(([a, b, za, zc], q) => run(`Panel_${id}_${j}_${q}`, a, b, 0, za, zc, 0.12, 'dressing', FN));
+            const c = at(t, 0.05), cz = (z0 + z1) / 2; M('cylinder', `PanelRoundel_${id}_${j}`, FN, [c[0], c[1], cz], [0.8, 0.8, 0.1], yaw + 90, 'dressing', lv, { pitch: 90 });
+          }
+        });
+        // ----- stepped buttresses on the spots (ground tiers on the yard; upper tiers on the ground ones where they line up, else on the string course) -----
+        const axes = wins.map(w => ({ t: w.t, half: lv === 0 ? Math.max(1.3, w.w / 2 + 0.45) : w.w / 2 + 0.5 })).concat(blanks.map(t => ({ t, half: lv === 0 ? 0.75 : 0.55 })));
+        const clearT = t => (lay0.chained || (t > 0.6 && t < e.L - 0.6)) && !doors.some(o => t + 0.5 > o.s0 - 0.3 && t - 0.5 < o.s1 + 0.3) && axes.every(a2 => Math.abs(a2.t - t) >= a2.half + (lv === 0 ? 0.5 : 0.3));
+        if (lv === 1) lowerButts.forEach(p => { const d = dot(sub(p, at(0, 0)), e.u); if (Math.abs(dot(sub(p, at(0, 0)), n)) < 0.3 && clearT(d) && !spots.some(s2 => Math.abs(s2 - d) < 1.2)) spots.push(d); });
+        spots.filter(clearT).forEach((t, j) => {
+          if (lv === 0) {
+            const trench = sp.find(s => s.open === 'cut' && s.outdoor && inside(s, at(t, 0.5)));
+            if (!trench && (!yardOk(at(t, 1.2)) || !yardOk(at(t, 0.5)))) return;
+            if (trench) { run(`ButtressCorbel_${id}_${j}_0`, t - 0.45, t + 0.45, -SK, -0.75, -0.3, SK + 0.7, 'dressing', FB); run(`ButtressCorbel_${id}_${j}_1`, t - 0.35, t + 0.35, -SK, -1.15, -0.75, SK + 0.4, 'dressing', FB); }
+            lowerButts.push(at(t, 0));
+            [[1.0, 0.9, -0.3, fz + 4.0], [0.8, 0.6, fz + 4.5, ZU - 0.3]].forEach(([w, dp, z0, z1], q) => {
+              run(`Buttress_${id}_${j}_${q}`, t - w / 2, t + w / 2, -SK, z0, z1, SK + dp, 'facade', FB);
+              const cap = at(t, dp - 0.12); M('cube', `ButtressCap_${id}_${j}_${q}`, FB, [cap[0], cap[1], z1 + 0.12], [0.42, w + 0.06, 0.16], yaw + 90, 'dressing', lv, { pitch: -30 });
+              snowOn(`Buttress_${id}_${j}_${q}`, t - w / 2, t + w / 2, z1, 0, dp - 0.3);
+            });
+            colliders.push({ a: at(t, 0), b: at(t, 0.85), r: 0.5, z0: -0.3, z1: ZU - 0.3 });
+          } else {
+            run(`Buttress_${id}_${j}_2`, t - 0.3, t + 0.3, -SK, ZU + 0.1, ct + 1.3, SK + 0.45, 'facade', FB);
+            run(`ButtressTop_${id}_${j}`, t - 0.38, t + 0.38, -SK + 0.1, ct + 1.3, ct + 1.6, SK + 0.43, 'dressing', FB);
+            const p = at(t, 0.12); M('cone', `Pinnacle_${id}_${j}`, FB, [p[0], p[1], ct + 2.6], [0.6, 0.6, 2.0], yaw + 45, 'dressing', lv, { sides: 4 });
+            M('sphere', `PinnacleFinial_${id}_${j}`, FB, [p[0], p[1], ct + 3.62], [0.16, 0.16, 0.16], 0, 'dressing', lv);
+          }
+        });
       });
+      // basement walls seen from outside (v6.4): where a basement wall stands above the yard with no plinth in front (the garage's round
+      // corner is rounder than the wing above it), and where it faces the open garage ramp or stair trench, it gets a granite face
+      {
+        const plinths = meshes.filter(m => /^Plinth_/.test(m.name));
+        const coveredBy = (p, z) => plinths.some(s => { const a = s.yaw * Math.PI / 180, dx = p[0] - s.pos[0], dy = p[1] - s.pos[1], lx = dx * Math.cos(a) + dy * Math.sin(a), ly = -dx * Math.sin(a) + dy * Math.cos(a);
+          return Math.abs(lx) <= s.size[0] / 2 + 0.1 && Math.abs(ly) <= s.size[1] / 2 + 0.35 && z >= s.pos[2] - s.size[2] / 2 - 0.05 && z <= s.pos[2] + s.size[2] / 2 + 0.05; });
+        pieces.forEach((pc, i) => {
+          if (pc.type !== 'wall' || pc.level !== -1 || pc.mat || pc.z1 < -0.2) return;
+          const u = norm(sub(pc.p1, pc.p0)), nn = perp(u), m = lerp(pc.p0, pc.p1, 0.5), Lp = len(sub(pc.p1, pc.p0)), yaw = yawOf(pc.p0, pc.p1);
+          [1, -1].forEach(sg => {
+            const q = add(m, mul(nn, sg * (T / 2 + 0.2))), trench = sp.find(s => s.open === 'cut' && s.outdoor && inside(s, q));
+            if (!trench && sp.some(s => s.levels.some(l => l <= 0) && !s.overYard && inside(s, q))) return;   // a room or the yard's spaces on that side
+            if (!trench && (pc.z1 < 0.2 || coveredBy(q, Math.min(pc.z1, 1.0) - 0.1))) return;
+            const d = trench ? 0.08 : 0.3, z0 = trench ? pc.z0 : -0.3, c = add(m, mul(nn, sg * (T / 2 + d / 2)));
+            M('cube', `BasementFace_${i}_${sg > 0 ? 'A' : 'B'}`, 'Exterior/Facade', [c[0], c[1], (z0 + pc.z1) / 2], [Lp + (trench ? 0 : 0.12), d, pc.z1 - z0], yaw, 'facade', -1);
+            if (!trench) { const k2 = add(m, mul(nn, sg * (T / 2 + 0.2))); M('cube', `BasementFaceCap_${i}_${sg > 0 ? 'A' : 'B'}`, 'Exterior/Facade', [k2[0], k2[1], pc.z1 + 0.08], [Lp + 0.15, 0.45, 0.16], yaw, 'dressing', -1); }
+          });
+        });
+      }
       // ---------- the roof, a gothic chateau: slate mansards with dormers over the wings, a glass lantern over the pool, round turrets with cone roofs,
       //            a pavilion with a clock gable over the gallery, stair-tower hoods; snow on every tier ----------
       const RF = 'Exterior/Roofs', SN = 'Exterior/Snow';
@@ -2521,7 +2775,9 @@
       [[4, 52, 0], [21, 52, 0], [76, 52, 0], [92, 52, 0], [1, 33, 90], [1, 41, 90], [1, 48, 90], [95, 10, -90], [95, 20, -90], [95, 33, -90], [95, 41, -90], [95, 48, -90], [75, 4, 180], [91, 4, 180]].forEach(([x, y, a], i) => {
         const d = [Math.sin(a * Math.PI / 180), Math.cos(a * Math.PI / 180)], f = add([x, y], mul(d, 0.85));
         M('cube', `Dormer_${i}`, RF, [x, y, ZT + 0.6], [2, 1.6, 1.8], a, 'facade', 2);
-        M('cube', `DormerWindow_${i}`, 'Exterior/Windows', [f[0], f[1], ZT + 0.7], [1.0, 0.04, 1.0], a, 'window', 2);
+        // v6.4: a round oeil-de-boeuf in a stone ring (second empire)
+        M('cylinder', `DormerWindow_${i}`, 'Exterior/Windows', [f[0], f[1], ZT + 0.7], [0.9, 0.9, 0.04], 90 - a, 'window', 2, { pitch: 90 });
+        M('cylinder', `DormerRing_${i}`, RF, [f[0] - d[0] * 0.03, f[1] - d[1] * 0.03, ZT + 0.7], [1.2, 1.2, 0.1], 90 - a, 'dressing', 2, { pitch: 90 });
         M('cube', `DormerFrame_${i}`, RF, [f[0], f[1], ZT + 1.28], [1.4, 0.12, 0.14], a, 'stone', 2);
         M('cube', `Snow_DormerFrame_${i}`, SN, [f[0], f[1], ZT + 1.39], [1.4, 0.14, 0.06], a, 'snow', 2);
         M('cone', `DormerCap_${i}`, RF, [x, y, ZT + 2.0], [2.4, 2.4, 1.2], 45, 'slate', 2, { sides: 4 });
@@ -2558,11 +2814,11 @@
       // round turrets just outside the wing corners and the hall corners (v6.1: moved out so the loggias pass): plinth, bands at each storey, corbel rings, slit windows, a top window row, cone roofs with finials
       [[-0.6, 2.4, 4.2], [96.6, 2.4, 4.2], [-0.6, 53.6, 4.2], [96.6, 53.6, 4.2], [27.4, -0.6, 3.2], [68.6, -0.6, 3.2], [27.4, 56.6, 3.2], [68.6, 56.6, 3.2]].forEach(([x, y, D], i) => {
         const p = [x, y], TW = 'Exterior/Towers', big = D > 4, top = ZT + (big ? 3.3 : 2.2);
-        cyl(`TowerPlinth_${i}`, TW, p, -0.3, D + 0.6, ZG + 0.3, 'stone', 2);
+        cyl(`TowerPlinth_${i}`, TW, p, -0.3, D + 0.6, ZG + 0.3, 'facade', 2);
         cyl(`Tower_${i}`, TW, p, -0.3, D, top + 0.3, 'facade', 2);
-        [ZG, ZU, ZT].forEach((z, k) => { cyl(`TowerBand_${i}_${k}`, TW, p, z - 0.15, D + 0.4, 0.3, 'stone', 2); cyl(`Snow_TowerBand_${i}_${k}`, SN, p, z + 0.15, D + 0.35, 0.05, 'snow', 2); });
-        [0, 1, 2].forEach(k => cyl(`TowerCorbel_${i}_${k}`, TW, p, top - 0.9 + k * 0.3, D + 0.15 + k * 0.2, 0.3, 'stone', 2));
-        cyl(`TowerCornice_${i}`, TW, p, top, D + 0.7, 0.45, 'stone', 2);
+        [ZG, ZU, ZT].forEach((z, k) => { cyl(`TowerBand_${i}_${k}`, TW, p, z - 0.15, D + 0.4, 0.3, 'dressing', 2); cyl(`Snow_TowerBand_${i}_${k}`, SN, p, z + 0.15, D + 0.35, 0.05, 'snow', 2); });
+        [0, 1, 2].forEach(k => cyl(`TowerCorbel_${i}_${k}`, TW, p, top - 0.9 + k * 0.3, D + 0.15 + k * 0.2, 0.3, 'dressing', 2));
+        cyl(`TowerCornice_${i}`, TW, p, top, D + 0.7, 0.45, 'dressing', 2);
         cyl(`Snow_TowerCornice_${i}`, SN, p, top + 0.45, D + 0.65, 0.08, 'snow', 2);
         icicleRing(`TowerIce_${i}`, 'Exterior/Icicles', p, D / 2 + 0.32, top, 2, 22);
         for (let a = 0; a < 4; a++) { const ang = (a + 0.5) * Math.PI / 2, q = [x + Math.cos(ang) * (D / 2 + 0.02), y + Math.sin(ang) * (D / 2 + 0.02)]; M('cube', `TowerWindow_${i}_${a}`, 'Exterior/Windows', [q[0], q[1], top - 1.9], [0.7, 0.06, 1.4], ang * 180 / Math.PI + 90, 'window', 2);
@@ -2624,7 +2880,7 @@
     pieces.forEach((p, i) => { if (p.type === 'rail' && p.level === 2 && !p.balustrade) { const c = lerp(p.p0, p.p1, 0.5); M('cube', `Snow_Coping_${i}`, 'Exterior/Snow', [c[0], c[1], p.z0 + 0.15], [len(sub(p.p1, p.p0)), 0.26, 0.06], yawOf(p.p0, p.p1), 'snow', 2); } });
     // gargoyle spouts at the cornice: body, head, a spout leaning out, icicles under the spout
     [[28.6, -0.6, -135], [67.4, -0.6, -45], [28.6, 56.6, 135], [67.4, 56.6, 45], [24, 3, -90], [72, 3, -90], [22, 53, 90], [74, 53, 90]].forEach(([x, y, a], i) => {
-      const d = [Math.cos(a * Math.PI / 180), Math.sin(a * Math.PI / 180)], z = ZT - 0.55, b = add([x, y], mul(d, 0.45)), h = add([x, y], mul(d, 0.85)), sp2 = add([x, y], mul(d, 1.35));
+      const d = [Math.cos(a * Math.PI / 180), Math.sin(a * Math.PI / 180)], z = ZT - 0.55, b = add([x, y], mul(d, 1.65)), h = add([x, y], mul(d, 2.05)), sp2 = add([x, y], mul(d, 2.55));   // v6.4: out past the skin and cornice
       M('cube', `Gargoyle_${i}_Body`, 'Exterior/Gargoyles', [b[0], b[1], z], [0.7, 0.45, 0.45], a, 'stone', 1);
       M('sphere', `Gargoyle_${i}_Head`, 'Exterior/Gargoyles', [h[0], h[1], z + 0.12], [0.42, 0.36, 0.38], a, 'stone', 1);
       [-0.13, 0.13].forEach((o, k) => { const e = add(h, mul([-d[1], d[0]], o)); M('cone', `Gargoyle_${i}_Ear${k}`, 'Exterior/Gargoyles', [e[0], e[1], z + 0.38], [0.1, 0.1, 0.2], 0, 'stone', 1); });
@@ -2721,6 +2977,74 @@
       });
     }
 
+    // ---------- candles (v6.5, the user asked): floor candle stands (1.8 m, 5 candles, each with a small flickering light), table candelabra
+    //            (3 candles), candle groups (3-7 candles of mixed heights on a stone tray) and single candles in brass dishes. put() keeps them off
+    //            doors, stairs and stair mouths, machines, vents, chain spots, pillars and other props; small pieces are morphable props.
+    {
+      const flame = (room, q, z, lv) => cone(nm(room, 'CandleFlame'), F(room), q, z, 0.05, 0.11, 'lamp', lv, { sides: 5 });
+      const candle = (room, q, z, h, lv, d = 0.06) => { cyl(nm(room, 'Candle'), F(room), q, z, d, h, 'wax', lv, 0, { sides: 6 }); flame(room, q, z + h, lv); };
+      const stand = (room, at) => put(room, at, 0.3, (p, lv, z) => { const R = F(room);
+        [0, 120, 240].forEach(a => { const q = add(p, rot([0.18, 0], a)); M('cube', nm(room, 'CandleStandLeg'), R, [q[0], q[1], z + 0.12], [0.42, 0.05, 0.05], a, 'iron', lv, { pitch: -30 }); });
+        cyl(nm(room, 'CandleStandShaft'), R, p, z + 0.2, 0.05, 1.45, 'iron', lv, 0, { sides: 6 });
+        const top = z + 1.65; cyl(nm(room, 'CandleStandPan'), R, p, top - 0.03, 0.22, 0.03, 'brass', lv, 0, { sides: 10 }); candle(room, p, top, 0.26, lv, 0.07);
+        [[0.32, 0], [-0.32, 0], [0, 0.32], [0, -0.32]].forEach(([dx, dy]) => { const q = [p[0] + dx, p[1] + dy], m = lerp(p, q, 0.5);
+          M('cube', nm(room, 'CandleStandArm'), R, [m[0], m[1], top - 0.115], [0.34, 0.03, 0.03], Math.atan2(dy, dx) * 180 / Math.PI, 'iron', lv);
+          cyl(nm(room, 'CandleStandCup'), R, q, top - 0.1, 0.12, 0.03, 'brass', lv, 0, { sides: 8 }); candle(room, q, top - 0.07, 0.2, lv); });
+        candleLights.push({ id: `CANDLE_${candleLights.length}`, kind: 'candle', room, x: round(p[0]), y: round(p[1]), z: round(top + 0.4), level: lv, lumens: 220, radius: 4, color: '#ffb35c' });
+        colliders.push({ a: p, b: p, r: 0.18, z0: z, z1: z + 1.95 }); });   // the shaft; the low tripod and the arms stay out of the walking height
+      const group = (room, at, n = 5) => put(room, at, 0.35, (p, lv, z) => { const R = F(room), s0 = pid % 7;
+        cyl(nm(room, 'CandleTray'), R, p, z, 0.62, 0.04, 'stone', lv, 0, { sides: 10, morph: true });
+        for (let k = 0; k < n; k++) { const q = add(p, rot([k ? 0.12 + (k % 3) * 0.06 : 0, 0], (k * 137 + s0 * 40) % 360)); candle(room, q, z + 0.04, 0.15 + ((k * 3 + s0) % 7) * 0.045, lv, 0.07); } });
+      const candelabrum = (room, q, z, lv, yaw = 0) => { const R = F(room);
+        cyl(nm(room, 'CandelabrumBase'), R, q, z, 0.16, 0.03, 'brass', lv, 0, { sides: 10, morph: true }); cyl(nm(room, 'CandelabrumStem'), R, q, z + 0.03, 0.03, 0.27, 'brass', lv, 0, { sides: 6, morph: true });
+        M('cube', nm(room, 'CandelabrumArm'), R, [q[0], q[1], z + 0.3], [0.38, 0.025, 0.025], yaw, 'brass', lv);
+        [-0.17, 0, 0.17].forEach(dx => { const c = add(q, rot([dx, 0], yaw)); cyl(nm(room, 'CandelabrumCup'), R, c, z + 0.31, 0.06, 0.03, 'brass', lv, 0, { sides: 6 }); candle(room, c, z + 0.34, dx ? 0.16 : 0.2, lv, 0.04); }); };
+      const single = (room, q, z, lv) => { cyl(nm(room, 'CandleDish'), F(room), q, z, 0.14, 0.02, 'brass', lv, 0, { sides: 8, morph: true }); candle(room, q, z + 0.02, 0.18, lv, 0.05); };
+      // on a table (or desk) in the room: its biggest top
+      const onTable = (room, re, fn) => { const tb = meshes.filter(m => m.folder === F(room) && re.test(m.name)).sort((a, b) => b.size[0] * b.size[1] - a.size[0] * a.size[1])[0];
+        if (!tb) { skipped.push([room, 'no table for candles']); return; } fn([tb.pos[0], tb.pos[1]], tb.pos[2] + tb.size[2] / 2, lvOf(room), tb); };
+      const bb = id => { const ps = byId[id].poly; return [Math.min(...ps.map(p => p[0])), Math.min(...ps.map(p => p[1])), Math.max(...ps.map(p => p[0])), Math.max(...ps.map(p => p[1]))]; };
+      // spots along the walls of a space: on a 0.5 m grid inside its real outline, dE..dE+0.5 m from a wall, free for a prop of radius r,
+      // then picked far apart from each other (farthest first)
+      const spotsIn = (id, n, dE, r) => { const S = byId[id], b = bb(id), cand = [];
+        for (let x = b[0]; x <= b[2]; x += 0.5) for (let y = b[1]; y <= b[3]; y += 0.5) { const q = [x, y]; if (!inside(S, q)) continue;
+          const d = Math.min(...shapeEdges(S).map(([a, c]) => segD(q, a, c))); if (d < dE || d > dE + 0.5 || free(id, q, r) !== true) continue; cand.push(q); }
+        const out = []; while (out.length < n && cand.length) { let best = 0, bd = -1; cand.forEach((q, k) => { const d = out.length ? Math.min(...out.map(o => len(sub(o, q)))) : -(q[0] + q[1] * 0.01); if (d > bd) { bd = d; best = k; } }); out.push(cand.splice(best, 1)[0]); }
+        return out; };
+      // spots tight against the walls (passages keep their 3.9 m lane): edges offset inward by d, every 0.5 m, inside and free, far apart
+      // nothing in the way to a stair or the terrace: 5 m clear of every stair on the same level
+      const stairDoors = def.openings.filter(o => sp.some(s => s.kind === 'stairs' && s.levels.includes(o.level) && edges(s.poly).some(([e0, e1]) => segD(o.at, e0, e1) < 0.3)));
+      const clearOfStairs = (id, q) => sp.every(s => s.kind !== 'stairs' || !s.levels.some(l => byId[id].levels.includes(l)) || Math.min(...edges(s.poly).map(([e0, e1]) => segD(q, e0, e1))) > 5.0)
+        && !stairDoors.some(o => byId[id].levels.includes(o.level) && len(sub(o.at, q)) < 5.2);   // not across the passage from a stair door either
+      const wallSpots = (id, n, d, r) => { const S = byId[id], cand = [];
+        shapeEdges(S).forEach(([a, c]) => { const L = len(sub(c, a)); if (L < 6) return; /* long walls only, 1.5 m clear of the corners */ const u = norm(sub(c, a)); let nn = perp(u); if (!inside(S, add(lerp(a, c, 0.5), mul(nn, 0.3)))) nn = mul(nn, -1);
+          for (let s = 1.5; s < L - 1.5; s += 0.5) { const q = add(add(a, mul(u, s)), mul(nn, d)); if (inside(S, q) && Math.min(...shapeEdges(S).map(([e0, e1]) => segD(q, e0, e1))) >= d - 0.01 && free(id, q, r) === true && clearOfStairs(id, q)) cand.push(q); } });
+        const out = []; while (out.length < n && cand.length) { let best = 0, bd = -1; cand.forEach((q, k) => { const dd = out.length ? Math.min(...out.map(o => len(sub(o, q)))) : -(q[0] + q[1] * 0.01); if (dd > bd) { bd = dd; best = k; } }); out.push(cand.splice(best, 1)[0]); }
+        return out; };
+      const VC = [48, 24];
+      PILLARS.forEach((p, i) => { const d = norm(sub(p, VC)); if (i % 3 !== 2) stand('HALL', add(p, mul(d, 1.4))); if (i % 2 === 0) group('UH', add(p, mul(d, 1.4))); });
+      spotsIn('HALL', 4, 1.2, 0.35).forEach(q => group('HALL', q, 7));
+      ['WP', 'EP', 'UWP', 'UEP', 'BWP', 'BEP'].forEach(id => wallSpots(id, 2, 0.36, 0.25).forEach(q => stand(id, q)));
+      ['LGW', 'LGE'].forEach(id => spotsIn(id, 2, 0.6, 0.35).forEach(q => group(id, q, 4)));
+      onTable('DISC', /^Disc_TableTop$/, (q, z, lv) => { candelabrum('DISC', [q[0] - 2.5, q[1]], z, lv); candelabrum('DISC', [q[0] + 2.5, q[1]], z, lv); });
+      onTable('KITCH', /IslandTop/, (q, z, lv) => candelabrum('KITCH', q, z, lv, 90));
+      onTable('LNG', /TableTop/, (q, z, lv) => candelabrum('LNG', q, z, lv));
+      onTable('SEC', /DeskLong/, (q, z, lv) => single('SEC', [q[0] + 1.8, q[1]], z, lv));
+      onTable('COMMS', /TableTop/, (q, z, lv) => single('COMMS', q, z, lv));
+      onTable('VAULT', /TableTop/, (q, z, lv) => candelabrum('VAULT', q, z, lv));
+      onTable('CELL', /TableTop/, (q, z, lv) => single('CELL', q, z, lv));
+      onTable('BREW', /TableTop/, (q, z, lv) => single('BREW', [q[0] - 1.2, q[1]], z, lv));
+      spotsIn('VAULT', 2, 0.6, 0.3).forEach(q => stand('VAULT', q));
+      spotsIn('GALL', 3, 0.6, 0.3).forEach(q => stand('GALL', q));
+      spotsIn('LNG', 1, 0.6, 0.35).forEach(q => group('LNG', q, 5));
+      spotsIn('BC', 3, 0.6, 0.35).forEach(q => group('BC', q, 6));
+      spotsIn('CELL', 3, 0.6, 0.35).forEach(q => group('CELL', q, 6));
+      spotsIn('BREW', 2, 0.6, 0.35).forEach(q => group('BREW', q, 5));
+      // outside: the maze chapel's altar, the mausoleum step, three graves
+      { const Z = SITE.maze, fcx = Z.x0 + 7 * Z.cw, fy0 = Z.y0 + Z.ch; group('OUT', [fcx, fy0 + 2.2], 7); }
+      { const m = SITE.graveyard.mausoleum; group('OUT', [m.at[0] - m.size[0] / 2 - 1.0, m.at[1]], 6); }
+      SITE.graves.slice(0, 3).forEach(g => group('OUT', [g.at[0] + 1.1, g.at[1] + 0.2], 3));
+    }
     // wall sconces: iron bracket and candle lamp on hall pilasters and every 4.5 m in passages, the balcony and the gallery; lit with the room
     const sconceLights = [];
     {
@@ -2772,7 +3096,7 @@
 
     // ---------- railway: a curved through line on a ballast bed (sleepers along the curve, spikes, rails), a passing loop at the platform,
     //            the station (platform, canopy with trusses, building, clock, benches, carts), the steam train, two semaphore signals ----------
-    const sockets = [], railJoints = [];
+    const sockets = [...statueSockets], railJoints = [];
     { const [x0, y0, w, d] = def.garden.pool; sockets.push({ name: 'FountainEmitter', kind: 'fountain', at: [x0 + w / 2, y0 + d / 2, ZT + 2.2] }); }   // the roof garden's fountain (a small Niagara water jet)
     {
       const F3 = 'Outside/Railway', FS = 'Outside/Station', FT = 'Outside/Train', tps = tunnelPortals(), tr = SITE.railway;
@@ -2987,6 +3311,7 @@
       }
     });
     (SITE.pathFillets || []).forEach((poly, i) => slabs.push({ id: 'PATH', part: `Fillet${i}`, poly, z0: 0, z1: 0.06, mat: 'path', level: 0 }));   // curved path joins
+    (SITE.roundSlabs || []).forEach(s => slabs.push({ id: 'PATH', part: s.part, poly: s.poly.map(rp), z0: 0, z1: s.z1, mat: 'path', level: 0 }));   // v6.5: rounded garden gravel
     slabs.push({ id: 'POOL', part: 'Water', poly: POOL_BASIN, z0: BASIN + POOL_DEPTH - 0.02, z1: BASIN + POOL_DEPTH, mat: 'water', level: 1 });
     // strips (rectangles) cover a slab minus its holes: used by Unreal when Geometry Script is off
     slabs.forEach(sl => {
@@ -3006,6 +3331,7 @@
     });
     lights.push({ id: 'FIRE', x: SITE.campfire[0], y: SITE.campfire[1], z: 1.5, level: 0, lumens: 6000, radius: 16, color: '#ff9a4a' });
     lights.push(...sconceLights);   // sconces: small lights that switch with their room (dark at start)
+    lights.push(...candleLights);   // v6.5: one small flickering light per floor candle stand (no shadows)
     lights.push(...fireLights, ...beaconLights);   // fire lamps outside (flicker) and the helipad beacons (pulse)
 
     // stairs that start on a room floor join that room; outdoor stairs that reach the ground join the yard
@@ -3096,6 +3422,11 @@
 
     const allX = sp.flatMap(s => s.poly.map(p => p[0])), allY = sp.flatMap(s => s.poly.map(p => p[1]));
     const bounds = { x0: Math.floor(Math.min(...allX)) - 1, y0: Math.floor(Math.min(...allY)) - 1, x1: Math.ceil(Math.max(...allX)) + 1, y1: Math.ceil(Math.max(...allY)) + 1 };
+    // v6.5 mounds: the house (and outdoor steps and trenches), and everything that stands on the ground outside, stay flat
+    MOUND.src = { house: sp.filter(s => s.levels.some(l => l <= 0)).map(s => s.poly),
+      parts: meshes.filter(m => (/^Outside\//.test(m.folder) && !/^Outside\/(Grass|Trees|Pines|Mountains|Railway)/.test(m.folder) || m.folder === 'Props/OUT' || m.folder === 'Swap/Statues' && m.level === 0) && m.pos[2] - m.size[2] / 2 < 0.4)
+        .map(m => [m.pos[0], m.pos[1], Math.hypot(m.size[0], m.size[1]) / 2 + 1.2]) };
+    MOUND.grid = null;
     return { spaces: sp, byId, pieces, plan, frames, meshes, slabs, lights, columns, switches, poolWater: POOL_BASIN, pathStrips, windows, exterior, skipped, pillars: PILLARS, voidPoly: VOID, cables, alcoves, decals, sockets, paintSpots, paintings, wallItems, blindInner, railJoints, railBed: railBed(), wallPiers, windowHoles, arches, colliders, errors, warnings, doorCount, doorsOf, adj, spaceAt, floorAt, yardOk, materials: MATERIALS, bounds, levels: LEVELS, site: SITE };
   }
 
@@ -3175,7 +3506,7 @@
     return BED;
   }
   function terrainHeight(x, y) {
-    const h = rawTerrain(x, y), B = railBed(), bx = B.box;
+    const h = rawTerrain(x, y) + moundHeight(x, y), B = railBed(), bx = B.box;
     if (x < bx[0] || y < bx[1] || x > bx[2] || y > bx[3]) return h;
     let best = 1e9, dAt = 0;
     for (let i = 0; i + 1 < B.L.length; i++) {
@@ -3207,6 +3538,53 @@
     return { x0, y0, n, cell, h };
   }
 
+  // ---------- snow mounds (v6.5, the user asked for bumpy ground): gentle mounds inside the boundary wall, up to 0.6 m, slopes about 12 deg
+  //            at most. They only rise, so nothing that stands on the ground can float, and they are exactly 0 in every flat zone: the house
+  //            and 3 m round it, outdoor steps and trenches, every path plus 1 m, the plaza, the gardens, the maze, the graveyard, the walls
+  //            and railings, and 1.2 m round everything that stands on the ground outside (grass and pines may sink a little). From a flat
+  //            edge the ground rises over 6.5 m. A 1 m grid, aligned with the ground strips; build() hands over the house and the outside parts.
+  const MOUND = { h: 0.6, ramp: 6.5, src: null, grid: null };
+  const moundNoise = (x, y) => 0.7 * Math.sin(x * 0.24 + 1.2 * Math.sin(y * 0.12)) * Math.cos(y * 0.22 + 1.0 * Math.sin(x * 0.11)) + 0.3 * Math.sin(x * 0.4 + y * 0.17 + 2) * Math.cos(y * 0.38 - x * 0.13);
+  function moundGrid() {
+    if (MOUND.grid || !MOUND.src) return MOUND.grid;
+    const R = SITE.flat, W = SITE.wall, wx = W.map(p => p[0]), wy = W.map(p => p[1]);
+    const gx0 = R.x0 + Math.floor(Math.min(...wx) - R.x0) - 1, gy0 = R.y0 + Math.floor(Math.min(...wy) - R.y0) - 1, nx = Math.ceil(Math.max(...wx) - gx0) + 2, ny = Math.ceil(Math.max(...wy) - gy0) + 2;
+    const flat = new Uint8Array((nx + 1) * (ny + 1)), id = (i, j) => j * (nx + 1) + i;
+    const mark = (cx, cy, r, test) => { for (let j = Math.max(0, Math.floor(cy - r - gy0)); j <= Math.min(ny, Math.ceil(cy + r - gy0)); j++) for (let i = Math.max(0, Math.floor(cx - r - gx0)); i <= Math.min(nx, Math.ceil(cx + r - gx0)); i++) if (test([gx0 + i, gy0 + j])) flat[id(i, j)] = 1; };
+    const markSeg = (a, b, r) => mark((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, len(sub(b, a)) / 2 + r, q => segD(q, a, b) <= r);
+    const markLine = (L, r) => { for (let i = 0; i + 1 < L.length; i++) markSeg(L[i], L[i + 1], r); };
+    const markPoly = (P, r) => { const xs = P.map(p => p[0]), ys = P.map(p => p[1]); mark((Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2, Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) / 2 + r, q => inPoly(q, P) || edges(P).some(([a, b]) => segD(q, a, b) <= r)); };
+    MOUND.src.house.forEach(P => markPoly(P, 3));
+    SITE.paths.concat([SITE.loopLine]).forEach(L => markLine(L, SITE.widthOf(L) / 2 + 1));
+    (SITE.pathFillets || []).forEach(P => markPoly(P, 1));
+    mark(SITE.plaza.c[0], SITE.plaza.c[1], SITE.plaza.r + 1, q => len(sub(q, SITE.plaza.c)) <= SITE.plaza.r + 1);
+    SITE.parterres.forEach(([x, y, w, d]) => markPoly([[x, y], [x + w, y], [x + w, y + d], [x, y + d]], 1));
+    { const Z = SITE.maze; markPoly([[Z.x0, Z.y0], [Z.x0 + Z.w, Z.y0], [Z.x0 + Z.w, Z.y0 + Z.d], [Z.x0, Z.y0 + Z.d]], 1); }
+    markPoly(SITE.graveyard.poly, 1); markLine(W.concat([W[0]]), 2); markLine(SITE.garden.poly.concat([SITE.garden.poly[0]]), 1.5);
+    MOUND.src.parts.forEach(([x, y, r]) => mark(x, y, r, q => len(sub(q, [x, y])) <= r));
+    // distance (m) from each node to the nearest flat node, two chamfer passes; then the mounds
+    const D = new Float32Array((nx + 1) * (ny + 1)).map((_, k) => flat[k] ? 0 : 1e9), s2 = Math.SQRT2;
+    for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { let v = D[id(i, j)]; if (i) v = Math.min(v, D[id(i - 1, j)] + 1); if (j) v = Math.min(v, D[id(i, j - 1)] + 1); if (i && j) v = Math.min(v, D[id(i - 1, j - 1)] + s2); if (i < nx && j) v = Math.min(v, D[id(i + 1, j - 1)] + s2); D[id(i, j)] = v; }
+    for (let j = ny; j >= 0; j--) for (let i = nx; i >= 0; i--) { let v = D[id(i, j)]; if (i < nx) v = Math.min(v, D[id(i + 1, j)] + 1); if (j < ny) v = Math.min(v, D[id(i, j + 1)] + 1); if (i < nx && j < ny) v = Math.min(v, D[id(i + 1, j + 1)] + s2); if (i && j < ny) v = Math.min(v, D[id(i - 1, j + 1)] + s2); D[id(i, j)] = v; }
+    const sm = v => v <= 0 ? 0 : v >= 1 ? 1 : v * v * (3 - 2 * v), H = new Float32Array((nx + 1) * (ny + 1));
+    for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const x = gx0 + i, y = gy0 + j; if (flat[id(i, j)] || !inPoly([x, y], W)) continue;
+      H[id(i, j)] = Math.round(MOUND.h * sm((moundNoise(x, y) + 0.35) / 1.3) * sm(D[id(i, j)] / MOUND.ramp) * 1000) / 1000; }
+    return (MOUND.grid = { gx0, gy0, nx, ny, H, id });
+  }
+  // the mound height at a point (bilinear between the 1 m nodes; 0 outside the grid)
+  function moundHeight(x, y) {
+    const g = moundGrid(); if (!g) return 0;
+    const fx = x - g.gx0, fy = y - g.gy0, i = Math.floor(fx), j = Math.floor(fy); if (i < 0 || j < 0 || i >= g.nx || j >= g.ny) return 0;
+    const u = fx - i, v = fy - j, H = g.H, id = g.id;
+    return H[id(i, j)] * (1 - u) * (1 - v) + H[id(i + 1, j)] * u * (1 - v) + H[id(i, j + 1)] * (1 - u) * v + H[id(i + 1, j + 1)] * u * v;
+  }
+  // the 1 m ground cells that carry a mound: [x0, y0, h00, h10, h01, h11] (corners NW, NE, SW, SE); the ground strips leave them out
+  function moundCells() {
+    const g = moundGrid(), out = []; if (!g) return out; const { H, id } = g;
+    for (let j = 0; j < g.ny; j++) for (let i = 0; i < g.nx; i++) { const c = [H[id(i, j)], H[id(i + 1, j)], H[id(i, j + 1)], H[id(i + 1, j + 1)]]; if (Math.max(...c) > 0.001) out.push([g.gx0 + i, g.gy0 + j, ...c]); }
+    return out;
+  }
+  const moundCellAt = (x, y) => { const g = moundGrid(); if (!g) return false; const i = Math.floor(x - g.gx0 + 1e-6), j = Math.floor(y - g.gy0 + 1e-6); if (i < 0 || j < 0 || i >= g.nx || j >= g.ny) return false; const { H, id } = g; return Math.max(H[id(i, j)], H[id(i + 1, j)], H[id(i, j + 1)], H[id(i + 1, j + 1)]) > 0.001; };
   // the flat ground of the grounds as 1 m row strips [x0, y0, x1, y1], with holes over every basement space (rooms reach up to +1.5 m above the
   // yard, so ground at 0 must not run through them) and over sunken stairs. Used by the 3D view, valley.glb and the STL (v6.1).
   function groundRuns(spaces, step = 1) {
@@ -3215,7 +3593,7 @@
     for (let y = R.y0; y < R.y1; y += step) {
       let start = null;
       for (let x = R.x0; x <= R.x1; x += step) {
-        const solid = x < R.x1 && !hole(x, y);
+        const solid = x < R.x1 && !hole(x, y) && !(step === 1 && moundCellAt(x, y));
         if (solid && start === null) start = x;
         if (!solid && start !== null) { out.push([start, y, x, y + step]); start = null; }
       }
@@ -3252,7 +3630,7 @@
     };
   }
 
-  const api = { rawTerrain, railBed, MAP, SITE, LEVELS, ZB, ZG, ZU, ZT, ZP, BASIN, POOL_DEPTH, MATERIALS, TERRAIN, build, exportForUnreal, meshFrame, aim, terrainHeight, terrainGrid, iceAt, tunnelPortal, tunnelPortals, groundRuns, underHouse, centroid, area, inPoly, inside, roundPoly, rrect, clean };
+  const api = { moundHeight, moundCells, MOUND, rawTerrain, railBed, MAP, SITE, LEVELS, ZB, ZG, ZU, ZT, ZP, BASIN, POOL_DEPTH, MATERIALS, TERRAIN, build, exportForUnreal, meshFrame, aim, terrainHeight, terrainGrid, iceAt, tunnelPortal, tunnelPortals, groundRuns, underHouse, centroid, area, inPoly, inside, roundPoly, rrect, clean };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.MapData = api;
 })(this);

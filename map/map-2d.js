@@ -26,7 +26,7 @@
     const mt = SITE.mountains;
     let s = `<rect class="mountain" x="-300" y="-300" width="700" height="700"/><ellipse class="valley" cx="${mt.c[0]}" cy="${mt.c[1]}" rx="${mt.rx}" ry="${mt.ry}"/><ellipse class="yard" cx="${b.c[0]}" cy="${b.c[1]}" rx="${b.rx}" ry="${b.ry}"/>`;
     s += SITE.grass.map(g => `<circle class="grass" cx="${g.c[0]}" cy="${g.c[1]}" r="${g.r}"/>`).join('');
-    s += [SITE.pathLoop.concat([SITE.pathLoop[0]])].concat(SITE.paths).map(p => pl(p, 'path')).join('');
+    s += [SITE.loopLine].concat(SITE.paths).map(p => `<polyline class="path" style="stroke-width:${(SITE.widthOf(p) - 0.4).toFixed(1)}" points="${pts(p)}"/>`).join('');   // each path at its own width (v6.5: the loop and the paths by the house are 5 m)
     s += (SITE.pathFillets || []).map(f => `<polygon class="pathfill" points="${pts(f)}"/>`).join('');   // curved joins where paths meet
     s += `<circle class="plaza" cx="${pz.c[0]}" cy="${pz.c[1]}" r="${pz.r}"/><circle class="fountain" cx="${f.at[0]}" cy="${f.at[1]}" r="${f.r}"/><circle class="fountain" cx="${f.at[0]}" cy="${f.at[1]}" r="${f.r * 0.45}"/>`;
     s += SITE.lamps.map(p => `<circle class="lamp" cx="${p[0]}" cy="${p[1]}" r="0.6"/>`).join('') + SITE.statues.map(p => `<rect class="post" x="${p[0] - 0.55}" y="${p[1] - 0.55}" width="1.1" height="1.1"/>`).join('');
@@ -40,7 +40,7 @@
     s += pl(SITE.railway, 'rail2') + pl(SITE.railway, 'sleepers') + pl(SITE.railLoop, 'rail2') + pl(SITE.railLoop, 'sleepers');
     s += pl(SITE.platform.line, 'platform') + label([SITE.platform.line[15][0] + 9, SITE.platform.line[15][1] + 14], 'Platform', 'lbl small dim');
     { const st = SITE.station; s += `<rect class="post" x="${st.c[0] - st.size[0] / 2}" y="${st.c[1] - st.size[1] / 2}" width="${st.size[0]}" height="${st.size[1]}"/>` + label([st.c[0], st.c[1] + st.size[1] / 2 + 3.2], 'Station', 'lbl small'); }
-    { const [x0, y0, x1, y1] = SITE.graveyard.rect, m = SITE.graveyard.mausoleum; s += `<rect class="graveplot" x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}"/>` + `<rect class="post" x="${m.at[0] - m.size[0] / 2}" y="${m.at[1] - m.size[1] / 2}" width="${m.size[0]}" height="${m.size[1]}"/>`; }
+    { const m = SITE.graveyard.mausoleum; s += `<polygon class="graveplot" points="${pts(SITE.graveyard.poly)}"/>` + `<rect class="post" x="${m.at[0] - m.size[0] / 2}" y="${m.at[1] - m.size[1] / 2}" width="${m.size[0]}" height="${m.size[1]}"/>`; }
     s += SITE.fire.map(f => `<circle class="fire" cx="${f.at[0]}" cy="${f.at[1]}" r="0.7"/>`).join('');
     s += SITE.graves.map(g => `<rect class="grave" x="${g.at[0] - 0.4}" y="${g.at[1] - 0.15}" width="0.8" height="1.9" transform="rotate(${g.rot} ${g.at[0]} ${g.at[1]})"/>`).join('');
     s += SITE.trees.map(t => `<circle class="tree" cx="${t[0]}" cy="${t[1]}" r="2.6"/>`).join('');
@@ -49,12 +49,12 @@
     s += label([48, 119], 'Fountain plaza', 'lbl small dim') + label([122, 129], 'Graveyard', 'lbl small dim');
     // the gardens in the grounds (v6.3): the two parterres by the plaza and the hedge maze behind the house
     SITE.parterres.forEach(([x, y, w, d]) => { const cx = x + w / 2, cy = y + d / 2, bw = w / 2 - 2.5, bd = d / 2 - 2.5;
-      s += `<rect class="gardenbed" x="${x}" y="${y}" width="${w}" height="${d}" rx="0.6"/>`;
-      [[x + 1, y + 1], [cx + 1.5, y + 1], [x + 1, cy + 1.5], [cx + 1.5, cy + 1.5]].forEach(([qx, qy]) => { s += `<rect class="hedgebox" x="${qx}" y="${qy}" width="${bw}" height="${bd}" rx="0.4"/>`; });
-      s += `<circle class="hedge" cx="${cx}" cy="${cy}" r="0.9"/>`; });
+      s += `<rect class="gardenbed" x="${x}" y="${y}" width="${w}" height="${d}" rx="2.5"/>`;   // v6.5: rounded
+      [[x + 1, y + 1], [cx + 1.5, y + 1], [x + 1, cy + 1.5], [cx + 1.5, cy + 1.5]].forEach(([qx, qy]) => { s += `<rect class="hedgebox" x="${qx}" y="${qy}" width="${bw}" height="${bd}" rx="1.2"/>`; });
+      s += `<circle class="gardenbed" cx="${cx}" cy="${cy}" r="2.5"/><circle class="hedge" cx="${cx}" cy="${cy}" r="0.9"/>`; });
     s += label([19, 86.6], 'Parterre', 'lbl tiny') + label([77, 86.6], 'Parterre', 'lbl tiny');
     { const Z = SITE.maze, { x0, y0, w, d, cw, ch } = Z, L2 = (a, b) => line(a, b, 'mazehedge');
-      s += `<rect class="gardenbed" x="${x0}" y="${y0}" width="${w}" height="${d}"/>`;
+      s += `<rect class="gardenbed" x="${x0}" y="${y0}" width="${w}" height="${d}" rx="0.5"/>`;
       s += L2([x0, y0], [x0 + w, y0]) + L2([x0 + w, y0], [x0 + w, y0 + d]) + L2([x0, y0 + d], [x0 + Z.south * cw, y0 + d]) + L2([x0 + (Z.south + 1) * cw, y0 + d], [x0 + w, y0 + d]) + L2([x0, y0], [x0, y0 + Z.west * ch]) + L2([x0, y0 + (Z.west + 1) * ch], [x0, y0 + d]);
       Z.walls.forEach(k => { const [c, r] = k.slice(1).split(',').map(Number); s += k[0] === 'v' ? L2([x0 + (c + 1) * cw, y0 + r * ch], [x0 + (c + 1) * cw, y0 + (r + 1) * ch]) : L2([x0 + c * cw, y0 + (r + 1) * ch], [x0 + (c + 1) * cw, y0 + (r + 1) * ch]); });
       s += label([x0 + w / 2, y0 - 1.6], 'Hedge maze', 'lbl small'); }

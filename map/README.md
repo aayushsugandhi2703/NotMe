@@ -11,9 +11,22 @@
 - stairs are 3.5–4 m wide (down stairs 3.6 m, up flights 4 m), at most 31°, risers 0.18–0.20 m;
 - passages are 5 m wide and keep 3.9 m clear (no pillars in them).
 
-**v6.3 (2026-12-22):** the grounds get a formal parterre either side of the fountain plaza (two 26 × 24 m parterres of clipped box beds round 3 m gravel cross walks, a yew ball in each centre, statues at the corners, yew cones round the plaza) and a hedge maze behind the house (64 × 17 m of yew hedges 2.6 m tall, walks about 3.3 m wide, two entrances with stone arches: south from the back steps and the west end; a ruined chapel and a roofed well in a clearing in the middle, lit by two fire posts; small props in the dead ends). The boundary wall is now grand ironwork: a 0.9 m stone base and coping with a band of dog bars, iron railings to 3.9 m (bars every 0.3 m, three rails, a band of iron rings, gilded spear tips), rusticated stone piers 1.1 × 4.6 m every 6 m topped with stone urns (a lantern on every 3rd), and a clipped yew hedge 2 m tall just inside; snow on the caps; the main gate gets urn piers 1.6 × 5.6 m, a scrolled iron overthrow with a gilt crest, iron gates standing open, lanterns. The pines keep clear of the gardens.
+**v6.5 (2026-12-22):**
+- **Statues:** 73 sockets (spot, facing, max size). Pedestals and niches stay; figures are placeholders in `Swap/Statues`, so Fab statues can replace them in Unreal (BUILD-PLAN 8.14). Max sizes: hall 1.0 × 1.0 × 2.2 m, niche 1.1 × 0.45 × 2.4 m, outside 1.2 × 1.2 × 2.6 m, gallery bust 0.66 × 0.66 × 1.0 m.
+- **No sharp corners:** rounded parterres; maze with round caps and curved inner turns; an irregular graveyard.
+- **Paths:** the loop and the paths by the house are 5 m (far paths 3 m); the loop bends off the maze.
+- **Candles:** 61 spots (24 floor stands with a small light, candelabra, groups, single candles).
+- **Snow mounds:** up to 0.6 m inside the wall, flat on paths, gardens and round anything standing outside. Ground, heightmap and the walkable yard share the heights.
+- Terrace stair side boards stand 3 cm off the walls.
 
-**v6.2 (2026-12-22):** the roof terrace becomes a château roof garden: an urn balustrade, two knot gardens (0.9 m box hedges) with glass gazebos beside the helipad, a reflecting pool with a fountain between the two clear lanes, oak pergolas along the side walls, a glass winter orangery with citrus trees (it replaces the solid clock pavilion; the clock stays on its stone south front), open belvederes over both stair tops, domed cupolas on the four hall turrets, and an exedra bench with a statue in the north apse. The way from both stairs to the helipad stays clear (tested).
+**v6.4 (2026-12-22):** new façade (the user's pick): Gothic Revival walls with Second Empire windows.
+- **Walls:** a 0.5 m granite skin outside (rooms unchanged), battered plinth, quoins, buttresses with pinnacles, niches with statues, roundel panels, corbel table, cornice, plain parapet; gothic arches on the loggias.
+- **Windows:** same spots, 2.2–2.6 m wide, 3 panes, 0.7 m deep; voussoirs and keystone below, pediment and balconette above; round dormers.
+- Stair towers, turret bases, garage trenches and step cheeks are granite too; west and east walls mirror each other.
+
+**v6.3 (2026-12-22):** two parterres by the plaza; a hedge maze behind the house (2.6 m hedges, 3.3 m walks, two arched entrances, a ruined chapel and a well); the boundary wall becomes grand ironwork (3.9 m railings with gilt tips, urn piers every 6 m, a yew hedge inside) with an iron overthrow at the main gate.
+
+**v6.2 (2026-12-22):** the terrace becomes a château roof garden: urn balustrade, two knot gardens with glass gazebos, a reflecting pool with a fountain, pergolas, a glass orangery, belvederes over the stairs, cupolas on the hall turrets.
 
 **v6.1 (2026-12-22):** every room is 1 m taller (floors −5.5 / +2 / +11 / +19; balcony drop 9 m = 50 HP); a loggia (open stone arcade) runs round each upper wing, and the upper rooms shrink 3.5 m but keep their bays and rounded corners; the balcony opening keeps its rounded corners with all 12 pillars on its edge (the up flights moved 1 m in); a Brewery and a Barrel cellar fill the basement under the east wing (17 switches); the cinema is rebuilt (straight tiers, aisle steps, stage, 16.8 × 7.2 m 21:9 screen, curtains); real windows (at most 3 per room, glass, curtains, inside and out); iron bar gates on the terrace stairs, whose steps sit 0.2 m inside their towers; paintings only where a wall stands behind; statues, wall art, clocks with real depth, and prop clutter in the hall, balcony, passages, basement, terrace and outside; about 14 graves scattered round a withered oak; no ground under the basement (3D view, valley and a Landscape hole mask).
 
@@ -33,7 +46,7 @@
 | `ue5/layout.json` | Everything Unreal needs: slabs (with holes), meshes (`yaw` and `pitch` in degrees; movable parts carry `movable` + `hinge`, small props `morph: true`), `doorways`, lights (sconces have `kind: "sconce"` and their `room`; fire lamps `kind: "fire"`; helipad beacons `kind: "beacon"`), `sockets` (`SteamEmitter`, `FireLight`), `foliage` (grass clusters, pines), `decals` (drag marks, scorch, puddles, footprints), `cables`, machines, vents, switches, spawn, terrain |
 | `ue5/build_mansion.py` | Unreal Python script: builds the whole greybox from `layout.json` |
 | `ue5/terrain_heightmap.png` + `.json` | 16-bit heightmap of the valley and the mountain ranges (Landscape), 4 km square, 2017 × 2017 |
-| `out/mansion.glb` | The mansion and grounds: one node per folder, box UVs (TEXCOORD_0, 1 unit per metre) on every face; each door leaf, vent hatch and switch is its own node with its origin at the hinge. About 28,000 parts in 83 folders, 57 MB (tiny parts like spear tips and grass use 4–6 sided cones to keep it small) |
+| `out/mansion.glb` | The mansion and grounds: one node per folder, box UVs (TEXCOORD_0, 1 unit per metre) on every face; each door leaf, vent hatch and switch is its own node with its origin at the hinge. About 39,400 parts in 94 folders plus 109 socket nodes (empty, with extras), 74 MB (tiny parts like spear tips and grass use 4–6 sided cones to keep it small) |
 | `out/valley.glb` | The valley and mountains only, apart from the mansion so Unreal can cull them indoors |
 | `out/mansion-valley.stl` | The mansion with the valley and mountains (2.4 km square) as STL, so GitHub shows it in 3D |
 | `out/plan-*.png` | Plan pictures of every floor, the grounds and the valley (made by `build.js` with Google Chrome, or with macOS Quick Look when Chrome is missing) |
@@ -130,11 +143,11 @@ Sizes are W × D in metres. "M" is the machine number on the plans.
 - **Rules:** small props stand outside too (benches, barrels, carts, pots, lanterns, wood piles near the porch, plaza, shed, station and graveyard), so players can hide as one outside. The cold still applies (design doc §12).
 
 ## Exterior look (from `reference/0-exterior.png`)
-- Gothic stone façade on a rusticated plinth (with small basement windows), string courses at +2 and +10, a dentil cornice, pilasters between bays; rounded corners, canted bays and a polygonal apse break up the long walls.
-- Lit windows on both floors with stone surrounds: jambs, sill, stepped arched head, keystone, mullion and transom.
+- Gothic Revival walls (v6.4): dark granite with a 0.5 m skin over the structure, a battered plinth (with small barred basement windows), limestone string course, quoins, stepped buttresses with pinnacles, niches with statues and roundel panels on blank stretches, a corbel table, cornice and parapet; rounded corners, canted bays and a polygonal apse break up the long walls.
+- Second Empire windows, lit, 2.2–2.6 m wide with 3 lights in 0.7 m deep reveals: ground ones under fanned voussoirs and a big keystone, upper ones with an architrave, a balconette and a pediment.
 - A gothic château roof: steep slate mansards (4 tiers, cresting) with framed dormers over the wings, low hip roofs over the bays, a glass lantern over the pool in a slate rim, hoods over the terrace stair towers, chimneys on the mansards; a balustrade parapet round the central terrace.
 - Eight round turrets (four large on the wing corners, four smaller on the hall corners) with bands, corbel rings, slit windows, top windows, cone roofs and iron finials; the four hall turrets carry domed cupolas (six columns, a stepped dome, a glass lantern); a stone clock front facing the south, with the glass winter orangery behind it on the terrace; a pillared portal with an arched lintel and a pediment over the porch steps. These are decoration only, not walkable.
-- Snow caps on roofs, sills, ledges, cornices and tower bands; icicles under the porch eaves, the canopy, the gargoyles and the tower cornices. Stepped buttresses between the ground-floor windows; 8 gargoyle spouts; iron bars on the basement windows; half-open shutters on the side windows; a stained-glass rose window in the apse behind the balcony. Warm window light against the dark night.
+- Snow caps on roofs, sills, ledges, cornices and tower bands; icicles under the porch eaves, the canopy, the gargoyles and the tower cornices. 8 gargoyle spouts; iron bars on the basement windows; round dormer windows; a gothic arcade (pointed arch rings, pier pinnacles) round each upper loggia; a stained-glass rose window in the apse behind the balcony. Warm window light against the dark night.
 
 ## Building it in Unreal (step by step)
 1. Run `node map/build.js`.

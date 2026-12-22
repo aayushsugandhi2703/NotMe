@@ -106,7 +106,7 @@ orbit.target.set(48, 12, 28); orbit.enableDamping = true; orbit.maxPolarAngle = 
 const hemi = new THREE.HemisphereLight('#bcd3ff', '#2a2420', 0.25); scene.add(hemi);
 const sun = new THREE.DirectionalLight('#9fb4ff', 0.35); sun.position.set(-120, 160, -80); scene.add(sun);
 // sconces, fire lamps and helipad beacons are many small lights: left to Unreal (here their flames and beacons glow and flicker instead)
-const roomLights = G.lights.filter(l => !['sconce', 'fire', 'beacon'].includes(l.kind)).map(l => {
+const roomLights = G.lights.filter(l => !['sconce', 'fire', 'beacon', 'candle'].includes(l.kind)).map(l => {
   const p = new THREE.PointLight(l.color, l.id === 'FIRE' ? 40 : 18, l.radius * 1.3, 1.8);
   p.position.set(l.x, l.z, l.y); p.userData = l; scene.add(p); return p;
 });
@@ -160,6 +160,10 @@ const R = SITE.flat; // the flat grounds; lines up with the 12.5 m terrain grid
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
   const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: '#ccd4db', side: THREE.DoubleSide }));
   m.userData = { level: 0, ground: true }; scene.add(m); built.push(m);
+  // v6.5: the snow mounds (1 m cells with their corner heights; the strips above leave them out)
+  const mp = []; D.moundCells().forEach(([x, y, a, b, c, d]) => mp.push(x, a - 0.03, y, x + 1, b - 0.03, y, x, c - 0.03, y + 1, x + 1, b - 0.03, y, x + 1, d - 0.03, y + 1, x, c - 0.03, y + 1));
+  const mg = new THREE.BufferGeometry(); mg.setAttribute('position', new THREE.Float32BufferAttribute(mp, 3)); mg.computeVertexNormals();
+  const mm = new THREE.Mesh(mg, new THREE.MeshLambertMaterial({ color: '#d4dbe1', side: THREE.DoubleSide })); mm.userData = { level: 0, ground: true }; scene.add(mm); built.push(mm);
   // dark earth under the grounds, so no sky shows through the edges of the cut-outs
   const earth = new THREE.Mesh(new THREE.PlaneGeometry(R.x1 - R.x0, R.y1 - R.y0), new THREE.MeshLambertMaterial({ color: '#2a241f' }));
   earth.rotation.x = -Math.PI / 2; earth.position.set((R.x0 + R.x1) / 2, D.ZB - 1, (R.y0 + R.y1) / 2); earth.userData = { level: 0, ground: true }; scene.add(earth); built.push(earth);
@@ -206,7 +210,7 @@ const grass = (() => {
   let k = 0, sd = 7; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   SITE.grass.forEach(g => { for (let i = 0; i < Math.round(g.r * g.r * 5); i++) {
     const a = r() * Math.PI * 2, d = Math.sqrt(r()) * g.r;
-    tmp.position.set(g.c[0] + Math.cos(a) * d, 0, g.c[1] + Math.sin(a) * d); tmp.rotation.set((r() - 0.5) * 0.4, r() * Math.PI, 0); tmp.scale.set(1, 0.7 + r() * 0.6, 1); tmp.updateMatrix(); im.setMatrixAt(k++, tmp.matrix);
+    const gx = g.c[0] + Math.cos(a) * d, gy = g.c[1] + Math.sin(a) * d; tmp.position.set(gx, D.moundHeight(gx, gy), gy); /* on the mounds (v6.5) */ tmp.rotation.set((r() - 0.5) * 0.4, r() * Math.PI, 0); tmp.scale.set(1, 0.7 + r() * 0.6, 1); tmp.updateMatrix(); im.setMatrixAt(k++, tmp.matrix);
   } });
   im.userData = { level: 0 }; scene.add(im); built.push(im); return im;
 })();

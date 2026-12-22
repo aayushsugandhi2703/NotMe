@@ -21,8 +21,11 @@
   - Each room is entered only by its own doors.
   - No end-to-end sightlines.
   - At most 3 windows per room, inside and out. Wing rooms: 1 on the outer side wall, 2 flanking the bay on the north/south side (both floors). Cinema windows are outside only.
+  - Façade: Gothic Revival walls with Second Empire windows (v6.4).
   - Nothing overlaps on a wall face: paintings, clocks, sconces, pilasters, windows and door zones each need clear wall (the wall register in `map-data.js`).
   - Paths meet with curved joins, never pointy corners.
+  - Grounds: loop and near-house paths 5 m, far paths 3 m; no sharp corners in gardens, maze or graveyard; snow mounds stay off paths and things standing outside.
+  - Statues: figures are swappable placeholders (`Swap/Statues`) on sockets with a max size; pedestals and niches stay.
   - Nothing blocks the way to the terrace: stair mouths, stairs and the way to the helipad stay clear (terrace gates stand folded open).
   - Nothing floats.
   - Open areas get only a low edge.
